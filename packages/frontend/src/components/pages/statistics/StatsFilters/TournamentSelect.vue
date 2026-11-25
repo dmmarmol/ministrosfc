@@ -90,7 +90,7 @@ function handleUpdate(value: SelectItem | undefined) {
     :items="items"
     value-key="value"
     label-key="label"
-    placeholder="Elegí un torneo"
+    placeholder="Todos"
     :search-input="false"
     :clear="true"
     :ui="{ content: 'min-w-fit' }"
