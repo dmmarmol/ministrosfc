@@ -133,10 +133,10 @@
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T042 [P] Update `specs/024-url-synced-filters/spec.md` page inventory to the confirmed final table, and mark `specs/020-table-filters-query-params` as superseded.
-- [ ] T043 [P] Add Unreleased entries to `CHANGELOG.md` (root) and `packages/frontend/CHANGELOG.md`. No version bump; releases go through the `create-release` skill.
-- [ ] T044 Run `npx vitest run`, `npx eslint --rulesdir ./eslint-rules src tests` and a typecheck in `packages/frontend`; require 100% coverage on `urlFilters.ts`, `useQueryParams.ts`, `useUrlFilter.ts` and `useUrlFilters.ts`, and 80%+ on migrated pages.
-- [ ] T045 Walk through every row of `specs/024-url-synced-filters/quickstart.md` in Claude in Chrome against `https://localhost.ministrosfc.com:5103` (read-only, user signs in; clean up any `QA Temp ...` records).
+- [X] T042 [P] Update `specs/024-url-synced-filters/spec.md` page inventory to the confirmed final table, and mark `specs/020-table-filters-query-params` as superseded.
+- [X] T043 [P] Add Unreleased entries to `CHANGELOG.md` (root) and `packages/frontend/CHANGELOG.md`. No version bump; releases go through the `create-release` skill.
+- [X] T044 Run `npx vitest run`, `npx eslint --rulesdir ./eslint-rules src tests` and a typecheck in `packages/frontend`; require 100% coverage on `urlFilters.ts`, `useQueryParams.ts`, `useUrlFilter.ts` and `useUrlFilters.ts`, and 80%+ on migrated pages.
+- [ ] T045 Walk through every row of `specs/024-url-synced-filters/quickstart.md` in Claude in Chrome against `https://localhost.ministrosfc.com:5103` (read-only, user signs in; clean up any `QA Temp ...` records). **Status**: signed-out rows (1-4, 9, 11) confirmed in Chrome and e2e (roster 31 active / 72 all / 41 inactive, URL written as `statusFilter=ALL|INACTIVE`). Signed-in rows (5-7, 10, 11b, 12) and the signed-in roster first-load check need the user to sign in; run them before closing.
 
 ---
 
