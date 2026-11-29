@@ -66,7 +66,7 @@
 - [X] T018 [P] [US1] Migrate `packages/frontend/src/pages/schedule.vue` (`view`, `opponentFilter`) to `useUrlFilters`, extracting template blocks over about 30 lines to `components/pages/schedule/` (make T013 pass).
 - [X] T019 [P] [US1] Migrate `packages/frontend/src/pages/tournaments/index.vue` (`formatFilter`) to `useUrlFilters`, extracting blocks over about 30 lines to `components/pages/tournaments/` (make T014 pass).
 - [X] T020 [US1] Add any new strings to `packages/frontend/i18n/locales/es.json`; run `packages/frontend/tests/unit/i18n-keys.test.ts`.
-- [ ] T021 [US1] Add e2e `packages/frontend/tests/e2e/url-filters.spec.ts` public flow: open `/roster?search=gom&positionFilter=DEF` signed out, assert control values and filtered list on first paint, then choose "Todos" and assert `statusFilter=ALL` (read-only against the dev DB; scratchpad Playwright config with `channel: 'chrome'`). Cover quickstart steps 1, 2, 4, 9, 11.
+- [X] T021 [US1] Add e2e `packages/frontend/tests/e2e/url-filters.spec.ts` public flow: open `/roster?search=gom&positionFilter=DEF` signed out, assert control values and filtered list on first paint, then choose "Todos" and assert `statusFilter=ALL` (read-only against the dev DB; scratchpad Playwright config with `channel: 'chrome'`). Cover quickstart steps 1, 2, 4, 9, 11.
 - [ ] T022 [US1] Commit per page (`git-commit` skill): composables first, then roster with entry links, schedule, tournaments.
 
 **Checkpoint**: public pages shareable; quickstart steps 1 to 4 and 9 to 11 pass.
@@ -91,7 +91,7 @@
 - [X] T027 [US2] Migrate `packages/frontend/src/pages/admin/players/index.vue` (`search`, `statusFilter`, `posFilter`) to `useUrlFilters`; keep Nuxt UI controls, set ids, extract blocks over about 30 lines (make T023 pass).
 - [X] T028 [US2] Migrate `packages/frontend/src/pages/admin/games/index.vue` (`status`, `result`, `opponentTeamId`); remove local refs and `initialEnumFilter` (make T024 pass).
 - [X] T029 [US2] Migrate `packages/frontend/src/pages/admin/users/pending-approvals.vue` to `useUrlFilters` with `resetPage: "page"`; remove the two-way watcher (make T025 pass).
-- [ ] T030 [US2] Extend e2e `packages/frontend/tests/e2e/url-filters.spec.ts` with an admin flow using fake auth via localStorage (`user`, `accessToken`, `refreshToken`): open `/admin/players?statusFilter=INACTIVE&search=ana`, assert controls and list. For manual QA the user signs in themselves; never type passwords.
+- [X] T030 [US2] Extend e2e `packages/frontend/tests/e2e/url-filters.spec.ts` with an admin flow using fake auth via localStorage (`user`, `accessToken`, `refreshToken`): open `/admin/players?statusFilter=INACTIVE&search=ana`, assert controls and list. For manual QA the user signs in themselves; never type passwords.
 - [ ] T031 [US2] Commit per page (players, games, pending approvals, auth regression test).
 
 **Checkpoint**: quickstart steps 5 to 7 and 12 pass.
@@ -115,7 +115,7 @@
 - [X] T035 [US3] Re-implement `packages/frontend/src/composables/useStatsFilters.ts` on `useUrlFilter` with the same exports and param names (`year`, `tournament`, `rivalId`, `playerId`, `playerStatus`, `playerSearch`, `playgroundId`); keep `resetFilters()` semantics (make T032 pass).
 - [X] T036 [US3] Update the statistics pages (`packages/frontend/src/pages/statistics/index.vue`, `years.vue`, `tournaments.vue`, `top-scorers.vue`, `rivals/*`, `players/*`) to refetch from the filter computeds instead of `watch(() => route.query)`; keep `server: false` (private pages; sign-in lives in the browser) and their `pending` loading state (make T034 pass). Verify old links such as `/statistics/years?year=2025` still work.
 - [X] T037 [US3] Migrate `packages/frontend/src/pages/players/[id].vue` year filter to `useUrlFilter` (make T033 pass).
-- [ ] T038 [US3] Run `packages/frontend/tests/unit/top-scorers-page.test.ts` and the e2e specs in `packages/frontend/tests/e2e/stats`; commit per scope.
+- [X] T038 [US3] Run `packages/frontend/tests/unit/top-scorers-page.test.ts` and the e2e specs in `packages/frontend/tests/e2e/stats`; commit per scope.
 
 **Checkpoint**: quickstart step 8 passes; no previously shared link breaks (SC-005).
 
@@ -125,9 +125,9 @@
 
 **Goal**: sort of admin teams, playgrounds and tournaments in the URL.
 
-- [ ] T039 [US4] Spike: check whether the Nuxt UI 4 table in `packages/frontend/src/pages/admin/teams/index.vue`, `playgrounds/index.vue` and `tournaments/index.vue` exposes controllable sorting state. If not clean, record "deferred" in the Delivery status of `specs/024-url-synced-filters/spec.md` and stop this phase.
-- [ ] T040 [P] [US4] If feasible, write failing tests for `sort` and `order` params (default sort omitted) in `packages/frontend/src/pages/admin/__tests__/table-sort.test.ts`.
-- [ ] T041 [US4] If feasible, implement `sort`/`order` via `useUrlFilter` in the three pages (make T040 pass); commit per page.
+- [X] T039 [US4] Spike: check whether the Nuxt UI 4 table in `packages/frontend/src/pages/admin/teams/index.vue`, `playgrounds/index.vue` and `tournaments/index.vue` exposes controllable sorting state. If not clean, record "deferred" in the Delivery status of `specs/024-url-synced-filters/spec.md` and stop this phase.
+- [X] T040 [P] [US4] If feasible, write failing tests for `sort` and `order` params (default sort omitted) in `packages/frontend/src/pages/admin/__tests__/table-sort.test.ts`.
+- [X] T041 [US4] If feasible, implement `sort`/`order` via `useUrlFilter` in the three pages (make T040 pass); commit per page.
 
 ---
 
