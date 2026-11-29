@@ -65,7 +65,7 @@ const tableRows = computed(() =>
 );
 
 watch(
-  () => route.query,
+  () => JSON.stringify(filters.value),
   () => refresh(),
 );
 </script>

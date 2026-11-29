@@ -17,7 +17,6 @@ definePageMeta({
 useHead({ title: t("statisticsYears.estadisticasPorAno") });
 
 const { $api } = useNuxtApp();
-const route = useRoute();
 const { year: yearFilter, filters } = useStatsFilters();
 
 const { data, pending, refresh } = await useAsyncData(
@@ -36,7 +35,7 @@ const { data, pending, refresh } = await useAsyncData(
 
 const rows = computed(() => data.value?.data ?? []);
 watch(
-  () => route.query,
+  () => JSON.stringify(filters.value),
   () => refresh(),
 );
 </script>

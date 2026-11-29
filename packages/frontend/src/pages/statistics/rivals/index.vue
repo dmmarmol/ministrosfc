@@ -21,7 +21,6 @@ definePageMeta({
 useHead({ title: t("statisticsRivals.estadisticasPorRival") });
 
 const { $api } = useNuxtApp();
-const route = useRoute();
 const {
   year: yearFilter,
   tournament: tournamentFilter,
@@ -53,7 +52,7 @@ const { data, pending, refresh } = await useAsyncData(
 
 const rows = computed(() => data.value?.data ?? []);
 watch(
-  () => route.query,
+  () => JSON.stringify(filters.value),
   () => refresh(),
 );
 </script>
