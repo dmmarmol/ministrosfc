@@ -2,7 +2,6 @@
 import { computed, ref, watch } from "vue";
 import PositionLabel from "~/components/ui/Position/Label.vue";
 
-
 const { t } = useI18n();
 /**
  * Ranked rows (spec 023): every statistics table on a phone becomes ruled
@@ -84,8 +83,7 @@ const sortKey = ref<string>(props.natural ? NATURAL : props.metrics[0]!.key);
 const open = ref<Set<string>>(new Set());
 
 const shownMetric = computed(
-  () =>
-    props.metrics.find((m) => m.key === sortKey.value) ?? props.metrics[0]!,
+  () => props.metrics.find((m) => m.key === sortKey.value) ?? props.metrics[0]!,
 );
 const query = ref("");
 const visible = computed(() => {
@@ -107,10 +105,7 @@ const sorted = computed(() => {
   );
 });
 const max = computed(() =>
-  Math.max(
-    0,
-    ...sorted.value.map((i) => i.values[shownMetric.value.key] ?? 0),
-  ),
+  Math.max(0, ...sorted.value.map((i) => i.values[shownMetric.value.key] ?? 0)),
 );
 const showRank = computed(() => sortKey.value !== NATURAL);
 
@@ -145,7 +140,11 @@ function toggle(id: string) {
     </label>
     <div class="mt-4">
       <p class="sheet-label" id="rank-by">{{ sortHeading }}</p>
-      <div class="mt-1.5 flex flex-wrap gap-2" role="group" aria-labelledby="rank-by">
+      <div
+        class="mt-1.5 flex flex-wrap gap-2"
+        role="group"
+        aria-labelledby="rank-by"
+      >
         <button
           v-if="natural"
           type="button"
@@ -168,9 +167,14 @@ function toggle(id: string) {
       </div>
     </div>
 
-    <UiSheetMessage v-if="loading" class="mt-6">{{ t("common.cargando") }}</UiSheetMessage>
+    <UiSheetMessage v-if="loading" class="mt-6">{{
+      t("common.cargando")
+    }}</UiSheetMessage>
     <p v-else-if="!sorted.length" class="mt-6">{{ emptyLabel }}</p>
-    <ol v-else class="mt-4 border-t-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)]">
+    <ol
+      v-else
+      class="mt-4 border-t-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)]"
+    >
       <li
         v-for="(item, i) in sorted"
         :key="item.id"
@@ -196,30 +200,64 @@ function toggle(id: string) {
             >{{ String(i + 1).padStart(2, "0") }}</span
           >
           <span class="min-w-0">
-            <span class="sheet-display block break-words text-2xl">{{ item.title }}</span>
-            <span v-if="item.subtitle || item.position" class="mt-0.5 flex items-center gap-2">
-              <PositionLabel v-if="item.position" :position="item.position" size="sm" />
-              <span v-if="item.subtitle" class="min-w-0 break-words text-sm text-[var(--sheet-ink-soft)]">{{ item.subtitle }}</span>
+            <span class="sheet-display block break-words text-2xl">{{
+              item.title
+            }}</span>
+            <span
+              v-if="item.subtitle || item.position"
+              class="mt-0.5 flex items-center gap-2"
+            >
+              <PositionLabel
+                v-if="item.position"
+                :position="item.position"
+                size="sm"
+              />
+              <span
+                v-if="item.subtitle"
+                class="min-w-0 break-words text-sm text-[var(--sheet-ink-soft)]"
+                >{{ item.subtitle }}</span
+              >
             </span>
-            <span v-if="item.cards && (item.cards.yellow || item.cards.red)" class="mt-1 flex gap-2">
+            <span
+              v-if="item.cards && (item.cards.yellow || item.cards.red)"
+              class="mt-1 flex gap-2"
+            >
               <span
                 v-if="item.cards.yellow"
                 class="sheet-num inline-flex items-center gap-1.5 text-xs font-bold"
                 :title="`${item.cards.yellow} ${t('statisticsStatsRanked.tarjetasAmarillas', item.cards.yellow)}`"
               >
-                <span class="inline-block size-3 border border-[var(--sheet-ink)] bg-[var(--sheet-card-yellow)]" aria-hidden="true" />{{ item.cards.yellow }}<span class="sr-only">{{ " " + t("statisticsStatsRanked.tarjetasAmarillas", item.cards.yellow) }}</span>
+                <span
+                  class="inline-block size-3 border border-[var(--sheet-ink)] bg-[var(--sheet-card-yellow)]"
+                  aria-hidden="true"
+                />{{ item.cards.yellow
+                }}<span class="sr-only">{{
+                  " " +
+                  t(
+                    "statisticsStatsRanked.tarjetasAmarillas",
+                    item.cards.yellow,
+                  )
+                }}</span>
               </span>
               <span
                 v-if="item.cards.red"
                 class="sheet-num inline-flex items-center gap-1.5 text-xs font-bold"
                 :title="`${item.cards.red} ${t('statisticsStatsRanked.tarjetasRojas', item.cards.red)}`"
               >
-                <span class="inline-block size-3 border border-[var(--sheet-ink)] bg-[var(--sheet-card-red)]" aria-hidden="true" />{{ item.cards.red }}<span class="sr-only">{{ " " + t("statisticsStatsRanked.tarjetasRojas", item.cards.red) }}</span>
+                <span
+                  class="inline-block size-3 border border-[var(--sheet-ink)] bg-[var(--sheet-card-red)]"
+                  aria-hidden="true"
+                />{{ item.cards.red
+                }}<span class="sr-only">{{
+                  " " + t("statisticsStatsRanked.tarjetasRojas", item.cards.red)
+                }}</span>
               </span>
             </span>
           </span>
           <span class="text-right">
-            <span class="sheet-display sheet-num block text-4xl leading-none">{{ fmt(item) }}</span>
+            <span class="sheet-display sheet-num block text-4xl leading-none">{{
+              fmt(item)
+            }}</span>
             <span class="sheet-label block">{{ shownMetric.unit }}</span>
           </span>
           <span
@@ -227,13 +265,16 @@ function toggle(id: string) {
             :class="showRank ? 'sm:col-start-2' : ''"
             aria-hidden="true"
           >
-            <span class="block h-full bg-[var(--sheet-ink)]" :style="{ width: width(item) + '%' }" />
+            <span
+              class="block h-full bg-[var(--sheet-ink)]"
+              :style="{ width: width(item) + '%' }"
+            />
           </span>
         </button>
         <div
           v-if="open.has(item.id)"
           :id="`row-${item.id}`"
-          class="bg-[var(--sheet-well)] px-3 pb-3 pt-3"
+          class="bg-[var(--sheet-well)] p-3 pl-13"
         >
           <dl
             v-if="item.detail?.length"
@@ -245,9 +286,13 @@ function toggle(id: string) {
               class="border-b border-r border-[var(--sheet-ink)] py-1.5 [&:nth-child(4n)]:border-r-0"
             >
               <dt class="text-xs font-bold">
-                <abbr :title="d.name ?? ABBR[d.label]" class="no-underline">{{ d.label }}</abbr>
+                <abbr :title="d.name ?? ABBR[d.label]" class="no-underline">{{
+                  d.label
+                }}</abbr>
               </dt>
-              <dd class="sheet-display sheet-num text-xl leading-none">{{ d.value }}</dd>
+              <dd class="sheet-display sheet-num text-xl leading-none">
+                {{ d.value }}
+              </dd>
             </div>
           </dl>
           <slot name="extra" :item="item" />
@@ -255,7 +300,10 @@ function toggle(id: string) {
             v-if="item.to"
             :to="item.to"
             class="sheet-link mt-2 inline-flex min-h-11 items-center"
-            >{{ item.linkLabel ?? t("statisticsStatsRanked.verDetalle") }} →</NuxtLink
+            >{{
+              item.linkLabel ?? t("statisticsStatsRanked.verDetalle")
+            }}
+            →</NuxtLink
           >
         </div>
       </li>
