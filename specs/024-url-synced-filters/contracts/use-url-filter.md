@@ -19,8 +19,8 @@ Backwards compatible: calls without `opts` behave exactly as today.
 ```ts
 useUrlFilter<T extends string>(id: string, options: {
   kind: "text" | "enum" | "id";
-  defaultValue?: T;            // omitted from URL
-  allValue?: T;                // setting it removes the param when it equals defaultValue
+  defaultValue?: MaybeRefOrGetter<T>;  // used when the param is absent; may depend on the viewer; omitted from URL
+  allValue?: T;                // the "all" option
   allowed?: readonly T[];      // enum only
   visibleWhen?: MaybeRef<boolean>;
   debounceMs?: number;         // text only, default 300
@@ -30,8 +30,10 @@ useUrlFilter<T extends string>(id: string, options: {
 
 Guarantees:
 
-1. Getter returns the validated URL value or `defaultValue`; identical on server and client.
-2. Setter: value equal to `defaultValue` or to `allValue` (when it is the default) removes the param; any other value writes it. Text writes are debounced and use replace; others push.
+0. All reads use `useQueryParams().get` and all writes use `set`/`setMany`. The composable never calls `useRoute()` or `useRouter()`.
+1. Getter returns the validated URL value, else the current `defaultValue` (when none is given and `allValue` is set, `allValue`); identical on server and client for the same viewer state.
+2. Setter: a value equal to the *current* default removes the param; any other value, including `allValue` when it is not the default, writes it. Text writes are debounced and use replace; others push.
+2b. An incoming param equal to the current default is removed from the URL by a replace navigation (canonical URL). When the default changes (viewer signs in or out) the param is re-evaluated against the new default.
 3. `visibleWhen === false`: getter returns `defaultValue`; setter is a no-op.
 4. An invalid URL value is removed from the URL by a replace navigation after first read on the client.
 5. Foreign query keys are never touched.
