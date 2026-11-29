@@ -1,4 +1,4 @@
-# ============================================
+# =====================================
 # Dependencies
 # ============================================
 node_modules/
@@ -203,3 +203,6 @@ service-account.json
 
 # Temporary deployment notes (never commit)
 /DEPLOY_DEC_1.tmp.md
+
+# QA bug notes live in private/bugs/ (never commit a root copy)
+/BUGS-*.md
