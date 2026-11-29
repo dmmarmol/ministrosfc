@@ -11,6 +11,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Version aligned with the 0.17.0 release; no changes in this package. See the root changelog for the full release.
+
+---
+
 ## [0.16.0] - 2026-11-25
 
 ### Summary
