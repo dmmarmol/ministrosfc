@@ -8,6 +8,7 @@ import PlayersTable, {
   type ExtendAdminPlayerAttr,
 } from "~/components/pages/admin/players/PlayersTable.vue";
 import { createTruthyObject } from "~/utils/object.js";
+import { defineUrlFilter } from "~/composables/useUrlFilter";
 import { useUrlFilters } from "~/composables/useUrlFilters";
 
 definePageMeta({
@@ -32,16 +33,16 @@ const toggleStatusInvoker = ref<HTMLElement | null>(null);
 // Filters live in the URL (spec 024). The control id is the param name.
 const { filters } = useUrlFilters({
   search: { kind: "text" },
-  statusFilter: {
+  statusFilter: defineUrlFilter<PlayerStatus | typeof OPTION_FILTER_ALL>({
     kind: "enum",
     allowed: [PlayerStatus.ACTIVE, PlayerStatus.INACTIVE, OPTION_FILTER_ALL],
     allValue: OPTION_FILTER_ALL,
-  },
-  posFilter: {
+  }),
+  posFilter: defineUrlFilter<Position | typeof OPTION_FILTER_ALL>({
     kind: "enum",
     allowed: [...Object.values(Position), OPTION_FILTER_ALL],
     allValue: OPTION_FILTER_ALL,
-  },
+  }),
 });
 const { search, statusFilter, posFilter } = filters;
 

@@ -95,4 +95,12 @@ describe("useUrlSort", () => {
     expect(setMock).toHaveBeenCalledWith("sort", "", { replace: true });
     expect(setMock).toHaveBeenCalledWith("order", "", { replace: true });
   });
+
+  it("supports an ascending default sort", async () => {
+    const sorting = useUrlSort(COLUMNS, { id: "name", desc: false });
+    expect(sorting.value).toEqual([{ id: "name", desc: false }]);
+    sorting.value = [{ id: "name", desc: true }];
+    await nextTick();
+    expect(setManyMock).toHaveBeenCalledWith({ sort: "", order: "desc" }, { replace: false });
+  });
 });

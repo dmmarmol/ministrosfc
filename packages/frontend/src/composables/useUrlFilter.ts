@@ -39,6 +39,13 @@ export interface UrlFilterOptions<T extends string = string> {
 
 const DEFAULT_DEBOUNCE_MS = 300;
 
+/** Declares a filter with its value type, e.g. `defineUrlFilter<GameStatus | "ALL">({...})`. */
+export function defineUrlFilter<T extends string>(
+  options: UrlFilterOptions<T>,
+): UrlFilterOptions<T> {
+  return options;
+}
+
 /** The filter's current default: explicit default, else its "all" value, else "". */
 export function resolveFilterDefault<T extends string>(
   options: Pick<UrlFilterOptions<T>, "defaultValue" | "allValue">,
@@ -68,7 +75,7 @@ export function useUrlFilter<T extends string = string>(
   function isValid(raw: string): boolean {
     if (options.kind === "text") return true;
     const allowed = allowedOf();
-    if (!allowed) return options.kind === "id"; // id options still loading: hold
+    if (!allowed) return true; // id options still loading (or no set given): hold
     return allowed.includes(raw) || raw === options.allValue;
   }
 

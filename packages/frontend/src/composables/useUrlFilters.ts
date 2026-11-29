@@ -6,7 +6,10 @@ import {
   type UrlFilterOptions,
 } from "~/composables/useUrlFilter";
 
-export type UrlFilterDefinitions = Record<string, UrlFilterOptions<string>>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type UrlFilterDefinitions = Record<string, UrlFilterOptions<any>>;
+
+type FilterValue<O> = O extends UrlFilterOptions<infer T> ? T : string;
 
 export interface UseUrlFiltersOptions {
   /** Name of the page param to drop whenever an owned filter changes. */
@@ -24,17 +27,24 @@ export function useUrlFilters<D extends UrlFilterDefinitions>(
   const qp = useQueryParams();
   const ids = Object.keys(definitions) as (keyof D & string)[];
 
-  const filters = {} as { [K in keyof D]: WritableComputedRef<string> };
+  const filters = {} as {
+    [K in keyof D]: WritableComputedRef<FilterValue<D[K]>>;
+  };
+  const resolved: Partial<Record<string, UrlFilterOptions<string>>> = {};
   for (const id of ids) {
-    filters[id] = useUrlFilter(id, {
-      ...definitions[id],
-      resetsPage: options.resetPage ? true : definitions[id].resetsPage,
-      pageParam: options.resetPage ?? definitions[id].pageParam,
-    });
+    const definition = definitions[id] as UrlFilterOptions<string>;
+    resolved[id] = definition;
+    filters[id] = useUrlFilter<string>(id, {
+      ...definition,
+      resetsPage: options.resetPage ? true : definition.resetsPage,
+      pageParam: options.resetPage ?? definition.pageParam,
+    }) as (typeof filters)[typeof id];
   }
 
   function isActive(id: keyof D & string): boolean {
-    return filters[id].value !== resolveFilterDefault(definitions[id]);
+    return (
+      filters[id].value !== resolveFilterDefault(resolved[id] as UrlFilterOptions<string>)
+    );
   }
 
   const query: ComputedRef<Record<string, string>> = computed(() => {
