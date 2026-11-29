@@ -2,7 +2,7 @@
 
 **Feature Branch**: `018-table-filters-query-params`
 **Created**: 2026-04-09
-**Status**: Draft
+**Status**: Partly superseded by `specs/024-url-synced-filters` (search and filter URL sync for admin players and games)
 **Input**: User description: "Update /admin/players and /admin/games views to include a search bar to filter the list of players and games respectively. The search should be case-insensitive and should filter by name for players and by opponent for games. Connect the UI filters and the search bar to the frontend query-params so that a user can share a link to a filtered list of players or games." Scope update: split large admin page components into smaller units, move core page logic into `components/pages/admin`, and standardize table rendering patterns (prefer Nuxt UI Table as base when feasible). Additional scope update: in `/admin/games/{id}/edit`, allow Admin users to capture per-goal scorer and assist rows using game-roster player selectors, with dynamic row addition.
 
 ## User Scenarios & Testing _(mandatory)_
