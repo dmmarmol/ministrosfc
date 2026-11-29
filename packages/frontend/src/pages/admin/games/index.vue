@@ -10,6 +10,7 @@ import {
 } from "@ministrosfc/shared";
 import { createTruthyObject } from "~/utils/object";
 import type { FetchOptions } from "ofetch";
+import { defineUrlFilter } from "~/composables/useUrlFilter";
 import { useUrlFilters } from "~/composables/useUrlFilters";
 
 import ConfirmationModal from "~/components/ui/ConfirmationModal.vue";
@@ -31,16 +32,16 @@ const { $api } = useNuxtApp();
 // Filters live in the URL (spec 024). The control id is the param name; old
 // shared links (status, result, opponentTeamId) keep working.
 const { filters } = useUrlFilters({
-  status: {
+  status: defineUrlFilter<GameStatus | typeof OPTION_FILTER_ALL>({
     kind: "enum",
     allowed: [...Object.values(GameStatus), OPTION_FILTER_ALL],
     allValue: OPTION_FILTER_ALL,
-  },
-  result: {
+  }),
+  result: defineUrlFilter<GameResult | typeof OPTION_FILTER_ALL>({
     kind: "enum",
     allowed: [...Object.values(GameResult), OPTION_FILTER_ALL],
     allValue: OPTION_FILTER_ALL,
-  },
+  }),
   // Teams load inside the select, so the raw id is kept (an unknown id lists nothing).
   opponentTeamId: {
     kind: "id",
