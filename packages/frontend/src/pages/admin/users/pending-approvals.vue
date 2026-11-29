@@ -7,9 +7,9 @@ import PendingApprovalQueue from "~/components/pages/admin/users/PendingApproval
 import UserMergePanel from "~/components/pages/admin/users/UserMergePanel.vue";
 import { useGetOrphanPlayers } from "~/composables/admin/useGetOrphanPlayers";
 import { useQueryParams } from "~/composables/useQueryParams";
+import { useUrlFilter } from "~/composables/useUrlFilter";
 
 const queryParams = useQueryParams();
-const route = useRoute();
 const { $api } = useNuxtApp();
 const { fetchPendingUserOrphanPlayers } = useGetOrphanPlayers();
 
@@ -29,10 +29,22 @@ const loading = ref(false);
 const actionLoading = ref(false);
 const error = ref("");
 
-const search = ref(queryParams.get("search"));
-const page = ref(Number(queryParams.get("page") || "1") || 1);
-const limit = ref(Number(queryParams.get("limit") || "20") || 20);
-const orphanSearch = ref(queryParams.get("orphanSearch"));
+// Filters live in the URL (spec 024); the control id is the param name.
+// Changing the search goes back to page 1.
+const search = useUrlFilter("search", { kind: "text", resetsPage: true });
+const orphanSearch = useUrlFilter("orphanSearch", { kind: "text" });
+const pageParam = useUrlFilter("page", {
+  kind: "id",
+  allowed: () => undefined,
+  defaultValue: "1",
+});
+const limitParam = useUrlFilter("limit", {
+  kind: "id",
+  allowed: () => undefined,
+  defaultValue: "20",
+});
+const page = computed(() => Number(pageParam.value) || 1);
+const limit = computed(() => Number(limitParam.value) || 20);
 
 async function fetchQueue() {
   loading.value = true;
@@ -41,8 +53,10 @@ async function fetchQueue() {
     const params = new URLSearchParams();
     params.set("page", String(page.value));
     params.set("limit", String(limit.value));
-    if (search.value.trim()) {
-      params.set("search", search.value.trim());
+    // Fetch from the URL value, not the typing draft
+    const urlSearch = queryParams.get("search").trim();
+    if (urlSearch) {
+      params.set("search", urlSearch);
     }
 
     const response = await $api(
@@ -70,7 +84,6 @@ async function fetchOrphanPlayers(searchQuery = "") {
 
   const normalizedSearch = searchQuery.trim();
   orphanSearch.value = normalizedSearch;
-  await queryParams.set("orphanSearch", normalizedSearch);
 
   orphanPlayers.value = await fetchPendingUserOrphanPlayers(
     selected.value.userId,
@@ -80,17 +93,6 @@ async function fetchOrphanPlayers(searchQuery = "") {
       search: normalizedSearch,
     },
   );
-}
-
-async function applyQuery() {
-  await queryParams.set("search", search.value.trim());
-  await queryParams.set("page", String(page.value));
-  await queryParams.set("limit", String(limit.value));
-}
-
-async function handleSearch() {
-  page.value = 1;
-  await applyQuery();
 }
 
 function selectItem(item: PendingApprovalQueueItem) {
@@ -166,14 +168,12 @@ async function deny(reason: string) {
 }
 
 watch(
-  () => route.query,
-  () => {
-    search.value = queryParams.get("search");
-    page.value = Number(queryParams.get("page") || "1") || 1;
-    limit.value = Number(queryParams.get("limit") || "20") || 20;
-    orphanSearch.value = queryParams.get("orphanSearch");
-    void fetchQueue();
-  },
+  [
+    () => queryParams.get("search"),
+    () => queryParams.get("page"),
+    () => queryParams.get("limit"),
+  ],
+  () => void fetchQueue(),
 );
 
 await fetchQueue();
@@ -185,28 +185,20 @@ await fetchQueue();
     <div class="flex flex-wrap items-end gap-3">
       <div class="flex-1 min-w-64">
         <label
+          for="search"
           class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500"
         >
           Buscar
         </label>
         <UInput
+          id="search"
           v-model="search"
           type="text"
           size="lg"
           class="w-full"
           placeholder="Nombre, apellido o correo electrónico"
-          @keyup.enter="handleSearch"
         />
       </div>
-
-      <UButton
-        variant="outline"
-        color="primary"
-        size="lg"
-        @click="handleSearch"
-      >
-        Aplicar filtros
-      </UButton>
     </div>
 
     <p
