@@ -11,6 +11,14 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Minor release implementing spec 024: filters live in the URL on the public and admin list pages. See the root changelog for the full release.
+
 ### Added
 
 - Filters on every list page now live in the URL, so a filtered view can be shared and survives a reload: roster (`search`, `positionFilter`, `statusFilter`), schedule (`view`, `opponentFilter`), tournaments (`formatFilter`), admin players, admin games, admin pending approvals and the admin tournaments column sort (`sort`, `order`). Choosing a filter's "all" option removes its param, and invalid values fall back to the default.
