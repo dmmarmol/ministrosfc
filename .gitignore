@@ -200,3 +200,6 @@ service-account.json
 
 # Local-only notes, QA runbooks and design sketches (never commit)
 /private/
+
+# QA bug notes live in private/bugs/ (never commit a root copy)
+/BUGS-*.md
