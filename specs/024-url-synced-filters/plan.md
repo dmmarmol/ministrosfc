@@ -39,7 +39,7 @@ Every public and admin page that shows list filters will keep those filters in t
 | III. Plan-driven | PASS | This plan, research, data model, contract, quickstart |
 | IV. TDD, 80% coverage | PASS (planned) | Tasks put failing composable tests before implementation; one failing page test per migrated page |
 | V. Page decomposition / meta | PASS (planned) | Pages touched keep `definePageMeta`; inline template blocks over ~30 lines are extracted when a page is migrated |
-| VI. URL query management (NON-NEGOTIABLE) | PASS with one amendment | Only `useQueryParams` touches the router. It gains a `replace` write mode and a multi-key write (see research R2). The principle text lists "three methods", so a MINOR constitution amendment is a task |
+| VI. URL query management (NON-NEGOTIABLE) | PASS with one amendment | Only `useQueryParams` touches the router. It gains a `replace` write mode and a multi-key write (see research R2). The principle text lists "three methods", so a MINOR constitution amendment lands first (T003), before any code that uses the new options |
 | VII. Shared types | PASS | Filter enums come from `@ministrosfc/shared`; no duplicated DTOs |
 | VIII. Changelog | PASS (planned) | Root and frontend `CHANGELOG.md` entries, version bump per package rules |
 
@@ -79,24 +79,25 @@ packages/frontend/
 │   │   └── admin/{players,games}/index.vue, admin/users/pending-approvals.vue
 │   └── components/ui/Filter/          # NEW only if a shared sheet-styled filter bar is needed
 ├── i18n/locales/es.json               # new keys only (e.g. common.limpiarFiltros)
-└── tests/
-    ├── unit/composables/useUrlFilter.spec.ts, useUrlFilters.spec.ts, useQueryParams.spec.ts
-    ├── unit/pages/*-filters.spec.ts   # one per migrated page
-    └── e2e/url-filters.spec.ts        # public roster + admin players shareable-link flows
+├── src/**/__tests__/                  # unit tests live next to the file under test
+│   ├── composables/__tests__/useUrlFilter.test.ts, useUrlFilters.test.ts, useQueryParams.test.ts
+│   ├── utils/__tests__/urlFilters.test.ts
+│   └── pages/**/__tests__/*-filters.test.ts   # one per migrated page
+└── tests/e2e/url-filters.spec.ts      # public roster + admin players shareable-link flows
 ```
 
 **Structure Decision**: frontend-only. No changes to `packages/cms` or `packages/shared` unless the inventory reveals a filter enum that only exists as raw strings (then add it to shared per the repo rule).
 
 ## Design Decisions
 
-1. **One binding per control.** `useUrlFilter(id, options)` returns a writable `computed` whose getter reads the URL (normalised and validated) and whose setter writes it. No local ref copy exists, so URL and control cannot drift (FR-004, Principle VI).
+1. **One binding per control, URL through `useQueryParams` only.** `useUrlFilter(id, options)` returns a writable `computed` whose getter reads the URL (normalised and validated) and whose setter writes it. No local ref copy exists, so URL and control cannot drift (FR-004, Principle VI). Reads (`get`) and writes (`set`, `setMany`) go through `useQueryParams`; `useUrlFilter` never touches `useRoute()` or `useRouter()` (FR-016).
 2. **Param name equals control id** (FR-002). Existing names are kept where links already exist: admin games `status`, `result`, `opponentTeamId`; statistics `year`, `tournament`, `rivalId`, `playerId`, `playerStatus`, `playerSearch`, `playgroundId`; player `year`; pending approvals `search`, `page`, `limit`, `orphanSearch`. New ids: roster `search`, `positionFilter`, `statusFilter`; schedule `view`, `opponentFilter`; tournaments `formatFilter`; admin players `search`, `statusFilter`, `posFilter`. Each field's DOM `id` is set to the same string.
-3. **Default and "all" are omitted** from the URL (FR-006). Each filter declares `defaultValue` and optionally `allValue` (`OPTION_FILTER_ALL` or `""`). Setting either removes the key.
+3. **The default is never written to the URL** (FR-006, FR-017). A filter whose "all" option is its default uses `allValue` as implicit default: absent param means "all", selecting "all" removes the key, incoming "all" is canonicalised away. A filter with a different default (roster status) writes "all" explicitly. `defaultValue` may be reactive. The roster status default is `ACTIVE` when signed out and "all" when signed in; the dropdown is open to everyone; entry links are plain `/roster` (FR-018). **Risk**: auth state exists only in the browser, so the server render always uses the signed-out default (`ACTIVE`); a signed-in user may see a refetch from `ACTIVE` to "all" after hydration (T016 tests and measures this).
 4. **Validation by option set.** Enum filters declare allowed values; anything else resolves to the default and the key is cleaned from the URL with a `replace` (FR-007). Id filters (rival, tournament) validate after their options load (R4).
 5. **Text writes use `replace` with debounce; discrete writes use `push`** (FR-005).
 6. **Pagination resets** when any non-page filter changes (spec edge case) via `useUrlFilters({ resetPage: "page" })`.
-7. **Role-gated filters** declare `visibleWhen`; when false the param is ignored and not written (FR-010).
-8. **Data refresh keys off the filter values**, not `route.query`, so unrelated params (`redirect`) do not trigger fetches. SSR pages pass the filter computeds to `useAsyncData({ watch })`; pages currently using `server: false` for stats keep it (hydration work is a separate deferred item from spec 023).
+7. **Role-gated filters** (none today) declare `visibleWhen`; when false the param is ignored and not written (FR-010).
+8. **Data refresh keys off the filter values**, not `route.query`, so unrelated params (`redirect`) do not trigger fetches. SSR pages pass the filter computeds to `useAsyncData({ watch })`; statistics pages stay client-only (`server: false`): they are `requiresAuth` and the access token lives in the browser, so the server render has no credentials. They already take their filters synchronously from the URL, send them in the first request and render their `pending` loading state meanwhile, which meets SC-002 without server rendering. The hydration mismatch noted in spec 023 is a separate deferred item.
 9. **Admin protection** is already correct: `middleware/auth.ts` redirects to `/login?redirect=<encoded fullPath>` and `login.vue`/onboarding replay it, validated through `resolveReturnUrl`. We add a regression test only (FR-009).
 10. **Sorting (P3)** is deferred behind the inventory result: admin teams/playgrounds/tournaments use a `columnSorting` table state; map it to `sort` and `order` params only if the Nuxt UI table exposes it cleanly (R6). If not, record as deferred in the spec's Delivery status.
 

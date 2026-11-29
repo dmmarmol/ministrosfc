@@ -8,8 +8,8 @@ No database or API change. The model is the in-browser description of filters an
 |-------|------|---------|
 | `id` | string | Control id and query param name (also the DOM `id`) |
 | `kind` | `"text" \| "enum" \| "id"` | Text is free input; enum has a closed option set; id is validated against async options |
-| `defaultValue` | string | Value used when the param is absent or invalid; never written to the URL |
-| `allValue` | string, optional | The "all" option value (`OPTION_FILTER_ALL` or `""`); writing it removes the param |
+| `defaultValue` | string or reactive getter | Value used when the param is absent or invalid; never written to the URL |
+| `allValue` | string, optional | The "all" option value (`OPTION_FILTER_ALL` or `""`); it is the filter's implicit default, and writing it removes the param |
 | `allowed` | readonly string[], optional | Option set for `enum` |
 | `visibleWhen` | boolean (reactive), optional | When false the param is ignored on read and never written |
 | `debounceMs` | number, optional | Text only; default 300 |
@@ -53,7 +53,7 @@ The shareable unit: `pathname` plus the query string made only of non-default fi
 |------|-----------|------|---------|-----------|-------|
 | `/roster` | `search` | text | `""` | `""` | |
 | `/roster` | `positionFilter` | enum (`Position`) | `""` | `""` | Client-side filter |
-| `/roster` | `statusFilter` | enum (`PlayerStatus` + all) | `ACTIVE` | `OPTION_FILTER_ALL` | `visibleWhen` signed in; `ALL` is written as `statusFilter=ALL` because default is `ACTIVE`, not "all" |
+| `/roster` | `statusFilter` | enum (`PlayerStatus` + all) | signed out: `ACTIVE`; signed in: `OPTION_FILTER_ALL` | `OPTION_FILTER_ALL` | Open to everyone; accepts `ACTIVE`, `INACTIVE`, `ALL`. Signed out: bare `/roster` shows "Activos", "Todos" writes `?statusFilter=ALL`. Signed in: bare `/roster` shows "Todos", `?statusFilter=ALL` is cleaned. Entry links are plain `/roster` |
 | `/schedule` | `view` | enum (`all`,`upcoming`,`past`) | `all` | n/a | |
 | `/schedule` | `opponentFilter` | id | `""` | `""` | Options from `/opponent-teams` |
 | `/tournaments` | `formatFilter` | enum (`CompetitionType`) | `""` | `""` | |
@@ -64,8 +64,8 @@ The shareable unit: `pathname` plus the query string made only of non-default fi
 | `/admin/players` | `posFilter` | enum (`Position`) | `OPTION_FILTER_ALL` | `OPTION_FILTER_ALL` | |
 | `/admin/games` | `status` | enum (`GameStatus`) | `OPTION_FILTER_ALL` | `OPTION_FILTER_ALL` | Existing name |
 | `/admin/games` | `result` | enum (`GameResult`) | `OPTION_FILTER_ALL` | `OPTION_FILTER_ALL` | Existing name |
-| `/admin/games` | `opponentTeamId` | id | `""` | `OPTION_FILTER_ALL` | Existing name |
+| `/admin/games` | `opponentTeamId` | id | `OPTION_FILTER_ALL` | `OPTION_FILTER_ALL` | Existing name; "all" removes the param |
 | `/admin/users/pending-approvals` | `search`, `orphanSearch` | text | `""` | `""` | Existing |
 | `/admin/users/pending-approvals` | `page`, `limit` | number | `1`, `20` | n/a | Existing; `page` resets on filter change |
 
-Note on roster `statusFilter`: for a filter whose default is not "all", selecting "all" must write the explicit value, otherwise the default would silently win. The `allValue` rule therefore only removes the param when the all value equals the default; this is part of the contract tests.
+Rule: a filter's `defaultValue` may be reactive (a viewer-dependent default such as the roster status). The param is removed whenever the chosen value equals the *current* default, and an incoming param equal to the current default is cleaned. For a filter whose "all" option is the default, absent param, `?x=ALL` and the "all" selection are one state. For a filter whose default is not "all" (roster status signed out), "all" is a normal non-default value and is written explicitly. A filter without an "all" option (schedule `view`) uses `defaultValue` only.

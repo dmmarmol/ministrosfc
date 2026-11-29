@@ -24,6 +24,7 @@ A visitor filters the public roster, schedule or tournaments list (for example p
 2. **Given** a link with filter params, **When** it is opened directly (full page load), **Then** the controls show those values and the list is already filtered, with no flash of the unfiltered list.
 3. **Given** `/schedule`, **When** the visitor picks a rival and the "Próximos" tab, **Then** the URL reflects both and reopening it restores both.
 4. **Given** a filter set to its "all" option (for example rival "Todos"), **When** the visitor selects it, **Then** that param disappears from the URL.
+6. **Given** a signed-out visitor on `/roster` with no params, **When** the page loads, **Then** the status control shows "Activos" and only active players are listed; choosing "Todos" writes `statusFilter=ALL` and "Inactivos" writes `statusFilter=INACTIVE`. A **signed-in** user on `/roster` with no params sees "Todos"; "Activos"/"Inactivos" write `ACTIVE`/`INACTIVE`, "Todos" removes the param, and `statusFilter=ALL` is removed from the URL. The control is available to everyone.
 5. **Given** a filtered page, **When** the visitor uses browser back/forward, **Then** the controls and list follow the URL.
 
 ---
@@ -58,7 +59,7 @@ Whatever page the user is on, filters behave the same way: same param naming, sa
 1. **Given** any filter whose value equals its default or "all", **When** it is set, **Then** no param for it appears in the URL.
 2. **Given** a URL with an unknown or invalid value (`?positionFilter=banana`), **When** the page loads, **Then** the filter falls back to its default, the page still renders, and the invalid param is dropped from the URL.
 3. **Given** a URL with unrelated params (for example `redirect`, `page`), **When** a filter changes, **Then** unrelated params are preserved.
-4. **Given** a filter only shown to signed-in users (roster status), **When** a signed-out visitor opens a link containing it, **Then** the param is ignored and the default applies.
+4. **Given** a filter that is restricted to some users (none today; the roster status filter is open to everyone), **When** a viewer without access opens a link containing it, **Then** the param is ignored and the default applies.
 
 ---
 
@@ -100,18 +101,21 @@ On admin teams, playgrounds and tournaments, the active column sort is part of t
 - **FR-007**: Invalid or unknown values MUST fall back to the filter's default without errors, and the offending param MUST be removed from the URL.
 - **FR-008**: Params not owned by the page's filters MUST be preserved when filters change.
 - **FR-009**: Admin URLs MUST remain protected: visitors who are not signed in MUST NOT see admin content, MUST be sent to sign in, and MUST be returned to the full original URL including filter params afterwards.
-- **FR-010**: Role-restricted filters (roster status for signed-in users) MUST be ignored from the URL when the viewer lacks permission.
+- **FR-010**: Role-restricted filters MUST be ignored from the URL when the viewer lacks permission. No filter is restricted today; the roster status dropdown is available to everyone. The roster status default depends on the viewer: `ACTIVE` when signed out, "all" when signed in.
 - **FR-011**: Filter behaviour MUST be implemented once and reused by all pages (existing statistics, player-year and pending-approvals logic migrated onto it) so rules are identical everywhere.
 - **FR-012**: Existing shared URLs for statistics pages, `/players/[id]?year=`, `/admin/games?status=...` and pending-approvals MUST keep working unchanged.
 - **FR-013**: All user-visible text added or touched MUST go through the i18n catalogue; public UI MUST keep following the sheet design system.
 - **FR-014**: Where a table has a user-selectable sort, the sort SHOULD be URL-represented under the same rules (see User Story 4).
 - **FR-015**: Behaviour MUST be covered by automated tests: unit tests for the shared filter logic and e2e tests of at least one shareable-link flow on a public page and one admin page.
+- **FR-016**: Every filter URL read and write MUST go through `useQueryParams`; no component, page or other composable may read or mutate the route query directly.
+- **FR-017**: A filter's "all" option removes its param whenever "all" is the filter's default: an absent param shows "all", selecting "all" removes the param, and an incoming param equal to "all" is removed from the URL. Only when the default is not "all" (roster status for signed-out visitors, default `ACTIVE`) is "all" written explicitly (`statusFilter=ALL`), since otherwise the default would win.
+- **FR-018**: Navigation entry points to a filtered page (home links, header navigation, back buttons) MAY carry a hard-coded param for a chosen starting view. The roster entry points are plain `/roster`: the viewer-dependent default gives signed-out visitors "Activos" and signed-in users "Todos".
 
 ### Page Inventory *(initial, to be confirmed in planning)*
 
 | Page | Controls (proposed param) | Current URL state |
 |------|---------------------------|-------------------|
-| `/roster` (public) | search, positionFilter, statusFilter (signed-in only) | none |
+| `/roster` (public) | search, positionFilter, statusFilter | none |
 | `/schedule` (public) | view tabs (all/upcoming/past), opponentFilter | none |
 | `/tournaments` (public) | formatFilter | none |
 | `/players/[id]` (public) | year | in URL |
@@ -123,7 +127,7 @@ On admin teams, playgrounds and tournaments, the active column sort is part of t
 
 ### Key Entities
 
-- **Filter definition**: a named, page-level filter with an id (also its param name), a default value, an optional "all" value, a set of allowed values (or free text), and optional visibility rule (for example signed-in only).
+- **Filter definition**: a named, page-level filter with an id (also its param name), a default value (which may depend on the viewer), an optional "all" value, a set of allowed values (or free text), and optional visibility rule (for example signed-in only).
 - **Filtered view link**: a page URL plus the query string produced by the active, non-default filters; the unit users share.
 
 ## Success Criteria *(mandatory)*
@@ -131,7 +135,7 @@ On admin teams, playgrounds and tournaments, the active column sort is part of t
 ### Measurable Outcomes
 
 - **SC-001**: 100% of pages in the inventory open from a copied link showing the same filter values and the same results as the original view.
-- **SC-002**: On a full-page load of a filtered link, no unfiltered results are visible at any moment (no flash of unfiltered content).
+- **SC-002**: On a full-page load of a filtered link, no unfiltered results are visible at any moment (no flash of unfiltered content). Server-rendered pages satisfy this with data already filtered in the HTML; private statistics pages fetch on the client (their sign-in lives in the browser), so they show their loading state until the first request, which already carries the URL filters, returns.
 - **SC-003**: Reloading any filtered page preserves the view in 100% of inventory pages.
 - **SC-004**: A signed-out visitor opening a filtered admin link, then signing in, lands on the identical filtered view in a single step.
 - **SC-005**: Zero previously shared statistics, player-year or admin-games links stop working.
