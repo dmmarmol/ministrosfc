@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, nextTick } from "vue";
 import ConfirmationModal from "~/components/ui/ConfirmationModal.vue";
-import type { ColumnDef, ColumnSort } from "~/types/table";
+import type { ColumnDef } from "~/types/table";
 import { CompetitionType, type Tournament } from "@ministrosfc/shared";
 import { formatDateRange } from "~/utils/stats";
 import {
@@ -13,6 +13,7 @@ import {
 } from "~/components/ui/Table/table-utils";
 import TournamentCompetitionType from "~/components/ui/TournamentCompetitionType.vue";
 import { useTournaments } from "~/composables/useTournaments";
+import { useUrlSort } from "~/composables/useUrlSort";
 
 definePageMeta({
   layout: "admin",
@@ -150,9 +151,11 @@ const columnVisibility = ref<Partial<Record<keyof TournamentRow, boolean>>>({
   endDate: false,
 });
 
-const columnSorting = ref<ColumnSort<keyof TournamentRow>[]>([
+// The column sort lives in the URL (spec 024): ?sort=name&order=asc
+const columnSorting = useUrlSort<keyof TournamentRow & string>(
+  ["name", "startDate", "competitionType"],
   { id: "startDate", desc: true },
-]);
+);
 
 const tableRows = computed((): TournamentRow[] => {
   return tournaments.value.map((t) => ({

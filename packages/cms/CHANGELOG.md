@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Version aligned with the 0.17.0 release; the only change here keeps refresh tokens when Redis is disabled. See the root changelog for the full release.
+
 ### Fixed
 
 - `getRedisClient()` returns a shared in-memory store (`createMemoryClient`) when Redis is disabled outside Jest, instead of a stub that discarded writes. Refresh tokens (`session:refresh:*`) now persist for the process lifetime, so `POST /auth/refresh` works on DEV. Tests keep the stateless stub.

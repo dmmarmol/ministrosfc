@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { GameStatus, type Game } from "@ministrosfc/shared";
-import GameLine from "~/components/pages/schedule/GameLine.vue";
+import ScheduleSections from "~/components/pages/schedule/ScheduleSections.vue";
+import { useUrlFilters } from "~/composables/useUrlFilters";
 
 
 const { t } = useI18n();
@@ -15,14 +16,29 @@ const views: { key: View; label: string }[] = [
   { key: "upcoming", label: t("schedule.proximos") },
   { key: "past", label: t("common.resultados") },
 ];
-const view = ref<View>("all");
-const opponentFilter = ref("");
 const LIMIT = 50;
 
 const { data: teamsData } = await useAsyncData("schedule-teams", () =>
   $api<{ data: any[] }>("/api/v1/opponent-teams"),
 );
 const teams = computed(() => teamsData.value?.data ?? []);
+
+// Filters live in the URL (spec 024). The control id is the param name.
+// Opponent ids are validated once the teams have loaded.
+const { filters } = useUrlFilters({
+  view: {
+    kind: "enum",
+    allowed: views.map((v) => v.key),
+    defaultValue: "all",
+  },
+  opponentFilter: {
+    kind: "id",
+    allowed: () =>
+      teamsData.value ? teams.value.map((team: { id: string }) => team.id) : undefined,
+    allValue: "",
+  },
+});
+const { view, opponentFilter } = filters;
 
 const list = (status: GameStatus) =>
   $api<{ data: Game[] }>("/api/v1/games", {
@@ -107,7 +123,7 @@ const hasData = computed(() => !!data.value);
   <div class="mx-auto max-w-3xl px-4 pb-12 pt-6">
     <UiSheetTitle>{{ t("common.calendario") }}</UiSheetTitle>
 
-    <div class="mt-5 flex flex-wrap gap-2" role="group" :aria-label="t('schedule.ver')">
+    <div id="view" class="mt-5 flex flex-wrap gap-2" role="group" :aria-label="t('schedule.ver')">
       <button
         v-for="v in views"
         :key="v.key"
@@ -121,9 +137,9 @@ const hasData = computed(() => !!data.value);
     </div>
 
     <div class="mt-4 border-y-[3px] border-[var(--sheet-ink)] py-4" role="search">
-      <label class="block sm:max-w-xs">
+      <label class="block sm:max-w-xs" for="opponentFilter">
         <span class="sheet-label">{{ t("schedule.rival") }}</span>
-        <select v-model="opponentFilter" class="sheet-field mt-1">
+        <select id="opponentFilter" v-model="opponentFilter" class="sheet-field mt-1">
           <option value="">{{ t("common.todos") }}</option>
           <option v-for="team in teams" :key="team.id" :value="team.id">
             {{ team.name }}
@@ -138,35 +154,11 @@ const hasData = computed(() => !!data.value);
     </p>
     <UiSheetMessage v-else-if="!hasData" class="mt-6">{{ t("schedule.cargandoPartidos") }}</UiSheetMessage>
     <div v-else class="transition-opacity" :class="pending && 'opacity-60'">
-      <section
-        v-for="sec in sections"
-        :key="sec.key"
-        class="mt-8"
-        :aria-labelledby="`sec-${sec.key}`"
-      >
-        <UiSheetBand :id="`sec-${sec.key}`" :count="sec.count" count-label="partidos">{{ sec.title }}</UiSheetBand>
-
-        <p v-if="!sec.groups.length" class="border-b-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)] px-3 py-4">
-          {{ opponentFilter ? t("schedule.noHayPartidosCon") : sec.empty }}
-        </p>
-        <template v-else>
-          <div v-for="grp in sec.groups" :key="grp.key" class="mt-5">
-            <h3 class="sheet-display text-2xl">{{ grp.label }}</h3>
-            <ul class="mt-1 border-t-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)]">
-              <li
-                v-for="g in grp.items"
-                :key="g.id"
-                class="border-b border-[var(--sheet-rule)] px-3"
-              >
-                <GameLine :game="g" />
-              </li>
-            </ul>
-          </div>
-          <p v-if="sec.count >= LIMIT" class="mt-4 text-sm text-[var(--sheet-ink-soft)]">
-            {{ t(sec.key === "upcoming" ? "schedule.limitUpcoming" : "schedule.limitRecent", { limit: LIMIT }) }}
-          </p>
-        </template>
-      </section>
+      <ScheduleSections
+        :sections="sections"
+        :limit="LIMIT"
+        :filtered="!!opponentFilter"
+      />
     </div>
   </div>
 </template>

@@ -10,7 +10,8 @@ import {
 } from "@ministrosfc/shared";
 import { createTruthyObject } from "~/utils/object";
 import type { FetchOptions } from "ofetch";
-import { useQueryParams } from "~/composables/useQueryParams";
+import { defineUrlFilter } from "~/composables/useUrlFilter";
+import { useUrlFilters } from "~/composables/useUrlFilters";
 
 import ConfirmationModal from "~/components/ui/ConfirmationModal.vue";
 import GameStatusSelect from "~/components/pages/games/GameStatusSelect.vue";
@@ -28,21 +29,31 @@ useHead({ title: "Partidos – Administración" });
 
 const { $api } = useNuxtApp();
 
-const queryParams = useQueryParams();
-function initialEnumFilter<T extends string>(
-  value: string,
-  allowed: readonly T[],
-): T | typeof OPTION_FILTER_ALL {
-  return allowed.includes(value as T) ? (value as T) : OPTION_FILTER_ALL;
-}
-
-const statusFilter = ref<GameStatus | typeof OPTION_FILTER_ALL>(
-  initialEnumFilter(queryParams.get("status"), Object.values(GameStatus)),
-);
-const resultFilter = ref<GameResult | typeof OPTION_FILTER_ALL>(
-  initialEnumFilter(queryParams.get("result"), Object.values(GameResult)),
-);
-const opponentFilter = ref(queryParams.get("opponentTeamId"));
+// Filters live in the URL (spec 024). The control id is the param name; old
+// shared links (status, result, opponentTeamId) keep working.
+const { filters } = useUrlFilters({
+  status: defineUrlFilter<GameStatus | typeof OPTION_FILTER_ALL>({
+    kind: "enum",
+    allowed: [...Object.values(GameStatus), OPTION_FILTER_ALL],
+    allValue: OPTION_FILTER_ALL,
+  }),
+  result: defineUrlFilter<GameResult | typeof OPTION_FILTER_ALL>({
+    kind: "enum",
+    allowed: [...Object.values(GameResult), OPTION_FILTER_ALL],
+    allValue: OPTION_FILTER_ALL,
+  }),
+  // Teams load inside the select, so the raw id is kept (an unknown id lists nothing).
+  opponentTeamId: {
+    kind: "id",
+    allowed: () => undefined,
+    allValue: OPTION_FILTER_ALL,
+  },
+});
+const {
+  status: statusFilter,
+  result: resultFilter,
+  opponentTeamId: opponentFilter,
+} = filters;
 
 const gamesIndexReturnUrl = computed(() => {
   const query = new URLSearchParams();
@@ -217,16 +228,19 @@ function getResultTone(game: AdminGame): string {
     <!-- Filters -->
     <div class="flex flex-col sm:flex-row gap-3 mb-4">
       <GameResultSelect
+        id="result"
         v-model="resultFilter"
         placeholder="Todos los resultados"
         class="w-full sm:w-auto"
         :include-all="true"
       />
       <GameStatusSelect
+        id="status"
         v-model="statusFilter"
         placeholder="Todos los estados"
       />
       <UiTeamSelect
+        id="opponentTeamId"
         v-model="opponentFilter"
         placeholder="Filtrá por rival"
         class="w-full sm:w-auto"

@@ -5,6 +5,7 @@ import {
   type TournamentWithRecord,
 } from "@ministrosfc/shared";
 import TournamentLine from "~/components/pages/tournaments/TournamentLine.vue";
+import { useUrlFilters } from "~/composables/useUrlFilters";
 
 
 const { t } = useI18n();
@@ -25,7 +26,15 @@ const formats: { value: string; label: string }[] = [
     label: String(i.label),
   })),
 ];
-const formatFilter = ref("");
+// The filter lives in the URL (spec 024); the control id is the param name.
+const { filters } = useUrlFilters({
+  formatFilter: {
+    kind: "enum",
+    allowed: formats.map((f) => f.value).filter(Boolean),
+    allValue: "",
+  },
+});
+const { formatFilter } = filters;
 
 const { data, pending, error, refresh } = await useAsyncData("tournaments", () =>
   $api<{ data: TournamentRow[] }>("/api/v1/tournaments", {
@@ -69,7 +78,7 @@ const total = computed(() => data.value?.data?.length ?? 0);
   <div class="mx-auto max-w-3xl px-4 pb-12 pt-6">
     <UiSheetTitle>{{ t("common.torneos") }}</UiSheetTitle>
 
-    <div class="mt-5 flex flex-wrap gap-2" role="group" :aria-label="t('tournaments.formato')">
+    <div id="formatFilter" class="mt-5 flex flex-wrap gap-2" role="group" :aria-label="t('tournaments.formato')">
       <button
         v-for="f in formats"
         :key="f.value"
