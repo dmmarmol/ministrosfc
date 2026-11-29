@@ -76,6 +76,8 @@ On admin teams, playgrounds and tournaments, the active column sort is part of t
 1. **Given** an admin table, **When** a column sort is applied, **Then** the URL carries the sort and restores it on reload.
 2. **Given** the default sort, **When** it is active, **Then** no sort param appears.
 
+**Delivery note (sort spike)**: only admin tournaments has a user-selectable sort (`sortableHeader` header buttons); admin teams and playgrounds sort by one fixed column with no header control, so there is nothing to share and they are unchanged. Tournaments uses `?sort=<column>&order=asc|desc`, and the default (start date, descending) is omitted.
+
 ---
 
 ### Edge Cases
