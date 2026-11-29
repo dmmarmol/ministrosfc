@@ -5,17 +5,23 @@ import PlayerFicha from "~/components/player/PlayerFicha.vue";
 import PlayerCareerStats from "~/components/pages/player/PlayerCareerStats.vue";
 import PlayerStatsByRival from "~/components/pages/player/PlayerStatsByRival.vue";
 import { useAuthStore } from "~/stores/auth";
-import { useQueryParams } from "~/composables/useQueryParams";
+import { useUrlFilter } from "~/composables/useUrlFilter";
+import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
 
 
 const { t } = useI18n();
 definePageMeta({ public: true, layout: "sheet", sheetWide: true });
 
 const route = useRoute();
-const qp = useQueryParams();
 const id = route.params.id as string;
 
-const year = computed(() => qp.get("year") || undefined);
+// The year filter lives in the URL (spec 024); "all" clears the param.
+const yearFilter = useUrlFilter<string>("year", {
+  kind: "id",
+  allowed: () => undefined,
+  allValue: "",
+});
+const year = computed(() => yearFilter.value || undefined);
 
 const { player, pending } = await useGetPlayerById(id);
 const { stats, availableYears } = await useGetPlayerStatsById(id, { year });
@@ -25,8 +31,8 @@ if (!authStore.isAuthenticated && player.value?.status === "INACTIVE") {
   await navigateTo("/roster");
 }
 
-async function onYearChange(newYear: string) {
-  await qp.set("year", newYear);
+function onYearChange(newYear: string) {
+  yearFilter.value = newYear === OPTION_FILTER_ALL ? "" : newYear;
 }
 
 useHead(() => ({
