@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-25
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "All public and private (admin) page URLs that display UI filters (search inputs, selects, dropdowns, toggles, tab-like filter buttons) must represent those filters as query-string params, making the filtered URL shareable. Admin URLs still require login. First inventory every page with filter form fields; use each field's id as the query-string name; a param present at first render populates the filter and both stay in sync. An 'all' option removes the param from the URL." Supersedes the partial scope of `specs/020-table-filters-query-params` (admin players/games search).
 
@@ -113,19 +113,19 @@ On admin teams, playgrounds and tournaments, the active column sort is part of t
 - **FR-017**: A filter's "all" option removes its param whenever "all" is the filter's default: an absent param shows "all", selecting "all" removes the param, and an incoming param equal to "all" is removed from the URL. Only when the default is not "all" (roster status for signed-out visitors, default `ACTIVE`) is "all" written explicitly (`statusFilter=ALL`), since otherwise the default would win.
 - **FR-018**: Navigation entry points to a filtered page (home links, header navigation, back buttons) MAY carry a hard-coded param for a chosen starting view. The roster entry points are plain `/roster`: the viewer-dependent default gives signed-out visitors "Activos" and signed-in users "Todos".
 
-### Page Inventory *(initial, to be confirmed in planning)*
+### Page Inventory *(final)*
 
-| Page | Controls (proposed param) | Current URL state |
-|------|---------------------------|-------------------|
-| `/roster` (public) | search, positionFilter, statusFilter | none |
-| `/schedule` (public) | view tabs (all/upcoming/past), opponentFilter | none |
-| `/tournaments` (public) | formatFilter | none |
-| `/players/[id]` (public) | year | in URL |
-| `/statistics/years`, `/tournaments`, `/rivals`, `/rivals/[id]`, `/players`, `/top-scorers` | year, tournament, rivalId, playerId, playerStatus, playerSearch, playgroundId | in URL via existing helpers; verify consistency |
-| `/admin/players` | search, statusFilter, posFilter | none |
-| `/admin/games` | status, result, opponentTeamId | partly in URL; sync gaps to check |
-| `/admin/users/pending-approvals` | search, page, limit, orphanSearch | in URL |
-| `/admin/teams`, `/admin/playgrounds`, `/admin/tournaments` | table sort | none |
+| Page | Params (control id = param name) | Notes |
+|------|----------------------------------|-------|
+| `/roster` (public) | `search`, `positionFilter`, `statusFilter` | Status default is `ACTIVE` signed out and "all" signed in; "all" is written as `ALL` only when it is not the default |
+| `/schedule` (public) | `view` (`all`/`upcoming`/`past`), `opponentFilter` | |
+| `/tournaments` (public) | `formatFilter` | |
+| `/players/[id]` (public) | `year` | |
+| `/statistics/*` (private) | `year`, `tournament`, `rivalId`, `playerId`, `playerStatus`, `playerSearch`, `playgroundId` | Same names as before, now on `useUrlFilter`; client-only fetch with loading state |
+| `/admin/players` | `search`, `statusFilter`, `posFilter` | |
+| `/admin/games` | `status`, `result`, `opponentTeamId` | Now written back to the URL |
+| `/admin/users/pending-approvals` | `search`, `page`, `limit`, `orphanSearch` | Search is live (debounced); `page` resets with search |
+| `/admin/tournaments` | `sort`, `order` | Only table with a user-selectable sort; teams and playgrounds have a fixed sort |
 
 ### Key Entities
 

@@ -15,13 +15,20 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Deployments with Redis disabled (local development and the DEV apps) now keep refresh tokens in an in-process store, so a signed-in session can be renewed instead of failing after the access token expires.
+- Filters on every list page now live in the URL, so a filtered view can be shared and survives a reload: roster (`search`, `positionFilter`, `statusFilter`), schedule (`view`, `opponentFilter`), tournaments (`formatFilter`), admin players, admin games, admin pending approvals and the admin tournaments column sort (`sort`, `order`). Choosing a filter's "all" option removes its param, and invalid values fall back to the default.
+- The roster status dropdown is now open to signed-out visitors (default Activos; signed-in users default to Todos).
 
 ### Changed
 
+- Statistics, player-year, admin games and pending-approvals filters use one shared mechanism (`useUrlFilter`, `useUrlFilters`, `useUrlSort` on top of `useQueryParams`); existing shared links keep working. Admin games now writes changes back to the URL, and pending approvals searches as you type.
+- Constitution amended to v1.12.0 (URL query management).
 - `deploy.yml` comment now describes the last-successful-run diff base accurately (spec 022 follow-up).
+
+### Fixed
+
+- Deployments with Redis disabled (local development and the DEV apps) now keep refresh tokens in an in-process store, so a signed-in session can be renewed instead of failing after the access token expires.
 
 ---
 
