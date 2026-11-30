@@ -1,8 +1,19 @@
 import { prisma } from "../../config/database";
-import { ConfirmationStatus, PlayerStatus, PlayerType } from "@prisma/client";
+import {
+  ConfirmationStatus,
+  PlayerStatus,
+  PlayerType,
+  type Position,
+} from "@prisma/client";
 import type { CsvImportResultDTO } from "@ministrosfc/shared";
 import { logger } from "../../utils/logger";
-import { parseCsv, parseDate, splitName, ensureExternalIds } from "./helpers";
+import {
+  parseCsv,
+  parseDate,
+  splitName,
+  ensureExternalIds,
+  resolveAppearancePosition,
+} from "./helpers";
 import { AparicionesCols } from "./column-maps";
 
 export interface AparicionesProgress {
@@ -56,6 +67,19 @@ export async function importApariciones(
   };
 
   emitProgress(0);
+
+  // Default position per player, read once (used as the fallback for games with no position).
+  const defaultPositionCache = new Map<string, Position | null>();
+  const defaultPositionOf = async (playerId: string): Promise<Position | null> => {
+    if (!defaultPositionCache.has(playerId)) {
+      const player = await prisma.player.findUnique({
+        where: { id: playerId },
+        select: { position: true },
+      });
+      defaultPositionCache.set(playerId, player?.position ?? null);
+    }
+    return defaultPositionCache.get(playerId) ?? null;
+  };
 
   for (const [index, row] of rows.entries()) {
     const fechaRaw = row[AparicionesCols.fecha]?.trim();
@@ -213,7 +237,28 @@ export async function importApariciones(
           ? false
           : null;
 
+    const existing = await prisma.gameParticipant.findFirst({
+      where: { gameId: game.id, playerId: resolvedPlayerId },
+      select: { id: true, position: true },
+    });
+
+    // The file's position prevails; the stored one is kept on an empty cell;
+    // the player's default only fills games that have no position yet.
+    const rawPosition =
+      row[AparicionesCols.posicion] ?? row["Posición"] ?? undefined;
+    const { position, invalid } = resolveAppearancePosition({
+      fileValue: rawPosition,
+      stored: existing?.position ?? null,
+      playerDefault: await defaultPositionOf(resolvedPlayerId),
+    });
+    if (invalid) {
+      warnings.push(
+        `apariciones: la posición "${rawPosition?.trim()}" no es válida (partido del ${fechaRaw} contra "${rivalName}", jugador "${playerName ?? jugadorExternalId ?? ""}"); se usó la posición ya registrada o la habitual del jugador.`,
+      );
+    }
+
     const appearanceData = {
+      position: position as Position | null,
       goalsScored: parseInt(row[AparicionesCols.goles] ?? "0", 10) || 0,
       yellowCards: parseInt(row[AparicionesCols.amarilla] ?? "0", 10) || 0,
       redCards: parseInt(row[AparicionesCols.roja] ?? "0", 10) || 0,
@@ -222,11 +267,6 @@ export async function importApariciones(
       notes: row[AparicionesCols.comentarios]?.trim() || null,
       confirmationStatus: ConfirmationStatus.CONFIRMED,
     };
-
-    const existing = await prisma.gameParticipant.findFirst({
-      where: { gameId: game.id, playerId: resolvedPlayerId },
-      select: { id: true },
-    });
 
     if (existing) {
       await prisma.gameParticipant.update({
