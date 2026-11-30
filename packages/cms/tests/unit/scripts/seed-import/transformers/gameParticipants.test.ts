@@ -214,3 +214,47 @@ describe("buildGameParticipants", () => {
     });
   });
 });
+
+describe("buildGameParticipants position (spec 026)", () => {
+  const withPosicion = (Posicion: string) =>
+    makeRow({
+      raw: { ...makeRow().raw, Posicion } as ParsedAparicionRow["raw"],
+    });
+  const build = (
+    rows: ParsedAparicionRow[],
+    defaults: Record<string, string | null> = {},
+  ) =>
+    buildGameParticipants(
+      rows,
+      GAME_MAP,
+      PLAYER_BY_NAME,
+      PLAYER_BY_NICKNAME,
+      defaults as never,
+    );
+
+  it("stores the position from the file, which prevails over the player's default", () => {
+    const { data } = build([withPosicion("Arquero")], { "player-uuid-1": "CF" });
+    expect(data[0]!.position).toBe("GK");
+  });
+
+  it("accepts short codes", () => {
+    expect(build([withPosicion("LB")]).data[0]!.position).toBe("LB");
+  });
+
+  it("falls back to the player's default when the cell is empty", () => {
+    const { data } = build([withPosicion("")], { "player-uuid-1": "CF" });
+    expect(data[0]!.position).toBe("CF");
+  });
+
+  it("falls back to the default (not a failure) for an unknown value and warns", () => {
+    const write = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const { data } = build([withPosicion("Libero Total")], { "player-uuid-1": "CB" });
+    expect(data[0]!.position).toBe("CB");
+    expect(write.mock.calls.some(([m]) => String(m).includes("Libero Total"))).toBe(true);
+    write.mockRestore();
+  });
+
+  it("is null when the file has no position and the player has no default", () => {
+    expect(build([makeRow()]).data[0]!.position).toBeNull();
+  });
+});

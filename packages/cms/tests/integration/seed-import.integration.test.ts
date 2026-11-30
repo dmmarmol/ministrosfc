@@ -97,6 +97,31 @@ describe("seed-import: run() against fixture CSVs", () => {
       expect(count).toBe(4);
     });
 
+    describe("position per appearance (spec 026)", () => {
+      const positionOf = async (name: string, rival: string) =>
+        (
+          await prisma.gameParticipant.findFirstOrThrow({
+            where: {
+              player: { firstName: { contains: name } },
+              game: { opponentTeam: { name: rival } },
+            },
+          })
+        ).position;
+
+      it("stores the Posicion from the file, over the player's default (CMF)", async () => {
+        expect(await positionOf("Diego", "La Cocina")).toBe("GK");
+        expect(await positionOf("Diego", "Los Tigres")).toBe("CB");
+      });
+
+      it("falls back to the player's default when the cell is empty", async () => {
+        expect(await positionOf("Lucas", "La Cocina")).toBe("CF");
+      });
+
+      it("is null when the cell is empty and the player has no default", async () => {
+        expect(await positionOf("Amigo", "La Cocina")).toBeNull();
+      });
+    });
+
     it("sets all participant confirmationStatus to CONFIRMED", async () => {
       const unconfirmed = await prisma.gameParticipant.count({
         where: { confirmationStatus: { not: "CONFIRMED" } },

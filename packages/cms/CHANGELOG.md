@@ -15,6 +15,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - `currentPosition` on player reads and statistics tables, derived from the latest played appearance; the `position` filter of `GET /players` applies to it.
 - `apariciones.csv` import reads the `Posicion` column (accented header accepted): the file prevails, an empty cell keeps the stored position, unknown values add a warning.
 - `requireEditorAccess` and `requireAdminAccess` guards in `middleware/access-guards.ts`.
+- The `seed-import` script also loads the `Posicion` column of `Apariciones.csv` into each appearance (the player's default is the fallback).
 
 ### Changed
 

@@ -1,5 +1,7 @@
 import type { ParsedAparicionRow } from "../parsers/parseApariciones";
 import type { IdMap } from "../types";
+import type { Position } from "@prisma/client";
+import { resolveAppearancePosition } from "../../../services/csv-import/helpers";
 
 type ConfirmationStatus = "NOT_RESPONDED" | "CONFIRMED" | "DECLINED";
 
@@ -10,6 +12,8 @@ interface GameParticipantData {
   yellowCards: number;
   redCards: number;
   notes: string | null;
+  /** Position played in this game (file value, else the player's default). */
+  position: Position | null;
   confirmationStatus: ConfirmationStatus;
   assists: number;
   minutesPlayed: null;
@@ -32,12 +36,15 @@ interface BuildGameParticipantsResult {
  * - Resolves gameId from gameMap using the pre-computed gameKey
  * - Resolves playerId by name (lowercase+trim) with nickname fallback
  * - Skips and warns rows where either lookup fails
+ * - Position: the file's `Posicion` prevails; the player's default position
+ *   (`playerPositionById`) is only the fallback for rows with no valid value
  */
 export function buildGameParticipants(
   rows: ParsedAparicionRow[],
   gameMap: IdMap,
   playerMapByName: IdMap,
   playerMapByNickname: IdMap,
+  playerPositionById: Record<string, Position | null> = {},
 ): BuildGameParticipantsResult {
   const data: GameParticipantData[] = [];
   const skipped: SkippedRow[] = [];
@@ -74,6 +81,17 @@ export function buildGameParticipants(
       continue;
     }
 
+    const { position, invalid } = resolveAppearancePosition({
+      fileValue: raw.Posicion,
+      stored: null,
+      playerDefault: playerPositionById[playerId] ?? null,
+    });
+    if (invalid) {
+      process.stderr.write(
+        `[warn] GameParticipant position "${raw.Posicion}" is not valid — using the player's default (game="${gameKey}" player="${raw.Jugador}")\n`,
+      );
+    }
+
     data.push({
       gameId,
       playerId,
@@ -81,6 +99,7 @@ export function buildGameParticipants(
       yellowCards: parseIntOrZero(raw.Amarilla),
       redCards: parseIntOrZero(raw.Roja),
       notes: raw.Comentarios?.trim() || null,
+      position,
       confirmationStatus: "CONFIRMED",
       assists: 0,
       minutesPlayed: null,

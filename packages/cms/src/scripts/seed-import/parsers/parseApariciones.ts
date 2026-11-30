@@ -23,6 +23,18 @@ const COL = {
   COMENTARIOS: 11,
 };
 
+/** Header index of the optional Posicion / Posición column, or -1 when absent. */
+function findPosicionColumn(header: string[] | undefined): number {
+  return (header ?? []).findIndex(
+    (name) =>
+      name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase() === "posicion",
+  );
+}
+
 /**
  * Parse Apariciones.csv content into structured rows.
  *
@@ -46,6 +58,7 @@ export function parseApariciones(csvContent: string): ParsedAparicionRow[] {
   }) as string[][];
 
   const results: ParsedAparicionRow[] = [];
+  const posicionColumn = findPosicionColumn(allRows[0]);
 
   // Skip the header row (first row)
   for (let i = 1; i < allRows.length; i++) {
@@ -73,6 +86,8 @@ export function parseApariciones(csvContent: string): ParsedAparicionRow[] {
       Roja: (row[COL.ROJA] ?? "0").trim(),
       "Titular/Suplente": (row[COL.TITULAR_SUPLENTE] ?? "").trim(),
       Comentarios: (row[COL.COMENTARIOS] ?? "").trim(),
+      Posicion:
+        posicionColumn >= 0 ? (row[posicionColumn] ?? "").trim() : "",
     };
 
     results.push({ gameKey, raw: typed });
