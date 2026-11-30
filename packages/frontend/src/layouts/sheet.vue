@@ -34,12 +34,7 @@ const links = computed(() => [
           class="flex items-center gap-3 no-underline"
           :aria-label="t('layoutsSheet.ministrosFcInicio')"
         >
-          <span
-            class="grid size-9 place-items-center rounded-full bg-[var(--sheet-ink)] text-[var(--sheet-paper)] shadow-[inset_0_0_0_3px_var(--sheet-ink),inset_0_0_0_4px_var(--sheet-paper)]"
-            aria-hidden="true"
-          >
-            <span class="sheet-display text-base">M</span>
-          </span>
+          <UiCrest :size="36" />
           <span class="sheet-display text-xl">{{ t("layoutsSheet.ministrosFc") }}</span>
         </NuxtLink>
         <div class="flex items-center gap-3 text-sm">
