@@ -49,6 +49,21 @@ router.get(
   },
 );
 
+// GET /api/v1/statistics/players/:id/positions - Positions played (grouped) + goalkeeper record
+router.get(
+  "/players/:id/positions",
+  validate(uuidSchema, "params"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await StatisticsService.getPlayerPositions(req.params.id!);
+      res.setHeader("Cache-Control", "public, max-age=300");
+      res.json({ data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // GET /api/v1/statistics/players/:id - Single player career stats
 router.get(
   "/players/:id",

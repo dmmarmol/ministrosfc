@@ -13,7 +13,7 @@ import { logger } from "../utils/logger";
 import { Player, PlayerCreateDTO } from "@ministrosfc/shared";
 
 const CACHE_TTL_SECONDS = 600; // 10 minutes
-const PLAYER_LIST_CACHE_VERSION = "v4";
+const PLAYER_LIST_CACHE_VERSION = "v5"; // v5: adds currentPosition
 
 export const PlayerService = {
   async createPlayer(

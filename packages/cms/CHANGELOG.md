@@ -9,6 +9,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `GameParticipant.position` (migration `participant_position`, backfilled from `Player.position`), `PATCH …/participants/:participantId/position`, optional `position` when adding a participant, and `GET /statistics/players/:id/positions` (grouped counts and goalkeeper record).
+- `currentPosition` on player reads and statistics tables, derived from the latest played appearance; the `position` filter of `GET /players` applies to it.
+- `apariciones.csv` import reads the `Posicion` column (accented header accepted): the file prevails, an empty cell keeps the stored position, unknown values add a warning.
+- `requireEditorAccess` and `requireAdminAccess` guards in `middleware/access-guards.ts`.
+
+### Changed
+
+- Player list cache version bumped to `v5` (adds `currentPosition`).
+
+
 ---
 
 ## [0.17.0] - 2026-11-28

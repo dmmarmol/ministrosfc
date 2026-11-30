@@ -32,6 +32,7 @@ function toRosterEntry(p: any): RosterEntry {
     confirmedById: p.confirmedById ?? null,
     confirmedByName,
     confirmedAt: p.confirmedAt ? (p.confirmedAt as Date).toISOString() : null,
+    position: p.position ?? null,
     player: {
       id: p.player?.id ?? "",
       firstName: p.player?.firstName ?? "",
@@ -331,10 +332,15 @@ const ParticipationService = {
           });
           newParticipantId = existing.id;
         } else {
+          const ownPlayer = await tx.player.findUnique({
+            where: { id: requestingPlayerId },
+            select: { position: true },
+          });
           const created = await tx.gameParticipant.create({
             data: {
               gameId,
               playerId: requestingPlayerId,
+              position: ownPlayer?.position ?? null,
               confirmationStatus: "CONFIRMED",
               confirmedById: requestingPlayerId,
               confirmedAt: new Date(),
@@ -357,6 +363,7 @@ const ParticipationService = {
           data: {
             gameId,
             playerId: guestPlayer.id,
+            position: (dto.position as any) ?? null,
             confirmationStatus: "CONFIRMED",
             confirmedById: requestingPlayerId,
             confirmedAt: new Date(),
@@ -367,7 +374,7 @@ const ParticipationService = {
         // proxy mode
         const targetPlayer = await tx.player.findUnique({
           where: { id: dto.targetPlayerId },
-          select: { id: true, playerType: true, status: true },
+          select: { id: true, playerType: true, status: true, position: true },
         });
         if (
           !targetPlayer ||
@@ -384,6 +391,7 @@ const ParticipationService = {
           data: {
             gameId,
             playerId: dto.targetPlayerId,
+            position: targetPlayer.position ?? null,
             confirmationStatus: "CONFIRMED",
             confirmedById: requestingPlayerId,
             confirmedAt: new Date(),

@@ -5,7 +5,15 @@ import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
 import { getRedisClient } from "../config/redis";
 import { PlayerStatus } from "@prisma/client";
-import type { TopScorerDTO } from "@ministrosfc/shared";
+import type {
+  PlayerPositionsResponse,
+  Position,
+  TopScorerDTO,
+} from "@ministrosfc/shared";
+import {
+  buildGoalkeeperRecord,
+  buildPositionGroups,
+} from "../utils/player-positions";
 import type {
   TeamStatsFiltersByYear,
   TeamStatsFiltersByTournament,
@@ -49,6 +57,30 @@ const StatisticsService = {
       ),
     ]);
     return { player, stats, availableYears };
+  },
+
+  /**
+   * Position history (counts per group, expandable per position) and goalkeeper
+   * record of a player. Cached under `cache:stats:player:<id>:positions`, which
+   * the per-player pattern in `invalidateCacheFor` already clears.
+   */
+  async getPlayerPositions(playerId: string): Promise<PlayerPositionsResponse> {
+    const player = await PlayerModel.findById(playerId);
+    if (!player)
+      throw createError("No se encontró el jugador.", 404, ErrorCode.PLAYER_NOT_FOUND);
+
+    return withCache(`cache:stats:player:${playerId}:positions`, async () => {
+      const [counts, keeperGames] = await Promise.all([
+        StatisticsModel.positionCounts(playerId),
+        StatisticsModel.goalkeeperGames(playerId),
+      ]);
+      return {
+        playerId,
+        currentPosition: (player.currentPosition ?? null) as Position | null,
+        groups: buildPositionGroups(counts),
+        goalkeeper: buildGoalkeeperRecord(keeperGames),
+      };
+    });
   },
 
   async getAllPlayerStats(filters?: AggregatePlayersAllFilters) {
