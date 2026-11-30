@@ -502,3 +502,158 @@ body:has(.sheet-world) {
   color: var(--sheet-ink-soft);
   border-bottom-color: var(--sheet-rule);
 }
+
+/*
+ * Match ticket (home "next game"). Ink outer + paper inner, both clipped with
+ * square stepped notches at the tear line; depth comes from a second, blank
+ * ticket behind it. Phone: stub at the bottom. 40rem+: stub at the side.
+ */
+.sheet-stack {
+  --bite: 14px;
+  --stub: 6.25rem;
+  position: relative;
+  padding: 0.5rem 0.75rem 3.25rem;
+}
+.sheet-ticket,
+.sheet-ticket-back {
+  background: var(--sheet-ink);
+}
+.sheet-ticket {
+  position: relative;
+  transform: rotate(-2deg);
+  transition: transform 420ms var(--sheet-ease);
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - var(--stub) - 10px),
+    calc(100% - var(--bite)) calc(100% - var(--stub) - 10px),
+    calc(100% - var(--bite)) calc(100% - var(--stub) + 10px),
+    100% calc(100% - var(--stub) + 10px),
+    100% 100%, 0 100%,
+    0 calc(100% - var(--stub) + 10px),
+    var(--bite) calc(100% - var(--stub) + 10px),
+    var(--bite) calc(100% - var(--stub) - 10px),
+    0 calc(100% - var(--stub) - 10px)
+  );
+}
+.sheet-ticket-in {
+  position: absolute;
+  inset: 3px;
+  background: var(--sheet-paper);
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% calc(100% - var(--stub) - 13px),
+    calc(100% - var(--bite)) calc(100% - var(--stub) - 13px),
+    calc(100% - var(--bite)) calc(100% - var(--stub) + 13px),
+    100% calc(100% - var(--stub) + 13px),
+    100% 100%, 0 100%,
+    0 calc(100% - var(--stub) + 13px),
+    var(--bite) calc(100% - var(--stub) + 13px),
+    var(--bite) calc(100% - var(--stub) - 13px),
+    0 calc(100% - var(--stub) - 13px)
+  );
+}
+.sheet-ticket-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 19rem;
+}
+.sheet-ticket-tear {
+  height: 0;
+  margin: 0 calc(var(--bite) + 6px);
+  border-top: 3px dashed var(--sheet-ink);
+}
+.sheet-ticket-stub {
+  height: var(--stub);
+  padding: 0.75rem 1.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sheet-barcode {
+  height: 2.2rem;
+  width: 6.5rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--sheet-ink) 0 2px, transparent 2px 4px,
+    var(--sheet-ink) 4px 5px, transparent 5px 8px,
+    var(--sheet-ink) 8px 11px, transparent 11px 13px
+  );
+}
+.sheet-ticket-back {
+  position: absolute;
+  inset: 0.5rem 0.75rem 1.25rem;
+  transform: translateY(1.5rem) rotate(1.6deg);
+}
+.sheet-ticket-back::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: var(--sheet-paper);
+}
+.sheet-stack:hover .sheet-ticket,
+.sheet-stack:focus-within .sheet-ticket {
+  transform: rotate(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-ticket {
+    transition: none;
+  }
+}
+@media (min-width: 40rem) {
+  .sheet-stack {
+    --stub: 0px;
+    --side: 11rem;
+    padding: 1rem 1rem 3.5rem;
+  }
+  .sheet-ticket {
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--side) - 10px) 0,
+      calc(100% - var(--side) - 10px) var(--bite),
+      calc(100% - var(--side) + 10px) var(--bite),
+      calc(100% - var(--side) + 10px) 0,
+      100% 0, 100% 100%,
+      calc(100% - var(--side) + 10px) 100%,
+      calc(100% - var(--side) + 10px) calc(100% - var(--bite)),
+      calc(100% - var(--side) - 10px) calc(100% - var(--bite)),
+      calc(100% - var(--side) - 10px) 100%,
+      0 100%
+    );
+  }
+  .sheet-ticket-in {
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--side) - 10px) 0,
+      calc(100% - var(--side) - 10px) var(--bite),
+      calc(100% - var(--side) + 16px) var(--bite),
+      calc(100% - var(--side) + 16px) 0,
+      100% 0, 100% 100%,
+      calc(100% - var(--side) + 16px) 100%,
+      calc(100% - var(--side) + 16px) calc(100% - var(--bite)),
+      calc(100% - var(--side) - 10px) calc(100% - var(--bite)),
+      calc(100% - var(--side) - 10px) 100%,
+      0 100%
+    );
+  }
+  .sheet-ticket-body {
+    flex-direction: row;
+    min-height: 15rem;
+  }
+  .sheet-ticket-tear {
+    width: 0;
+    height: auto;
+    margin: 1.1rem 0;
+    border-top: 0;
+    border-left: 3px dashed var(--sheet-ink);
+  }
+  .sheet-ticket-stub {
+    width: var(--side);
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 2rem 1.25rem 1.5rem;
+  }
+}

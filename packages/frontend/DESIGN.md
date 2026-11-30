@@ -179,15 +179,19 @@ Flat. Depth is conveyed by rules, full-bleed black strips, and the step from whi
 
 ## Shapes
 
-Square corners throughout (0px). The one circle is the crest: a black disc with a white double ring and a condensed "M" monogram, a placeholder for the club crest. Borders are 3px ink for sheet edges and the stamp (6px), 1px blue for position tags, 3px dashed blue for the reserved slot. Arrows are 24-unit square-capped strokes at 3px, inheriting the surrounding color.
+Square corners throughout (0px), including the ticket notches. The one circle is the crest (`components/ui/Crest.vue`, the single place to swap in a logo image): a black disc with a white double ring and a condensed "M" monogram, a placeholder for the club crest. Borders are 3px ink for sheet edges and the stamp (6px), 1px blue for position tags, 3px dashed blue for the reserved slot. Arrows are 24-unit square-capped strokes at 3px, inheriting the surrounding color.
 
 ## Components
 
 ### Header and Crest
-A white sheet with a 3px ink bottom rule. Crest (36px black circle, white "M") and wordmark "Ministros FC" in display type at left; Ingresar or the profile menu at right; four blue uppercase labels below (Inicio, Plantilla, Calendario, Estadísticas), where the active one turns ink and underlined. Hover underlines. A skip link to the content is the first element.
+A white sheet with a 3px ink bottom rule. Crest (36px black circle, white "M", the shared `UiCrest` component) and wordmark "Ministros FC" in display type at left; Ingresar or the profile menu at right; four blue uppercase labels below (Inicio, Plantilla, Calendario, Estadísticas), where the active one turns ink and underlined. Hover underlines. A skip link to the content is the first element.
 
-### Next-Game Sheet
-The rival name in display type as the h1 ("vs {rival}"), then a ruled strip (3px ink rule above and below) holding state (Próximo, En juego, Anulado, in blue), date, time, and venue in bold uppercase tabular text. "Cómo llegar" is a bold underlined link with an arrow. No kicker precedes the heading.
+### Next-Game Ticket
+On the home the next game is a match ticket, not a heading and a strip. A paper ticket with a 3px ink border, tilted -2deg, sits over a second blank ticket tilted +1.6deg and offset down; only its lower sliver shows ("Ministros FC / Desde 2023" in blue labels). The tilt is the only decoration and straightens to 0 on hover or focus (420ms, same ease as the stamp; none under reduced motion).
+
+The body holds the "Planilla" blue label with the shared `UiCrest` (34px), the rival as the h1 ("vs {rival}", display type, up to 5.5rem), a 3px ink rule, then a grid of blue labels (Fecha, Hora, Cancha) and bold uppercase tabular values, and the "Cómo llegar" link. A dashed 3px tear line separates the stub: "Estado" label, the state word in display type (Próximo, En juego, Anulado) and a decorative ink barcode. On phones the stub is at the bottom; from 40rem it moves to the right side with a vertical tear line.
+
+Shape and depth: the ticket is an ink layer with a paper layer inset 3px, both clipped with square stepped notches at the tear (no round cut-outs), so the border follows the notch. Depth comes from the stacked back ticket, never a shadow. Classes: `sheet-stack`, `sheet-ticket*`, `sheet-barcode` in `sheet.css`. The game detail page keeps the plain heading and ruled strip.
 
 ### Convocados Lines
 A numbered list: blue shirt number in a fixed 32px column, name in bold 18px, an optional blue-bordered position tag at right. Lines are separated by hairline rules and are links to the player; hover fills with ground. Guests appear as "Invitado de {name}" with a blue dash instead of a number and are not links. Empty state is a plain sentence between rules.
@@ -276,11 +280,11 @@ Focus-visible is a 3px blue outline with 3px offset (on-ink blue inside black st
 - **Do** set display type in uppercase Big Shoulders Display and everything written on the lines in Courier Prime.
 - **Do** use tabular figures for every number.
 - **Do** keep tap targets at 44px or more and underline links with 2px blue.
-- **Do** respect reduced motion by removing the stamp animation.
+- **Do** respect reduced motion by removing the stamp animation and the ticket straightening transition.
 
 ### Don't:
 - **Don't** fill surfaces or buttons with blue.
-- **Don't** round corners or add shadows; the crest is the only circle.
+- **Don't** round corners or add shadows; the crest is the only circle, and ticket notches are square.
 - **Don't** use a signup call to action on the home until the club adopts it; the reserved slot stays hidden.
 - **Don't** add new hard-coded hex colors or Tailwind palette utilities (`text-green-600`, `bg-gray-100`) to sheet pages; use the `--sheet-*` tokens or their Tailwind form (`bg-sheet-paper`, `text-sheet-win`, `fill-sheet-pitch`) so dark mode and the admin remap follow. The one exception is the Google logo's brand colors.
 - **Don't** hard-code Spanish in templates or scripts; go through `t()` (see AGENTS.md).

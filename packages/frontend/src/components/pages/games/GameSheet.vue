@@ -137,39 +137,95 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
   <section class="sheet-paper" aria-labelledby="home-sheet-title">
     <div class="mx-auto max-w-3xl px-4 pb-8 pt-6">
       <UiBackButton v-if="detail" to="/schedule" :label="t('common.calendario')" class="mb-2" />
-      <h1
-        id="home-sheet-title"
-        class="sheet-display text-[clamp(3rem,15vw,6rem)]"
-      >
-        {{ t("common.vs", { name: game.opponentTeam?.name ?? t("common.rivalAConfirmar") }) }}
-      </h1>
+      <div v-if="!detail" class="sheet-stack">
+        <div class="sheet-ticket-back" aria-hidden="true">
+          <span
+            class="sheet-label absolute inset-x-5 bottom-2 flex justify-between"
+            ><span>{{ t("layoutsSheet.ministrosFc") }}</span
+            ><span class="sheet-num">{{ t("gamesGameSheet.desde2023") }}</span></span
+          >
+        </div>
+        <article class="sheet-ticket">
+          <div class="sheet-ticket-in" />
+          <div class="sheet-ticket-body">
+            <div class="flex-1 px-6 pb-4 pt-5">
+              <div class="mb-3.5 flex items-center justify-between">
+                <span class="sheet-label">{{ t("gamesGameSheet.planilla") }}</span>
+                <UiCrest :size="34" />
+              </div>
+              <h1
+                id="home-sheet-title"
+                class="sheet-display text-[clamp(3rem,15vw,5.5rem)]"
+              >
+                {{ t("common.vs", { name: game.opponentTeam?.name ?? t("common.rivalAConfirmar") }) }}
+              </h1>
+              <dl
+                class="sheet-num mt-4 grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-0.5 border-t-[3px] border-[var(--sheet-ink)] pt-3 font-bold uppercase"
+              >
+                <dt class="sheet-label">{{ t("gamesGameSheet.fecha") }}</dt>
+                <dd>{{ dateLabel }}</dd>
+                <dt class="sheet-label">{{ t("gamesGameSheet.hora") }}</dt>
+                <dd>{{ timeLabel }} h</dd>
+                <template v-if="venue">
+                  <dt class="sheet-label">{{ t("common.cancha") }}</dt>
+                  <dd>{{ venue }}</dd>
+                </template>
+              </dl>
+              <a
+                v-if="mapsUrl"
+                :href="mapsUrl"
+                target="_blank"
+                rel="noopener"
+                class="sheet-link mt-1 inline-flex min-h-11 items-center gap-2"
+                >{{ t("gamesGameSheet.comoLlegar") }} <HomeArrow
+              /></a>
+            </div>
+            <div class="sheet-ticket-tear" aria-hidden="true" />
+            <div class="sheet-ticket-stub">
+              <div>
+                <div class="sheet-label">{{ t("gamesGameSheet.estado") }}</div>
+                <div class="sheet-display text-[2.5rem]">{{ stateLabel }}</div>
+              </div>
+              <div class="sheet-barcode" aria-hidden="true" />
+            </div>
+          </div>
+        </article>
+      </div>
+      <template v-else>
+        <h1
+          id="home-sheet-title"
+          class="sheet-display text-[clamp(3rem,15vw,6rem)]"
+        >
+          {{ t("common.vs", { name: game.opponentTeam?.name ?? t("common.rivalAConfirmar") }) }}
+        </h1>
 
-      <dl
-        class="sheet-num mt-5 flex flex-wrap gap-x-5 gap-y-1 border-y-[3px] border-[var(--sheet-ink)] py-2.5 font-bold uppercase"
-      >
-        <div class="flex gap-2">
-          <dt class="sr-only">{{ t("gamesGameSheet.planilla") }}</dt>
-          <dd class="text-[var(--sheet-blue)]">
-            {{ stateLabel }}
-          </dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="sr-only">{{ t("gamesGameSheet.fecha") }}</dt>
-          <dd>{{ dateLabel }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="sr-only">{{ t("gamesGameSheet.hora") }}</dt>
-          <dd>{{ timeLabel }} h</dd>
-        </div>
-        <div v-if="venue" class="flex gap-2">
-          <dt class="sr-only">{{ t("common.cancha") }}</dt>
-          <dd>{{ venue }}</dd>
-        </div>
-        <div v-if="detail && competition" class="flex gap-2">
-          <dt class="sr-only">{{ t("gamesGameSheet.competencia") }}</dt>
-          <dd>{{ competition }}</dd>
-        </div>
-      </dl>
+        <dl
+          class="sheet-num mt-5 flex flex-wrap gap-x-5 gap-y-1 border-y-[3px] border-[var(--sheet-ink)] py-2.5 font-bold uppercase"
+        >
+          <div class="flex gap-2">
+            <dt class="sr-only">{{ t("gamesGameSheet.planilla") }}</dt>
+            <dd class="text-[var(--sheet-blue)]">
+              {{ stateLabel }}
+            </dd>
+          </div>
+          <div class="flex gap-2">
+            <dt class="sr-only">{{ t("gamesGameSheet.fecha") }}</dt>
+            <dd>{{ dateLabel }}</dd>
+          </div>
+          <div class="flex gap-2">
+            <dt class="sr-only">{{ t("gamesGameSheet.hora") }}</dt>
+            <dd>{{ timeLabel }} h</dd>
+          </div>
+          <div v-if="venue" class="flex gap-2">
+            <dt class="sr-only">{{ t("common.cancha") }}</dt>
+            <dd>{{ venue }}</dd>
+          </div>
+          <div v-if="detail && competition" class="flex gap-2">
+            <dt class="sr-only">{{ t("gamesGameSheet.competencia") }}</dt>
+            <dd>{{ competition }}</dd>
+          </div>
+        </dl>
+      </template>
 
       <p v-if="detail && isCompleted && !hasScore" class="mt-4 font-bold">
         {{ t("gamesGameSheet.elResultadoDeEste") }}
@@ -195,7 +251,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
       </div>
 
       <a
-        v-if="mapsUrl && !(detail && isCompleted)"
+        v-if="mapsUrl && detail && !isCompleted"
         :href="mapsUrl"
         target="_blank"
         rel="noopener"
