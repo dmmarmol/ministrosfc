@@ -135,3 +135,67 @@ describe("parseApariciones", () => {
     });
   });
 });
+
+describe("parseApariciones Posicion column (spec 026)", () => {
+  const HEADERS = [
+    "Fecha",
+    "Rival",
+    "Torneo",
+    "Resultado",
+    "",
+    "Jugador",
+    "Jugador",
+    "Goles",
+    "Amarilla",
+    "Roja",
+    "Titular/Suplente",
+    "Comentarios",
+  ];
+  const ROW = [
+    "2023/09/09",
+    "La Cocina",
+    "Liga",
+    "0-4",
+    "P",
+    "Diego Marmol",
+    "Dieguito",
+    "1",
+    "0",
+    "0",
+    "Titular",
+    "",
+  ];
+  const csv = (header: string[], row: string[]) =>
+    [header, row].map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
+
+  it("reads the Posicion column by header name", () => {
+    const rows = parseApariciones(csv([...HEADERS, "Posicion"], [...ROW, "Arquero"]));
+    expect(rows[0]!.raw.Posicion).toBe("Arquero");
+  });
+
+  it("accepts the accented Posición header, whatever the case", () => {
+    expect(
+      parseApariciones(csv([...HEADERS, "Posición"], [...ROW, "CB"]))[0]!.raw.Posicion,
+    ).toBe("CB");
+    expect(
+      parseApariciones(csv([...HEADERS, "POSICION"], [...ROW, "LB"]))[0]!.raw.Posicion,
+    ).toBe("LB");
+  });
+
+  it("keeps the other columns intact", () => {
+    const raw = parseApariciones(csv([...HEADERS, "Posicion"], [...ROW, "Arquero"]))[0]!.raw;
+    expect(raw.Jugador).toBe("Diego Marmol");
+    expect(raw.Goles).toBe("1");
+    expect(raw.Comentarios).toBe("");
+  });
+
+  it("is empty when the file has no Posicion column", () => {
+    const rows = parseApariciones(csv(HEADERS, ROW));
+    expect(rows[0]!.raw.Posicion ?? "").toBe("");
+  });
+
+  it("is empty when the cell is blank", () => {
+    const rows = parseApariciones(csv([...HEADERS, "Posicion"], [...ROW, ""]));
+    expect(rows[0]!.raw.Posicion ?? "").toBe("");
+  });
+});

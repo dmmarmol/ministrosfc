@@ -6,11 +6,17 @@ import {
 } from "express";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
+import { requireEditorAccess } from "../middleware/access-guards";
 import { validate } from "../middleware/validation";
 import { ParticipationService } from "../services/ParticipationService";
 import { GameService } from "../services/GameService";
 import { z } from "zod";
-import { ConfirmationStatus } from "@prisma/client";
+import { ConfirmationStatus, type Position as DbPosition } from "@prisma/client";
+import { Position } from "@ministrosfc/shared";
+import {
+  addParticipantBodySchema,
+  participantPositionBodySchema,
+} from "../types/participants";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
 
@@ -58,7 +64,7 @@ const signupSchema = z.discriminatedUnion("mode", [
     mode: z.literal("guest"),
     firstName: z.string().min(1).max(255),
     lastName: z.string().max(255),
-    position: z.string().max(10).optional().nullable(),
+    position: z.enum(Position).optional().nullable(),
   }),
   z.object({
     mode: z.literal("proxy"),
@@ -168,18 +174,41 @@ router.delete(
 );
 
 // POST /api/v1/games/:gameId/participants/:participantId - Add a player to a game
+// Optional body { position }: the position played in this game (default: the player's own)
 router.post(
   "/:participantId",
-  authenticate,
-  requireRole("EDITOR"),
+  requireEditorAccess,
   validate(gameParticipantParamsSchema, "params"),
+  validate(addParticipantBodySchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const game = await GameService.addParticipantToGame(
         req.params.gameId!,
         req.params.participantId!,
+        (req.body?.position ?? null) as DbPosition | null,
       );
       res.status(201).json({ data: game });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// PATCH /api/v1/games/:gameId/participants/:participantId/position - Change the position played in this game
+// Any game status; token required, EDITOR or ADMIN only (requireEditorAccess).
+router.patch(
+  "/:participantId/position",
+  requireEditorAccess,
+  validate(gameParticipantParamsSchema, "params"),
+  validate(participantPositionBodySchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const game = await GameService.updateParticipantPosition(
+        req.params.gameId!,
+        req.params.participantId!,
+        req.body.position as DbPosition | null,
+      );
+      res.json({ data: game });
     } catch (err) {
       next(err);
     }

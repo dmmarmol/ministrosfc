@@ -112,6 +112,52 @@ export const spanishPositionMap: Record<string, Position> = {
   "extremo izquierdo": Position.LWF,
 };
 
+/**
+ * Line of play a position belongs to. Wing-backs (RWB, LWB) count as
+ * midfielders; RB and LB count as defenders.
+ */
+export enum PositionGroup {
+  GOALKEEPER = "GOALKEEPER",
+  DEFENDER = "DEFENDER",
+  MIDFIELDER = "MIDFIELDER",
+  FORWARD = "FORWARD",
+}
+
+/** Canonical order of the groups (goalkeeper first, forwards last). */
+export const POSITION_GROUP_ORDER: readonly PositionGroup[] = [
+  PositionGroup.GOALKEEPER,
+  PositionGroup.DEFENDER,
+  PositionGroup.MIDFIELDER,
+  PositionGroup.FORWARD,
+];
+
+/** Exhaustive map: adding a Position without a group fails to compile. */
+export const POSITION_GROUP: Record<Position, PositionGroup> = {
+  [Position.GK]: PositionGroup.GOALKEEPER,
+  [Position.CB]: PositionGroup.DEFENDER,
+  [Position.RB]: PositionGroup.DEFENDER,
+  [Position.LB]: PositionGroup.DEFENDER,
+  [Position.RWB]: PositionGroup.MIDFIELDER,
+  [Position.LWB]: PositionGroup.MIDFIELDER,
+  [Position.DMF]: PositionGroup.MIDFIELDER,
+  [Position.CMF]: PositionGroup.MIDFIELDER,
+  [Position.AMF]: PositionGroup.MIDFIELDER,
+  [Position.RMF]: PositionGroup.MIDFIELDER,
+  [Position.LMF]: PositionGroup.MIDFIELDER,
+  [Position.SS]: PositionGroup.FORWARD,
+  [Position.CF]: PositionGroup.FORWARD,
+  [Position.RWF]: PositionGroup.FORWARD,
+  [Position.LWF]: PositionGroup.FORWARD,
+};
+
+/** Group of a position code, or null when the value is empty or unknown. */
+export function positionGroupOf(
+  position: Position | string | null | undefined,
+): PositionGroup | null {
+  if (!position) return null;
+  return POSITION_GROUP[position as Position] ?? null;
+}
+
 export enum Foot {
   LEFT = "LEFT",
   RIGHT = "RIGHT",
@@ -136,7 +182,10 @@ export interface Player {
   status: PlayerStatus;
   invitedById: string | null;
   invitedByName?: string | null;
+  /** Default position (seeds new appearances; fallback for currentPosition). */
   position: Position | null;
+  /** Latest played position, else the default. Derived by the API, read-only. */
+  currentPosition?: Position | null;
   jerseyNumber: number | null;
   dateOfBirth: string | null;
   height: number | null;
@@ -154,6 +203,7 @@ export interface PlayerPublic extends Pick<
   | "lastName"
   | "nickname"
   | "position"
+  | "currentPosition"
   | "jerseyNumber"
   | "photoUrl"
   | "playerType"

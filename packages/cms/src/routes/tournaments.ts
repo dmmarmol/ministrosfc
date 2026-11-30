@@ -14,6 +14,7 @@ import {
 import { TournamentService } from "../services/TournamentService";
 import { z } from "zod";
 import { CompetitionType } from "@ministrosfc/shared";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 
@@ -36,7 +37,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = tournamentFilterSchema.parse(req.query);
     const result = await TournamentService.listTournaments(query);
-    res.setHeader("Cache-Control", "public, max-age=300");
+    setCacheControl(res, "public, max-age=300");
     res.json({
       data: result.tournaments,
       meta: {

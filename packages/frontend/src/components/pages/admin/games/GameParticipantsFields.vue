@@ -19,6 +19,7 @@ import {
 } from "~/components/ui/Table/table-utils.js";
 import { useAdminGamesStore } from "~/stores/admin-games";
 import { useGames } from "~/composables/useGames";
+import ParticipantPositionCell from "./ParticipantPositionCell.vue";
 
 export type GameParticipantsFormData = Partial<GameFormData>;
 type GameParticipantRow = Pick<
@@ -136,8 +137,14 @@ const columns: ColumnDef<GameParticipantRow>[] = [
     },
     sortingFn: sortByPositionEnumOrder,
     cell: ({ row }) => {
-      const position: Position = row.getValue("position");
-      return cellPosition(position);
+      const position = (row.getValue("position") || null) as Position | null;
+      // The position played in THIS game; editable in every game status.
+      if (!props.gameId) return cellPosition(position as Position);
+      return h(ParticipantPositionCell, {
+        gameId: props.gameId,
+        participantId: row.original.id,
+        position,
+      });
     },
   },
   {
@@ -315,7 +322,7 @@ const tableRows = computed((): GameParticipantRow[] => {
     yellowCards: t.yellowCards,
     redCards: t.redCards,
     jerseyNumber: t.player?.jerseyNumber ?? null,
-    position: t.player?.position ?? "",
+    position: t.position ?? "",
     playerName: `${t.player?.firstName ?? ""} ${t.player?.lastName ?? ""}`,
     playerNickname: t.player?.nickname ?? "",
     playerType: t.player?.playerType ?? PlayerType.GUEST,

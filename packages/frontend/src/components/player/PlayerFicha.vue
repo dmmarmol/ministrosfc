@@ -15,7 +15,10 @@ interface FichaPlayer {
   firstName: string;
   lastName: string;
   nickname?: string | null;
+  /** Default position. */
   position?: Position | string | null;
+  /** Latest played position; shown instead of the default when present. */
+  currentPosition?: Position | string | null;
   jerseyNumber?: number | null;
   photoUrl?: string | null;
 }
@@ -82,10 +85,13 @@ const initials = computed(
       .toUpperCase() || "?",
 );
 
+const shownPosition = computed(
+  () => props.player.currentPosition ?? props.player.position ?? null,
+);
 const positionName = computed(() =>
-  props.player.position
-    ? ((PositionDisplayName as Record<string, string>)[props.player.position] ??
-      String(props.player.position))
+  shownPosition.value
+    ? ((PositionDisplayName as Record<string, string>)[shownPosition.value] ??
+      String(shownPosition.value))
     : null,
 );
 const label = computed(() =>
@@ -194,10 +200,10 @@ const split = computed(() => large.value && !!photo.value && !!dorsal.value);
       </p>
       <p v-if="statusLabel" class="sheet-label mt-2">{{ statusLabel }}</p>
       <p
-        v-if="player.position || player.nickname"
+        v-if="shownPosition || player.nickname"
         class="mt-2 flex items-center justify-between gap-2"
       >
-        <PositionLabel v-if="player.position" :position="player.position" size="sm" />
+        <PositionLabel v-if="shownPosition" :position="shownPosition" size="sm" />
         <span
           v-if="player.nickname"
           class="min-w-0 truncate text-sm font-bold text-[var(--sheet-ink-soft)]"

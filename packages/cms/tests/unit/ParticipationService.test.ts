@@ -326,3 +326,95 @@ describe("ParticipationService.signupParticipant", () => {
     ).rejects.toMatchObject({ statusCode: 422 });
   });
 });
+
+// ------------------------------------------------------------------
+// Feature 026: the appearance position is seeded at signup
+// ------------------------------------------------------------------
+
+describe("ParticipationService.signupParticipant position seeding", () => {
+  function setup(opts: { playerPosition: string | null; selfMode?: boolean }) {
+    const participantRow = {
+      ...makeParticipantRow(),
+      position: "GK",
+    };
+    const create = jest.fn().mockResolvedValue(participantRow);
+    const update = jest.fn().mockResolvedValue(participantRow);
+    mockPrismaTransaction.mockImplementation(async (cb: any) => {
+      const tx = {
+        game: { findUnique: jest.fn().mockResolvedValue(makeGameRow({ maxPlayers: null })) },
+        gameParticipant: {
+          // self mode first checks for an existing appearance (none), then reads the created one
+          findUnique: opts.selfMode
+            ? jest.fn().mockResolvedValueOnce(null).mockResolvedValue(participantRow)
+            : jest.fn().mockResolvedValue(participantRow),
+          create,
+          update,
+          count: jest.fn().mockResolvedValue(1),
+        },
+        player: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: "target-1",
+            position: opts.playerPosition,
+            playerType: "REGISTERED",
+            status: "ACTIVE",
+          }),
+          create: jest.fn().mockResolvedValue({ id: "guest-1" }),
+        },
+      };
+      return cb(tx);
+    });
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ playerId: "player-1" });
+    return { create, update };
+  }
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("self signup creates the appearance with the player's default position", async () => {
+    const { create } = setup({ playerPosition: "CF", selfMode: true });
+    await ParticipationService.signupParticipant("game-1", "user-1", { mode: "self" });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ playerId: "player-1", position: "CF" }),
+    });
+  });
+
+  it("self signup stores a null position when the player has no default", async () => {
+    const { create } = setup({ playerPosition: null, selfMode: true });
+    await ParticipationService.signupParticipant("game-1", "user-1", { mode: "self" });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ position: null }),
+    });
+  });
+
+  it("proxy signup seeds the target player's default position", async () => {
+    const { create } = setup({ playerPosition: "CB" });
+    await ParticipationService.signupParticipant("game-1", "user-1", {
+      mode: "proxy",
+      targetPlayerId: "target-1",
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ playerId: "target-1", position: "CB" }),
+    });
+  });
+
+  it("guest signup uses the position from the request", async () => {
+    const { create } = setup({ playerPosition: null });
+    await ParticipationService.signupParticipant("game-1", "user-1", {
+      mode: "guest",
+      firstName: "Invitado",
+      lastName: "Uno",
+      position: "GK" as never,
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ playerId: "guest-1", position: "GK" }),
+    });
+  });
+
+  it("the roster entry exposes the appearance position next to the player default", async () => {
+    setup({ playerPosition: "CF", selfMode: true });
+    const { entry } = await ParticipationService.signupParticipant("game-1", "user-1", {
+      mode: "self",
+    });
+    expect(entry.position).toBe("GK");
+    expect(entry.player.position).toBe("CF");
+  });
+});

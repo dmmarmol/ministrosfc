@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appearancePosition } from "~/utils/participant-position";
 import { computed } from "vue";
 import {
   ConfirmationStatus,
@@ -323,7 +324,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
                   {{ t.n }}<span class="sr-only"> {{ t.name }}</span>
                 </span>
               </span>
-              <PositionLabel v-if="p.player.position" :position="p.player.position" size="sm" />
+              <PositionLabel v-if="appearancePosition(p)" :position="appearancePosition(p)" size="sm" />
             </NuxtLink>
           </li>
           <li

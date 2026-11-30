@@ -132,6 +132,7 @@ export type AparicionesColumn =
   | "Resultado"
   | "Jugador"
   | "JugadorID"
+  | "Posicion"
   | "Goles"
   | "Amarilla"
   | "Roja"
@@ -146,6 +147,7 @@ export const APARICIONES_COLUMN_MAP: Record<AparicionesColumn, string> = {
   Resultado: "(game lookup key)", // cross-check only
   Jugador: "GameParticipant.playerId", // resolved via name lookup (fallback)
   JugadorID: "GameParticipant.playerId", // resolved via Player.externalId (preferred)
+  Posicion: "GameParticipant.position", // position played in that game; accented "Posición" also accepted
   Goles: "GameParticipant.goalsScored",
   Amarilla: "GameParticipant.yellowCards",
   Roja: "GameParticipant.redCards",
@@ -162,7 +164,7 @@ export enum AparicionesCols {
   // "Resultado" intentionally omitted — used for cross-check only, not stored
   jugador = "Jugador",
   jugadorId = "JugadorID",
-  // "Posicion" intentionally omitted — used for cross-check only, not stored
+  posicion = "Posicion",
   goles = "Goles",
   amarilla = "Amarilla",
   roja = "Roja",

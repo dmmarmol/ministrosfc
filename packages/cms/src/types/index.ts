@@ -8,3 +8,4 @@
  */
 
 export * from "./statistics";
+export * from "./participants";

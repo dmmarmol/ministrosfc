@@ -10,7 +10,18 @@
  * `confirmedById` records which user (ADMIN/EDITOR) registered the participation.
  */
 import { prisma } from "../config/database";
-import type { ConfirmationStatus } from "@prisma/client";
+import type { ConfirmationStatus, Position } from "@prisma/client";
+
+/** The player's default position, or null when there is none. */
+async function resolveDefaultPosition(
+  playerId: string,
+): Promise<Position | null> {
+  const player = await prisma.player.findUnique({
+    where: { id: playerId },
+    select: { position: true },
+  });
+  return player?.position ?? null;
+}
 
 const GameParticipantModel = {
   async getParticipants(gameId: string) {
@@ -45,14 +56,29 @@ const GameParticipantModel = {
     });
   },
 
+  /**
+   * Creates an appearance. The position is the explicit one when given,
+   * otherwise the player's default position (null when the player has none).
+   */
   async createParticipant(data: {
     gameId: string;
     playerId: string;
     confirmationStatus?: ConfirmationStatus;
     confirmedById?: string;
     confirmedAt?: Date;
+    position?: Position | null;
   }) {
-    return prisma.gameParticipant.create({ data });
+    const position =
+      data.position ?? (await resolveDefaultPosition(data.playerId));
+    return prisma.gameParticipant.create({ data: { ...data, position } });
+  },
+
+  /** Sets (or clears with null) the position played in one appearance. */
+  async updatePosition(participantId: string, position: Position | null) {
+    return prisma.gameParticipant.update({
+      where: { id: participantId },
+      data: { position },
+    });
   },
 
   async updateStatus(
@@ -91,4 +117,4 @@ const GameParticipantModel = {
   },
 };
 
-export { GameParticipantModel };
+export { GameParticipantModel, resolveDefaultPosition };

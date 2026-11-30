@@ -414,6 +414,9 @@ model GameParticipant {
   confirmedAt        DateTime?
   notes              String?
 
+  // --- FEATURE 026: position played in this game (seeded from Player.position) ---
+  position Position?
+
   goalsScored   Int? @default(0)
   assists       Int? @default(0)
   yellowCards   Int? @default(0)
@@ -431,6 +434,7 @@ model GameParticipant {
   @@index([playerId])
   @@index([confirmedById])
   @@index([confirmationStatus])
+  @@index([playerId, position])
 }
 
 // ─────────────────────────────────────────

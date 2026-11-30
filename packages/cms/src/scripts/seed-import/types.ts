@@ -67,6 +67,8 @@ export interface JugadorRow {
 //   9: Roja
 //  10: Titular/Suplente  — not stored
 //  11: Comentarios
+//  Optional "Posicion" / "Posición" column (any index, found by header name):
+//      position played in that game → GameParticipant.position
 // ─────────────────────────────────────────────────────────────
 export interface AparicionRow {
   Fecha: string; // YYYY/MM/DD
@@ -82,6 +84,8 @@ export interface AparicionRow {
   Roja: string; // → GameParticipant.redCards
   "Titular/Suplente": string; // not stored — logged and discarded
   Comentarios: string; // → GameParticipant.notes
+  /** Optional column, found by header name; → GameParticipant.position. */
+  Posicion?: string;
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -14,6 +14,8 @@ export interface GameParticipant {
   confirmedById?: string | null;
   confirmedAt?: string | null;
   notes?: string | null;
+  /** Position played in this game (seeded from the player's default). */
+  position?: Position | null;
   goalsScored?: number | null;
   assists?: number | null;
   yellowCards?: number | null;
@@ -29,6 +31,11 @@ export interface ParticipantDTO {
   notes?: string;
   /** Names of guest friends to add (creates GUEST player records) */
   friendNames?: string[];
+}
+
+/** Body of PATCH .../participants/:participantId/position and the optional body of the add endpoint. */
+export interface ParticipantPositionUpdateDTO {
+  position: Position | null;
 }
 
 export interface ParticipantStatsUpdateDTO {
@@ -49,7 +56,7 @@ export interface GuestSignupDTO {
   mode: "guest";
   firstName: string;
   lastName: string;
-  position?: string | null;
+  position?: Position | null;
 }
 
 export interface ProxySignupDTO {
@@ -65,6 +72,8 @@ export interface RosterEntry {
   confirmedById: string | null;
   confirmedByName: string | null;
   confirmedAt: string | null;
+  /** Position played in this game; player.position is the default. */
+  position: Position | null;
   player: {
     id: string;
     firstName: string;

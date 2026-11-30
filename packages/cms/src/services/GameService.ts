@@ -4,7 +4,10 @@ import { ErrorCode } from "../utils/error-codes";
 import { generateGameSlug } from "../utils/slug";
 import { getRedisClient } from "../config/redis";
 import { prisma } from "../config/database";
-import { type Role, GameStatus } from "@prisma/client";
+import { type Role, type Position, GameStatus } from "@prisma/client";
+import { resolveDefaultPosition } from "../models/GameParticipant";
+import { StatisticsService } from "./StatisticsService";
+import { PlayerService } from "./PlayerService";
 import {
   GameParticipant,
   GameResult,
@@ -219,7 +222,15 @@ const GameService = {
     return GameService.getGameById(updated.id);
   },
 
-  async addParticipantToGame(gameId: string, participantId: string) {
+  /**
+   * Adds a player to a game. The appearance starts with the chosen position,
+   * or with the player's default position when none is chosen.
+   */
+  async addParticipantToGame(
+    gameId: string,
+    participantId: string,
+    position?: Position | null,
+  ) {
     const currentGame = await GameService.getGameById(gameId);
     const playerId =
       currentGame.participants?.find(
@@ -238,6 +249,7 @@ const GameService = {
       participants: {
         create: {
           playerId,
+          position: position ?? (await resolveDefaultPosition(playerId)),
           confirmationStatus: "CONFIRMED",
           confirmedAt: new Date(),
         },
@@ -336,6 +348,43 @@ const GameService = {
     });
 
     await GameService.invalidateCache();
+    return GameService.getGameById(gameId);
+  },
+
+  /**
+   * Sets (or clears with null) the position played by one participant in this
+   * game. Allowed in every game status; the caller is guarded by the router.
+   */
+  async updateParticipantPosition(
+    gameId: string,
+    participantId: string,
+    position: Position | null,
+  ) {
+    const currentGame = await GameService.getGameById(gameId);
+    const matchingParticipant = currentGame.participants?.find(
+      (participant: any) =>
+        participant.id === participantId ||
+        participant.playerId === participantId,
+    );
+
+    if (!matchingParticipant) {
+      throw createError(
+        "No se encontró al participante del partido.",
+        404,
+        ErrorCode.NOT_FOUND,
+      );
+    }
+
+    await prisma.gameParticipant.update({
+      where: { id: matchingParticipant.id },
+      data: { position },
+    });
+
+    await GameService.invalidateCache();
+    if (matchingParticipant.playerId) {
+      await StatisticsService.invalidateCacheFor(matchingParticipant.playerId);
+    }
+    await PlayerService.invalidateCache();
     return GameService.getGameById(gameId);
   },
 

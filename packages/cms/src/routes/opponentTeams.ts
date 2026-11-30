@@ -13,6 +13,7 @@ import {
 } from "../middleware/validation";
 import { OpponentTeamService } from "../services/OpponentTeamService";
 import { z } from "zod";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 
@@ -39,7 +40,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       page: query.page,
       limit: query.limit,
     });
-    res.setHeader("Cache-Control", "public, max-age=600");
+    setCacheControl(res, "public, max-age=600");
     res.json({
       data: result.teams,
       meta: {

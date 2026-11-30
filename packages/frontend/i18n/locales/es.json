@@ -525,5 +525,33 @@
   "userRoleBadge": {
     "administrador": "Administrador",
     "directorTecnico": "Director Técnico"
+  },
+  "adminGameParticipants": {
+    "posicionEnPartido": "Posición en este partido",
+    "posicionHabitual": "Posición habitual del jugador",
+    "errorGuardarPosicion": "No se pudo guardar la posición. Intentá de nuevo."
+  },
+  "playerPositions": {
+    "posicionesJugadas": "Posiciones jugadas",
+    "partidos": "{n} partido | {n} partidos",
+    "grupos": {
+      "GOALKEEPER": "Arquero",
+      "DEFENDER": "Defensor",
+      "MIDFIELDER": "Mediocampista",
+      "FORWARD": "Delantero"
+    },
+    "siglas": {
+      "GOALKEEPER": "ARQ",
+      "DEFENDER": "DEF",
+      "MIDFIELDER": "MED",
+      "FORWARD": "DEL"
+    },
+    "detalleDe": "Detalle de {grupo}",
+    "arquero": {
+      "titulo": "Como arquero",
+      "partidos": "Partidos",
+      "golesRecibidos": "Goles recibidos",
+      "vallasInvictas": "Vallas invictas"
+    }
   }
 }

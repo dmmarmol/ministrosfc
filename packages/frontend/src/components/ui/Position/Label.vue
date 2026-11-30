@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { computed } from "vue";
-import { Position, PositionDisplayName } from "@ministrosfc/shared";
+import {
+  Position,
+  PositionDisplayName,
+  PositionGroup,
+  positionGroupOf,
+} from "@ministrosfc/shared";
 
 const { t } = useI18n();
 
@@ -21,22 +26,11 @@ const props = withDefaults(
   { position: null, size: "md" },
 );
 
-const LINE: Record<Position, Line> = {
-  [Position.GK]: "gk",
-  [Position.CB]: "def",
-  [Position.RB]: "def",
-  [Position.LB]: "def",
-  [Position.RWB]: "mid",
-  [Position.LWB]: "mid",
-  [Position.DMF]: "mid",
-  [Position.CMF]: "mid",
-  [Position.AMF]: "mid",
-  [Position.RMF]: "mid",
-  [Position.LMF]: "mid",
-  [Position.SS]: "fwd",
-  [Position.CF]: "fwd",
-  [Position.RWF]: "fwd",
-  [Position.LWF]: "fwd",
+const LINE_OF_GROUP: Record<PositionGroup, Line> = {
+  [PositionGroup.GOALKEEPER]: "gk",
+  [PositionGroup.DEFENDER]: "def",
+  [PositionGroup.MIDFIELDER]: "mid",
+  [PositionGroup.FORWARD]: "fwd",
 };
 
 const known = computed(
@@ -50,7 +44,9 @@ const displayName = computed(() =>
       : t("common.sinPosicion"),
 );
 const line = computed(() =>
-  known.value ? LINE[props.position as Position] : undefined,
+  known.value
+    ? LINE_OF_GROUP[positionGroupOf(props.position as Position)!]
+    : undefined,
 );
 </script>
 

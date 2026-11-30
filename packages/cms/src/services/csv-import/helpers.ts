@@ -267,3 +267,26 @@ export function mapPosition(raw: string): string | null {
   const enumVal = spanishPositionMap[v.toLowerCase()];
   return enumVal !== undefined ? positionMap[enumVal]! : null;
 }
+
+/**
+ * Position of one imported appearance.
+ *
+ * Precedence: a valid position in the file always wins; otherwise the value
+ * already stored for that game is kept (an empty cell never erases it); the
+ * player's default is only the fallback for games with no position yet.
+ * An unrecognised file value is flagged (`invalid`) so the caller can warn,
+ * and is then resolved exactly like an empty cell.
+ */
+export function resolveAppearancePosition(input: {
+  fileValue: string | null | undefined;
+  stored: Position | `${Position}` | null;
+  playerDefault: Position | `${Position}` | null;
+}): { position: Position | null; invalid: boolean } {
+  const raw = input.fileValue?.trim() ?? "";
+  const fallback = (input.stored ?? input.playerDefault ?? null) as Position | null;
+  if (!raw) return { position: fallback, invalid: false };
+
+  const mapped = mapPosition(raw);
+  if (mapped === null) return { position: fallback, invalid: true };
+  return { position: mapped as Position, invalid: false };
+}

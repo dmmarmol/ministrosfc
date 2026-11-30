@@ -316,12 +316,15 @@ describe("StatisticsService", () => {
     it("deletes player and tournament keys when IDs provided", async () => {
       mockRedis.keys
         .mockResolvedValueOnce(["cache:stats:topscorers:all:10"])
+        .mockResolvedValueOnce(["cache:stats:players:all:v2:all"])
         .mockResolvedValueOnce(["cache:stats:player:p1:all"])
         .mockResolvedValueOnce(["cache:stats:tournament:t1:record"]);
 
       await StatisticsService.invalidateCacheFor("p1", "t1");
 
-      expect(mockRedis.keys).toHaveBeenCalledTimes(3);
+      // top scorers, the all-players table, the player and the tournament
+      expect(mockRedis.keys).toHaveBeenCalledTimes(4);
+      expect(mockRedis.keys).toHaveBeenCalledWith("cache:stats:players:all:*");
     });
   });
 

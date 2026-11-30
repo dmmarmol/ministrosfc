@@ -18,6 +18,7 @@ import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
 import type { PlayerCreateDTO } from "@ministrosfc/shared";
 import { PlayerType, PlayerStatus } from "@prisma/client";
 import { logger } from "../utils/logger";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 const upload = multer({
@@ -134,10 +135,7 @@ router.get(
         extend,
       });
 
-      res.setHeader(
-        "Cache-Control",
-        hasExtend ? "private, no-store" : "public, max-age=300",
-      );
+      setCacheControl(res, hasExtend ? "private, no-store" : "public, max-age=300");
       res.json({
         data: result.players,
         meta: {
@@ -160,7 +158,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const player = await PlayerService.getPlayerById(req.params.id!);
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data: player });
     } catch (err) {
       next(err);

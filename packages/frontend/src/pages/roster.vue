@@ -4,11 +4,13 @@ import {
   PlayerStatus,
   PlayerType,
   Position,
+  PositionGroup,
   type PlayerPublic,
 } from "@ministrosfc/shared";
 import {
   filterRegisteredPlayers,
   resolveRosterStatus,
+  rosterLineOf,
   type RosterStatusFilter,
 } from "~/utils/roster";
 import RosterFilters from "~/components/pages/roster/RosterFilters.vue";
@@ -93,11 +95,12 @@ const filteredPlayers = computed(() =>
   ),
 );
 
+// Sections follow the shared position groups (wing-backs are midfielders).
 const lines = [
-  { title: t("roster.arco"), positions: ["GK"] },
-  { title: t("roster.defensa"), positions: ["CB", "RB", "LB", "RWB", "LWB"] },
-  { title: t("roster.mediocampo"), positions: ["DMF", "CMF", "AMF", "RMF", "LMF"] },
-  { title: t("roster.ataque"), positions: ["SS", "CF", "RWF", "LWF"] },
+  { title: t("roster.arco"), group: PositionGroup.GOALKEEPER },
+  { title: t("roster.defensa"), group: PositionGroup.DEFENDER },
+  { title: t("roster.mediocampo"), group: PositionGroup.MIDFIELDER },
+  { title: t("roster.ataque"), group: PositionGroup.FORWARD },
 ];
 
 const groups = computed(() => {
@@ -108,7 +111,7 @@ const groups = computed(() => {
   const out = lines
     .map((l) => {
       const items = filteredPlayers.value
-        .filter((p: any) => l.positions.includes(p.position))
+        .filter((p: any) => rosterLineOf(p) === l.group)
         .sort(byDorsal);
       items.forEach((p: any) => used.add(p.id));
       return { title: l.title, items };

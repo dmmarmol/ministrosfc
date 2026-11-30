@@ -17,7 +17,12 @@ import {
   TopScorerDTO,
 } from "@ministrosfc/shared";
 import { prisma } from "../config/database";
-import { GameStatus, PlayerStatus } from "@prisma/client";
+import {
+  ConfirmationStatus,
+  GameStatus,
+  PlayerStatus,
+  Position as DbPosition,
+} from "@prisma/client";
 import type {
   TeamStatsFiltersByYear,
   TeamStatsFiltersByTournament,
@@ -27,7 +32,10 @@ import type {
   TeamStatRow,
   PlayerAggregateStats,
   AllPlayersStatsRow,
+  GoalkeeperGameRow,
+  PositionCountRow,
 } from "../types/statistics";
+import { PlayerModel } from "./Player";
 
 const StatisticsModel = {
   async getGameYearsForPlayer(playerId: string): Promise<number[]> {
@@ -176,7 +184,11 @@ const StatisticsModel = {
         photoUrl: true,
       },
     });
-    const playerMap = new Map(players.map((p) => [p.id, p]));
+    // Show the current position (latest played), not only the default.
+    const current = await PlayerModel.currentPositions(playerIds);
+    const playerMap = new Map(
+      players.map((p) => [p.id, { ...p, position: current.get(p.id) ?? p.position }]),
+    );
 
     return results.map((r) => ({
       player: r.playerId ? playerMap.get(r.playerId) : undefined,
@@ -214,7 +226,11 @@ const StatisticsModel = {
         position: true,
       },
     });
-    const playerMap = new Map(players.map((p) => [p.id, p]));
+    // Show the current position (latest played), not only the default.
+    const current = await PlayerModel.currentPositions(playerIds);
+    const playerMap = new Map(
+      players.map((p) => [p.id, { ...p, position: current.get(p.id) ?? p.position }]),
+    );
 
     return results.map((r) => ({
       player: r.playerId ? playerMap.get(r.playerId) : undefined,
@@ -224,6 +240,46 @@ const StatisticsModel = {
       yellowCards: r._sum.yellowCards ?? 0,
       redCards: r._sum.redCards ?? 0,
     }));
+  },
+
+  // ── Positions played (spec 026) ───────────────────────────────────────────
+
+  /**
+   * Played appearances per specific position: CONFIRMED participations in
+   * COMPLETED games that have a position.
+   */
+  async positionCounts(playerId: string): Promise<PositionCountRow[]> {
+    const rows = await prisma.gameParticipant.groupBy({
+      by: ["position"],
+      where: {
+        playerId,
+        position: { not: null },
+        confirmationStatus: ConfirmationStatus.CONFIRMED,
+        game: { status: GameStatus.COMPLETED },
+      },
+      _count: { id: true },
+    });
+    return rows.flatMap((r) =>
+      r.position ? [{ position: r.position, appearances: r._count.id }] : [],
+    );
+  },
+
+  /** Final scores of the played games in which the player kept goal. */
+  async goalkeeperGames(playerId: string): Promise<GoalkeeperGameRow[]> {
+    const rows = await prisma.gameParticipant.findMany({
+      where: {
+        playerId,
+        position: DbPosition.GK,
+        confirmationStatus: ConfirmationStatus.CONFIRMED,
+        game: {
+          status: GameStatus.COMPLETED,
+          homeTeamScore: { not: null },
+          awayTeamScore: { not: null },
+        },
+      },
+      select: { game: { select: { homeTeamScore: true, awayTeamScore: true } } },
+    });
+    return rows.map((r) => r.game);
   },
 
   // ── General metadata ──────────────────────────────────────────────────────
@@ -757,6 +813,7 @@ const StatisticsModel = {
         },
       },
     });
+    const current = await PlayerModel.currentPositions(playerIds);
     const playerMap = new Map(players.map((p) => [p.id, p]));
 
     return playerIds.map((pid): AllPlayersStatsRow => {
@@ -765,7 +822,7 @@ const StatisticsModel = {
       return {
         playerId: pid,
         playerName: p ? `${p.firstName} ${p.lastName}` : pid,
-        position: p?.position as unknown as Position,
+        position: (current.get(pid) ?? p?.position) as unknown as Position,
         playerNickname: p?.nickname ?? undefined,
         gamesPlayed: s.appearances,
         wins: s.wins,

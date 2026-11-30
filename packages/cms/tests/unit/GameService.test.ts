@@ -10,7 +10,16 @@ jest.mock("../../src/config/database", () => ({
     gameParticipant: {
       update: jest.fn(),
     },
+    player: {
+      findUnique: jest.fn(),
+    },
   },
+}));
+jest.mock("../../src/services/StatisticsService", () => ({
+  StatisticsService: { invalidateCacheFor: jest.fn().mockResolvedValue(undefined) },
+}));
+jest.mock("../../src/services/PlayerService", () => ({
+  PlayerService: { invalidateCache: jest.fn().mockResolvedValue(undefined) },
 }));
 jest.mock("../../src/utils/slug", () => ({
   generateGameSlug: jest.fn().mockResolvedValue("mock-game-slug"),
@@ -34,6 +43,8 @@ jest.mock("../../src/config/redis", () => ({
 }));
 
 import { prisma } from "../../src/config/database";
+import { StatisticsService } from "../../src/services/StatisticsService";
+import { PlayerService } from "../../src/services/PlayerService";
 
 describe("GameService", () => {
   afterEach(() => jest.clearAllMocks());
@@ -256,6 +267,107 @@ describe("GameService", () => {
         }),
       );
       expect(result.participants).toHaveLength(1);
+    });
+  });
+
+  describe("addParticipantToGame position (spec 026)", () => {
+    function arrange(defaultPosition: string | null) {
+      (prisma.player.findUnique as jest.Mock).mockResolvedValue({
+        position: defaultPosition,
+      });
+      (GameModel.findById as jest.Mock).mockResolvedValue({ id: "g1", participants: [] });
+      (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+    }
+    const createdData = () =>
+      (GameModel.update as jest.Mock).mock.calls[0][1].participants.create;
+
+    it("seeds the player's default position when none is given", async () => {
+      arrange("CF");
+      await GameService.addParticipantToGame("g1", "p-1");
+      expect(createdData().position).toBe("CF");
+    });
+
+    it("uses the given position over the default", async () => {
+      arrange("CF");
+      await GameService.addParticipantToGame("g1", "p-1", "GK" as never);
+      expect(createdData().position).toBe("GK");
+    });
+
+    it("uses the default when the given position is null", async () => {
+      arrange("CB");
+      await GameService.addParticipantToGame("g1", "p-1", null);
+      expect(createdData().position).toBe("CB");
+    });
+
+    it("stores null when the player has no default and none is given", async () => {
+      arrange(null);
+      await GameService.addParticipantToGame("g1", "p-1");
+      expect(createdData().position).toBeNull();
+    });
+  });
+
+  describe("updateParticipantPosition (spec 026)", () => {
+    const statuses = ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
+
+    it.each(statuses)("updates the position in a %s game", async (status) => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        status,
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      (prisma.gameParticipant.update as jest.Mock).mockResolvedValue({ id: "gp-1" });
+
+      await GameService.updateParticipantPosition("g1", "gp-1", "GK" as never);
+
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: "GK" },
+      });
+    });
+
+    it("accepts a player id like the stats update does", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "p-1", "CB" as never);
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: "CB" },
+      });
+    });
+
+    it("clears the position with null", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "gp-1", null);
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: null },
+      });
+    });
+
+    it("throws 404 when the participant is not in the game", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await expect(
+        GameService.updateParticipantPosition("g1", "other", "GK" as never),
+      ).rejects.toMatchObject({ statusCode: 404 });
+      expect(prisma.gameParticipant.update).not.toHaveBeenCalled();
+    });
+
+    it("invalidates the player and statistics caches", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "gp-1", "GK" as never);
+      expect(StatisticsService.invalidateCacheFor).toHaveBeenCalledWith("p-1");
+      expect(PlayerService.invalidateCache).toHaveBeenCalled();
     });
   });
 

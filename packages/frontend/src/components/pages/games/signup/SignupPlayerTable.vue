@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appearancePosition } from "~/utils/participant-position";
 import { PlayerType, type RosterEntry } from "@ministrosfc/shared";
 import { CheckCircleIcon } from "@heroicons/vue/24/solid";
 import { computed, ref } from "vue";
@@ -70,7 +71,7 @@ const isTeamFull = computed(
         @mouseleave="onMouseLeave()"
       >
         <div class="flex items-center gap-x-3">
-          <UiPositionLabel :position="(entry.player.position as any) ?? null" />
+          <UiPositionLabel :position="appearancePosition(entry)" />
           <UiPositionNumber
             :jersey-number="entry.player.jerseyNumber ?? null"
             :is-guest="entry.player.playerType === PlayerType.GUEST"

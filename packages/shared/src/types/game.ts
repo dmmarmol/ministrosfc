@@ -116,6 +116,8 @@ export interface GameParticipant {
   isStarter: boolean | null;
   minutesPlayed: number | null;
   notes: string | null;
+  /** Position played in this game (seeded from the player's default). */
+  position: Position | null;
   player: {
     firstName: string;
     id: string;

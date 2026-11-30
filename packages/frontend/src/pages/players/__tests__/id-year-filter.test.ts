@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, ref, Suspense, watch } from "vue";
 
-const { route, replaceSpy, statsSpy } = await vi.hoisted(async () => {
-  const { reactive } = await import("vue");
+const { route, replaceSpy, statsSpy, positionsState } = await vi.hoisted(async () => {
+  const { reactive, ref } = await import("vue");
   return {
     route: reactive({ query: {} as Record<string, string>, params: { id: "p1" } }),
     replaceSpy: vi.fn(),
     statsSpy: vi.fn(),
+    positionsState: { groups: ref<unknown[]>([]), goalkeeper: ref<unknown>(null) },
   };
 });
 
@@ -31,6 +32,12 @@ vi.mock("~/composables/useGetPlayerStatsById", () => ({
     statsSpy(() => opts.year.value);
     return { stats: ref(null), availableYears: ref([2024, 2025]) };
   },
+}));
+vi.mock("~/composables/useGetPlayerPositionsById", () => ({
+  useGetPlayerPositionsById: async () => ({
+    groups: positionsState.groups,
+    goalkeeper: positionsState.goalkeeper,
+  }),
 }));
 vi.mock("~/stores/auth", () => ({ useAuthStore: () => ({ isAuthenticated: true }) }));
 
@@ -66,6 +73,8 @@ async function mountPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   route.query = {};
+  positionsState.groups.value = [];
+  positionsState.goalkeeper.value = null;
 });
 afterEach(() => wrappers.splice(0).forEach((w) => w.unmount()));
 
@@ -87,5 +96,30 @@ describe("player page year filter", () => {
   it("has no year by default", async () => {
     await mountPage();
     expect(statsSpy.mock.calls[0]![0]()).toBeUndefined();
+  });
+});
+
+describe("player page positions (spec 026)", () => {
+  it("shows no positions or goalkeeper block when the player has no history", async () => {
+    const w = await mountPage();
+    expect(w.text()).not.toContain("Posiciones jugadas");
+    expect(w.text()).not.toContain("Como arquero");
+  });
+
+  it("shows the grouped positions played", async () => {
+    positionsState.groups.value = [
+      { group: "DEFENDER", appearances: 3, positions: [{ position: "CB", appearances: 3 }] },
+    ];
+    const w = await mountPage();
+    expect(w.text()).toContain("Posiciones jugadas");
+    expect(w.text()).toContain("Defensor");
+    expect(w.text()).not.toContain("Como arquero");
+  });
+
+  it("shows the goalkeeper record for a player who kept goal", async () => {
+    positionsState.goalkeeper.value = { games: 3, goalsConceded: 3, cleanSheets: 1 };
+    const w = await mountPage();
+    expect(w.text()).toContain("Como arquero");
+    expect(w.text()).toContain("Vallas invictas");
   });
 });

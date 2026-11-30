@@ -41,3 +41,15 @@ export interface PlayerAggregateStats {
   redCards: number;
   totalMinutes: number;
 }
+
+/** Played appearances counted for one specific position (spec 026). */
+export interface PositionCountRow {
+  position: string;
+  appearances: number;
+}
+
+/** Final score of one played game in which the player kept goal (spec 026). */
+export interface GoalkeeperGameRow {
+  homeTeamScore: number | null;
+  awayTeamScore: number | null;
+}
