@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appearancePosition } from "~/utils/participant-position";
 import PositionLabel from "~/components/ui/Position/Label.vue";
 import { ref } from "vue";
 import GameLineupField from "~/components/game/GameLineupField.vue";
@@ -64,7 +65,7 @@ const hoveredParticipantId = ref<string | null>(null);
           >
             {{ entry.player.playerType === "GUEST" ? t("common.inv") : t("common.reg") }}
           </span>
-          <PositionLabel :position="entry.player.position ?? null" size="sm" />
+          <PositionLabel :position="appearancePosition(entry)" size="sm" />
           <div class="flex-1 min-w-0">
             <p class="font-medium text-gray-900 truncate">
               <span

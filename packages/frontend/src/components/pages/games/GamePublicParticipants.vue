@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appearancePosition } from "~/utils/participant-position";
 import PositionLabel from "~/components/ui/Position/Label.vue";
 
 const { t } = useI18n();
@@ -35,7 +36,7 @@ defineProps<{
         >
           {{ p.player?.playerType === "GUEST" ? t("common.inv") : t("common.reg") }}
         </span>
-        <PositionLabel :position="p.player?.position ?? null" size="sm" />
+        <PositionLabel :position="appearancePosition(p)" size="sm" />
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium text-gray-800 truncate">
             {{

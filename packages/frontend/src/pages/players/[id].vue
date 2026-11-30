@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useGetPlayerById } from "~/composables/useGetPlayerById";
 import { useGetPlayerStatsById } from "~/composables/useGetPlayerStatsById";
+import { useGetPlayerPositionsById } from "~/composables/useGetPlayerPositionsById";
 import PlayerFicha from "~/components/player/PlayerFicha.vue";
 import PlayerCareerStats from "~/components/pages/player/PlayerCareerStats.vue";
 import PlayerStatsByRival from "~/components/pages/player/PlayerStatsByRival.vue";
+import PlayerPositions from "~/components/pages/player/PlayerPositions.vue";
+import PlayerGoalkeeperStats from "~/components/pages/player/PlayerGoalkeeperStats.vue";
 import { useAuthStore } from "~/stores/auth";
 import { useUrlFilter } from "~/composables/useUrlFilter";
 import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
@@ -25,6 +28,7 @@ const year = computed(() => yearFilter.value || undefined);
 
 const { player, pending } = await useGetPlayerById(id);
 const { stats, availableYears } = await useGetPlayerStatsById(id, { year });
+const { groups: positionGroups, goalkeeper } = await useGetPlayerPositionsById(id);
 const authStore = useAuthStore();
 
 if (!authStore.isAuthenticated && player.value?.status === "INACTIVE") {
@@ -78,6 +82,9 @@ useHead(() => ({
             @year-change="onYearChange"
           />
         </div>
+
+        <PlayerPositions :groups="positionGroups" class="mt-10" />
+        <PlayerGoalkeeperStats :goalkeeper="goalkeeper" class="mt-10" />
 
         <div v-if="authStore.isAuthenticated" class="mt-10">
           <PlayerStatsByRival :player-id="id">

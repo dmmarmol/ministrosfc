@@ -11,6 +11,16 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+### Added
+
+- Player page: grouped positions played (expandable to each position) and the goalkeeper record.
+- Admin game page: editable position per participant and an optional position when adding a player.
+
+### Changed
+
+- Roster, ficha and game participant lists show the current or per-game position; wing-backs are listed under Mediocampo.
+
+
 ---
 
 ## [0.18.0] - 2026-11-30

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
 import type { Game } from "@ministrosfc/shared";
-import { PlayerStatus } from "@ministrosfc/shared";
+import { PlayerStatus, type Position } from "@ministrosfc/shared";
+import UiPositionSelect from "~/components/ui/Position/Select.vue";
 import { useAdminGamesStore } from "~/stores/admin-games";
 import { useGames } from "~/composables/useGames";
 import { useStatisticsAvailablePlayers } from "~/composables/useStatisticsAvailablePlayers";
@@ -15,6 +16,9 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const modelValue = ref<string | null>(null);
+// Optional: position played in this game. Empty = the player's own default.
+const chosenPosition = ref<Position | undefined>(undefined);
+const { t } = useI18n();
 
 const { availablePlayers } = useStatisticsAvailablePlayers(PlayerStatus.ACTIVE);
 const nonParticipantPlayers = computed<SelectItem[]>(() => {
@@ -50,7 +54,12 @@ async function handleSelectPlayer(participantId: string | null) {
   }
 
   store.setSelectedParticipantId(participantId);
-  const refreshedGame = await addGameParticipant(props.game.id, participantId);
+  const refreshedGame = await addGameParticipant(
+    props.game.id,
+    participantId,
+    chosenPosition.value ?? null,
+  );
+  chosenPosition.value = undefined;
   // Refresh the game data after adding the participant
   store.setSelectedGame(refreshedGame);
 }
@@ -58,6 +67,15 @@ async function handleSelectPlayer(participantId: string | null) {
 <template>
   <div class="mb-4">
     <h3 class="text-md font-semibold text-gray-800">Anotar jugador</h3>
+  </div>
+  <div class="mb-3">
+    <UiPositionSelect
+      v-model="chosenPosition"
+      :include-all="false"
+      :placeholder="t('adminGameParticipants.posicionHabitual')"
+      :aria-label="t('adminGameParticipants.posicionEnPartido')"
+      class="w-full"
+    />
   </div>
   <div>
     <USelectMenu

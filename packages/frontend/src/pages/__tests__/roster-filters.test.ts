@@ -67,6 +67,7 @@ vi.stubGlobal(
 );
 
 import Roster from "../roster.vue";
+import RosterGroups from "~/components/pages/roster/RosterGroups.vue";
 
 const players = [
   {
@@ -194,5 +195,41 @@ describe("roster page filters in the URL", () => {
     for (const id of ["search", "positionFilter", "statusFilter"]) {
       expect(w.find(`#${id}`).exists()).toBe(true);
     }
+  });
+});
+
+describe("roster sections use the current position", () => {
+  const mk = (id: string, position: string, currentPosition: string) => ({
+    ...players[0],
+    id,
+    firstName: id,
+    position,
+    currentPosition,
+    jerseyNumber: null,
+  });
+
+  it("places players by current position and wing-backs under midfield", async () => {
+    apiMock.mockImplementation(async (url: string) =>
+      url === "/api/v1/players"
+        ? {
+            data: [
+              mk("keeper-now-forward", "GK", "CF"),
+              mk("wingback", "CB", "RWB"),
+              mk("fullback", "CF", "LB"),
+            ],
+          }
+        : { data: [] },
+    );
+    const w = await mountPage();
+    const groups = w.findComponent(RosterGroups).props("groups") as {
+      title: string;
+      items: { id: string }[];
+    }[];
+    const where = (id: string) =>
+      groups.find((g) => g.items.some((i) => i.id === id))?.title;
+
+    expect(where("keeper-now-forward")).toBe("Ataque");
+    expect(where("wingback")).toBe("Mediocampo");
+    expect(where("fullback")).toBe("Defensa");
   });
 });
