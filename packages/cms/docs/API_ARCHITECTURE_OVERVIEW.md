@@ -37,6 +37,7 @@ Typical middleware pipeline:
 - Rate limiting
 - Authentication (`authenticate` / `optionalAuthenticate`)
 - Role checks (`requireRole`)
+- Access guards (`requireEditorAccess`, `requireAdminAccess`): one middleware that verifies the Bearer token and then the role
 - Validation (Zod)
 - Global error handler (last)
 
@@ -58,6 +59,23 @@ All routes are grouped in `src/routes` and mounted under `/api/v1`.
 - `/playgrounds` -> `playgrounds.ts`
 - `/address` -> `address.ts`
 - `/import` -> `import.ts`
+
+## Access Guards
+
+`src/middleware/access-guards.ts` exports `requireEditorAccess` (EDITOR and ADMIN) and `requireAdminAccess` (ADMIN only). Each is a single middleware array that composes `authenticate` (401 when the `Authorization: Bearer` token is missing, malformed, invalid or expired) and `requireRole` (403 when the role is too low), so a route declares its policy in one place:
+
+```ts
+router.patch("/:participantId/position", requireEditorAccess, validate(schema), handler);
+```
+
+To protect another admin endpoint, replace its inline `authenticate, requireRole("EDITOR")` pair with the guard. The acting user always comes from the verified token (`req.user`), never from the request body. The participant routes `POST /:participantId` and `PATCH /:participantId/position` already use it; the other admin routes still use the inline pair and can be moved one at a time.
+
+## Player Positions (spec 026)
+
+- `GameParticipant.position` stores the position played in one game; `Player.position` is the default used to seed new appearances.
+- `PlayerModel.currentPositions` derives the current position (latest COMPLETED + CONFIRMED appearance with a position, else the default) in one SQL query. It feeds `currentPosition` on `GET /players`, `GET /players/:id` and the statistics tables, and the `position` filter of `GET /players` applies to it (the filtered list is paginated in memory so `total` describes the filtered set).
+- `GET /statistics/players/:id/positions` returns the counts per position group (with per-position detail) and the goalkeeper record (`awayTeamScore` is the goals conceded because the home score is always Ministros FC).
+- Caching: the positions response is cached in Redis as `cache:stats:player:<id>:positions`, covered by the per-player invalidation. `PATCH …/position` invalidates the player, statistics and game caches; an import flushes Redis. `GET /players` and the statistics routes also send `Cache-Control: max-age=300`, so a browser can show the previous position for up to five minutes after a change. This is accepted.
 
 ## Handler Pattern (Controller-in-Route)
 
