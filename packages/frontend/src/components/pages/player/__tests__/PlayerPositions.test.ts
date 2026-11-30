@@ -56,6 +56,15 @@ describe("PlayerPositions", () => {
     expect(rows[1]!.text()).toContain("1");
   });
 
+  it("shows the readable position name next to each label", async () => {
+    const wrapper = mountIt();
+    await wrapper.findAll("button")[1]!.trigger("click");
+    const rows = wrapper.get("[role=region]:not([hidden])").findAll("li");
+    expect(rows[0]!.text()).toContain("Defensa Central");
+    expect(rows[1]!.text()).toContain("Lateral Derecho");
+    expect(rows[0]!.find("[data-testid=position-name]").text()).toBe("Defensa Central");
+  });
+
   it("the specific counts add up to the group count", async () => {
     const wrapper = mountIt();
     await wrapper.findAll("button")[1]!.trigger("click");

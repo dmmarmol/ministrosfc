@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref, useId } from "vue";
-import { PositionGroup, type PositionGroupCount } from "@ministrosfc/shared";
+import {
+  PositionDisplayName,
+  PositionGroup,
+  type Position,
+  type PositionGroupCount,
+} from "@ministrosfc/shared";
 import UiPositionLabel from "~/components/ui/Position/Label.vue";
 
 /**
@@ -33,6 +38,10 @@ function toggle(group: PositionGroup): void {
   else next.add(group);
   open.value = next;
 }
+
+/** Readable name of a position (the same names used across the site). */
+const positionName = (position: Position): string =>
+  PositionDisplayName[position] ?? position;
 
 const buttonId = (group: PositionGroup) => `${uid}-btn-${group}`;
 const panelId = (group: PositionGroup) => `${uid}-panel-${group}`;
@@ -91,7 +100,12 @@ const panelId = (group: PositionGroup) => `${uid}-panel-${group}`;
               :key="p.position"
               class="flex items-center justify-between gap-3 px-3 py-2 pl-6"
             >
-              <UiPositionLabel :position="p.position" size="sm" />
+              <span class="flex min-w-0 items-center gap-3">
+                <UiPositionLabel :position="p.position" size="sm" />
+                <span data-testid="position-name" aria-hidden="true" class="truncate text-sm">{{
+                  positionName(p.position)
+                }}</span>
+              </span>
               <span data-testid="position-count" class="sheet-num font-bold">{{
                 p.appearances
               }}</span>
