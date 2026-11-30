@@ -27,6 +27,7 @@ import {
   type GameSignupState,
   GameResult,
 } from "@ministrosfc/shared";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 
@@ -260,7 +261,7 @@ router.get(
         });
       }
 
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({
         data: games,
         meta: {

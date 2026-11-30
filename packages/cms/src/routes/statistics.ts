@@ -20,6 +20,7 @@ import {
   playersStatsQuerySchema,
   teamStatsQuerySchema,
 } from "../types/statistics";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 
@@ -41,7 +42,7 @@ router.get(
         playerId,
         status: playerStatus,
       });
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -56,7 +57,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getPlayerPositions(req.params.id!);
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -76,7 +77,7 @@ router.get(
         tournamentId,
         year ? parseInt(year, 10) : undefined,
       );
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data: result });
     } catch (err) {
       next(err);
@@ -99,7 +100,7 @@ router.get(
         );
         if (!tournament) {
           // tournamentName was explicitly provided but matched nothing — return empty
-          res.setHeader("Cache-Control", "public, max-age=60");
+          setCacheControl(res, "public, max-age=60");
           res.json({ data: [] } as ApiResponse<TopScorerDTO[]>);
           return;
         }
@@ -114,7 +115,7 @@ router.get(
           : (query.status as PlayerStatus | undefined),
         query.year,
       );
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data } as ApiResponse<TopScorerDTO[]>);
     } catch (err) {
       next(err);
@@ -129,7 +130,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await StatisticsService.getTournamentStats(req.params.id!);
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data: result });
     } catch (err) {
       next(err);
@@ -145,7 +146,7 @@ router.get(
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getGameYears();
-      res.setHeader("Cache-Control", "public, max-age=300");
+      setCacheControl(res, "public, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -160,7 +161,7 @@ router.get(
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getTeamSummary();
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -179,7 +180,7 @@ router.get(
         tournamentId,
         rivalId,
       });
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -201,7 +202,7 @@ router.get(
         tournamentName,
         playgroundId,
       });
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -224,7 +225,7 @@ router.get(
         rivalId,
         playgroundId,
       });
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -240,7 +241,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getPlayerRivalStats(req.params.id!);
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);
@@ -260,7 +261,7 @@ router.get(
         year,
         playgroundId,
       });
-      res.setHeader("Cache-Control", "private, max-age=300");
+      setCacheControl(res, "private, max-age=300");
       res.json({ data });
     } catch (err) {
       next(err);

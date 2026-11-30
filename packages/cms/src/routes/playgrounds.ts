@@ -9,6 +9,7 @@ import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import { validate, uuidSchema } from "../middleware/validation";
 import { PlaygroundService } from "../services/PlaygroundService";
+import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
 
@@ -43,7 +44,7 @@ const playgroundUpdateSchema = z
 router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const playgrounds = await PlaygroundService.list();
-    res.setHeader("Cache-Control", "public, max-age=300");
+    setCacheControl(res, "public, max-age=300");
     res.json({ data: playgrounds });
   } catch (err) {
     next(err);

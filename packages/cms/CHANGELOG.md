@@ -17,6 +17,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - `requireEditorAccess` and `requireAdminAccess` guards in `middleware/access-guards.ts`.
 - The `seed-import` script also loads the `Posicion` column of `Apariciones.csv` into each appearance (the player's default is the fallback).
 
+### Fixed
+
+- In local development the browser no longer reuses API responses for five minutes: public GET routes answer `no-cache` (revalidated through the ETag) when `NODE_ENV=development`, so edits show without a manual reload. Production and tests keep the existing cache windows.
+
 ### Changed
 
 - Player list cache version bumped to `v5` (adds `currentPosition`).
