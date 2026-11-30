@@ -87,13 +87,17 @@ packages/
 │       ├── models/
 │       │   ├── GameParticipant.ts   # createParticipant seeds default; updatePosition()
 │       │   ├── Player.ts            # currentPosition derivation (DISTINCT ON), filter + sort by it
-│       │   └── Statistics.ts        # positionHistory(playerId), goalkeeperRecord(playerId)
+│       │   └── Statistics.ts        # positionCounts(), goalkeeperGames(); statistics tables use current positions
 │       ├── services/
 │       │   ├── ParticipationService.ts   # seed position on self/proxy/guest signup; RosterEntry.position
 │       │   ├── GameService.ts            # addParticipantToGame seeds; updateParticipantPosition()
 │       │   ├── PlayerService.ts          # currentPosition on getPlayerById / searchPlayers
 │       │   ├── StatisticsService.ts      # getPlayerPositions() with cache + invalidation
-│       │   └── csv-import/               # column-maps.ts (Posicion), import-apariciones.ts
+│       │   └── csv-import/               # column-maps.ts (Posicion), helpers.ts (resolveAppearancePosition), import-apariciones.ts
+│       ├── scripts/seed-import/          # parseApariciones.ts, transformers/gameParticipants.ts, index.ts (Posicion in the seed script)
+│       ├── utils/
+│       │   ├── player-positions.ts       # NEW: buildPositionGroups, buildGoalkeeperRecord (pure)
+│       │   └── http-cache.ts             # NEW: setCacheControl (no-cache in development)
 │       ├── middleware/
 │       │   └── access-guards.ts     # NEW: requireEditorAccess, requireAdminAccess (compose authenticate + requireRole)
 │       └── routes/
@@ -104,11 +108,15 @@ packages/
     ├── components/pages/player/
     │   ├── PlayerPositions.vue                      # NEW: grouped counts, expandable
     │   └── PlayerGoalkeeperStats.vue                # NEW
-    ├── components/pages/admin/games/GameParticipantsFields.vue   # position cell becomes editable
+    ├── components/pages/admin/games/GameParticipantsFields.vue   # position cell uses ParticipantPositionCell
+    ├── components/pages/admin/games/ParticipantPositionCell.vue  # NEW: editable position of one participant
     ├── components/pages/admin/games/GameAddParticipant.vue       # optional position select when adding a player
     ├── components/pages/roster / player/PlayerFicha.vue          # show currentPosition
     ├── components/ui/Position/Label.vue             # use shared group map
     ├── composables/useGetPlayerPositionsById.ts     # NEW
+    ├── composables/useGames.ts                      # updateGameParticipantPosition, optional position on addGameParticipant
+    ├── utils/participant-position.ts                # NEW: appearancePosition (per-game position, else default)
+    ├── utils/roster.ts                              # rosterPosition / rosterLineOf (current position)
     └── i18n/locales/es.json                         # new keys
 ```
 
@@ -142,7 +150,22 @@ Coverage target 80%+ on new code.
 - **Backfill makes history look like "always the default position".** Accepted and documented; the CSV import overrides it for every game it covers, and admins can correct the rest per game.
 - **Roster sections**: carrileros move from the defence to the midfield section of the roster page. Called out in the changelog.
 - **Filter by current position loads positions for all candidate players** (small club). If the player count grows, move the derivation to a SQL view. Rollback: drop the column and index; `Player.position` is unchanged so the old UI keeps working with `position` as a fallback.
-- **Cache staleness**: Redis caches are invalidated on position update (`cache:stats:player:<id>:*`, `cache:stats:players:list:*`) and flushed for all players on import completion. Public `GET` responses keep `Cache-Control: max-age=300`, so browsers may show the previous position for up to 5 minutes; accepted and documented.
+- **Cache staleness**: Redis caches are invalidated on position update (`cache:stats:player:<id>:*`, `cache:stats:players:list:*`) and flushed for all players on import completion. Public `GET` responses keep `Cache-Control: max-age=300` in production, so browsers may show the previous position for up to 5 minutes; accepted and documented. In development `setCacheControl` answers `no-cache` so edits show on the next navigation. An import clears all of Redis (`flushall`).
+
+## Deviations from the first plan (as built)
+
+| # | Planned | Built | Why |
+| --- | --- | --- | --- |
+| 1 | A new composable `useUpdateParticipantPosition.ts` | `updateGameParticipantPosition` and the optional `position` of `addGameParticipant` live in the existing `useGames.ts`; the editable cell is a component, `ParticipantPositionCell.vue` | Matches `updateGameParticipantStats`; one place for admin game requests; the cell is testable on its own |
+| 2 | Statistics views unchanged | The statistics queries return the current position | A former keeper would otherwise show as GK in the stats tables while the roster showed a forward (SC-003 consistency) |
+| 3 | Seed script left alone | `seed-import` reads `Posicion` too | Ignoring the column there was a bug; both import paths follow one rule |
+| 4 | A helper to flush player caches after an import | Nothing new: `markJobCompleted` already runs `flushall` | Already covers it |
+| 5 | Unit tests for current-position derivation | Integration tests against real SQL (`player-current-position.test.ts`) | The ordering lives in SQL, so a mocked unit test proved nothing |
+| 6 | Extend `csv-import.test.ts` | New `csv-import-position.test.ts` next to it | Keeps the large file readable |
+| 7 | Browser cache window accepted everywhere | Disabled in development through `setCacheControl` | The window hid edits during local work; production keeps it |
+| 8 | Position list inside a group: badge and count | Badge, readable name and count | The badge alone was not self-explanatory |
+| 9 | `UiSheetTotals` with 4 or 5 columns | Also 3 columns | The goalkeeper block has three figures |
+| 10 | Route params schema for `:id` in `types/statistics/queries.ts` | Reused the existing `uuidSchema` | No new schema needed |
 
 ## Complexity Tracking
 

@@ -12,17 +12,17 @@ Change the position of one appearance. Any game status.
 
 | Status | When |
 | --- | --- |
-| 200 | `{ success: true, data: <updated game participant> }` |
+| 200 | `{ data: <the refreshed game> }` (same shape as `GET /games/:id`, so the admin page can replace its selected game) |
 | 400 | invalid body or UUID |
 | 401 | no `Authorization` header, malformed, invalid or expired token |
 | 403 | valid token with a role below EDITOR (PLAYER) |
 | 404 | participant not found in this game (`NOT_FOUND`) |
 
-Side effects: invalidates the Redis player and statistics caches (`cache:stats:player:<id>:*`, `cache:stats:players:list:*`). Public GET responses keep `Cache-Control: max-age=300`, so browsers may show the previous value for up to 5 minutes (accepted, see spec Assumptions).
+Side effects: invalidates the Redis player and statistics caches (`cache:stats:player:<id>:*`, `cache:stats:players:list:*`). Public GET responses keep `Cache-Control: max-age=300`, so browsers may show the previous value for up to 5 minutes (accepted in production, see spec Assumptions). In development the header is `no-cache`, so browsers revalidate through the ETag.
 
 ## GET /statistics/players/:id/positions
 
-Position history and goalkeeper record. Public (same visibility as `GET /statistics/players/:id`). Cached in Redis under `cache:stats:player:<id>:positions` (covered by the existing per-player invalidation pattern) and invalidated on position change; an import flushes `cache:stats:player:*`.
+Position history and goalkeeper record. Public (same visibility as `GET /statistics/players/:id`). Cached in Redis under `cache:stats:player:<id>:positions` (covered by the existing per-player invalidation pattern) and invalidated on position change; an import clears all of Redis (`flushall`).
 
 **200** `PlayerPositionsResponse`:
 
@@ -52,6 +52,8 @@ Position history and goalkeeper record. Public (same visibility as `GET /statist
 | --- | --- |
 | `GET /players`, `GET /players/:id` | each player gains `currentPosition`; `position` still means the default |
 | `GET /players?position=X` | filters on `currentPosition` |
+| `GET /statistics/players`, `GET /statistics/players/top-scorers` and the tournament statistics | each row's `position` is the current position (the default only when the player has never played with a position) |
+| every public `GET` that sets `Cache-Control` | in development (`NODE_ENV=development`) the header is `no-cache` instead of the production window; `private, no-store` is never changed |
 | `GET /games/:gameId/participants`, game detail participants | each participant gains `position` |
 | `POST /games/:gameId/participants/signup` | the created appearance's `position` is seeded from the player's default (guest: from `position` in the body); guest `position` is validated against the `Position` enum instead of a free 10-char string |
 | `POST /games/:gameId/participants/:participantId` | accepts an optional body `{ "position": Position \| null }` (same schema as the PATCH body); when absent or `null` the appearance position is seeded from the player's default; same `requireEditorAccess` guard as before is kept, and an invalid `position` value is a 400 |

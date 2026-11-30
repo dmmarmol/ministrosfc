@@ -13,6 +13,8 @@ description: "Task list for Multi-Position Players (spec 026)"
 
 **Organization**: grouped by user story (US1 to US5 from spec.md). Foundational work that every story needs is in Phase 2.
 
+**Status**: 64 of 65 tasks done. T065 (manual walkthrough with a signed-in user) is open. The Playwright spec (T061) is written but has not been run. Where the build differs from these tasks, the task text was updated in place and the full list of deviations is in [plan.md](./plan.md#deviations-from-the-first-plan-as-built). Work added after the first pass: the seed-import fix (T035), the position name in the opened group, and `setCacheControl` (no browser caching in development).
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task)

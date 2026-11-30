@@ -118,17 +118,17 @@ A player who now plays outfield but kept goal in the past sees their goalkeeper 
 - **FR-002**: A new appearance MUST start with the player's default position when one exists, whether the player signs up or an admin adds them, unless the admin chooses a position while adding the player, in which case the chosen position is used.
 - **FR-003**: Admins and editors MUST be able to change the position of an appearance in a game in any game status (upcoming, in progress, played).
 - **FR-004**: Changing an appearance's position MUST require a valid authentication token belonging to an admin or editor; requests with no token, an invalid or expired token, or a lower role (player) MUST be refused.
-- **FR-005**: The appearances CSV import MUST read the "Posicion" column into each appearance's position, reusing the existing position vocabulary. A position present in the file MUST prevail over the player's default and over any value previously stored for that game. The player's default position MUST be used only as a fallback for games that have no position information, and an empty cell MUST NOT erase a stored position.
+- **FR-005**: The appearances CSV import MUST read the "Posicion" column into each appearance's position, reusing the existing position vocabulary. A position present in the file MUST prevail over the player's default and over any value previously stored for that game. The player's default position MUST be used only as a fallback for games that have no position information, and an empty cell MUST NOT erase a stored position. This applies to both ways of loading the file: the import in the admin API and the `seed-import` script.
 - **FR-006**: The import MUST report a warning, not a failure, for an unrecognised position value, and MUST stay idempotent on re-run.
 - **FR-007**: A player's displayed current position MUST be the position of their most recent played appearance that has a position, falling back to the default position when they have none.
-- **FR-008**: The roster, the player page and the roster position filter MUST all use that current position.
+- **FR-008**: The roster, the player page, the roster position filter and the position shown in the statistics tables MUST all use that current position.
 - **FR-009**: The player page MUST list the position groups (goalkeeper, defender, midfielder, forward) the player has played in with the number of played appearances in each, ordered from most to least played (ties follow the order goalkeeper, defender, midfielder, forward; specific positions inside a group follow the same rule, using the position order of the roster).
 - **FR-009a**: Selecting a group MUST reveal each specific position played within it with its own count; the specific counts MUST sum to the group count. Groups never played MUST NOT be listed.
 - **FR-010**: The player page MUST show goalkeeper statistics (games as goalkeeper, goals conceded, clean sheets) for any player with at least one goalkeeper appearance, regardless of their current position.
 - **FR-011**: Goals conceded and clean sheets MUST only be computed from played games with a recorded final score.
 - **FR-012**: Existing data MUST keep working: appearances created before this feature MUST show the player's default position until an admin or an import sets a different one.
 - **FR-013**: Every new user-visible text MUST be available in Spanish through the existing translation files.
-- **FR-014**: Positions MUST be shown with the same readable names and badges already used across the public site.
+- **FR-014**: Positions MUST be shown with the same readable names and badges already used across the public site; inside an opened position group each position shows its badge and its readable name.
 
 ### Key Entities
 
@@ -151,7 +151,7 @@ A player who now plays outfield but kept goal in the past sees their goalkeeper 
 ## Assumptions
 
 - Terms: an *appearance* is a player's entry in one game (the participant record); the *default position* is the one on the player's profile; the *current position* is the latest position, as defined in FR-007.
-- Public pages may take up to 5 minutes to reflect a position change because player and statistics responses are cached for that long; admin screens refresh immediately.
+- Public pages may take up to 5 minutes to reflect a position change because player and statistics responses are cached for that long; admin screens refresh immediately. In local development the browser revalidates instead of caching, so a change shows on the next navigation.
 
 - The existing detailed position vocabulary (goalkeeper, centre-back, full-backs, midfield roles, forward roles) stays as it is. The four families named in the request (goalkeeper, defender, midfielder, forward) are groupings of it. The player page shows counts per group first and per specific position on demand.
 - Grouping of specific positions: GK is goalkeeper; CB, RB, LB are defenders; RWB, LWB, DMF, CMF, AMF, RMF, LMF are midfielders (wing-backs count as midfielders); SS, CF, RWF, LWF are forwards.

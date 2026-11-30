@@ -35,7 +35,8 @@ PositionGroup            GOALKEEPER | DEFENDER | MIDFIELDER | FORWARD
 POSITION_GROUP           Record<Position, PositionGroup>   (exhaustive)
 positionGroupOf(p)       PositionGroup | null
 
-Player                   + currentPosition: Position | null     (derived, read-only)
+Player                   + currentPosition?: Position | null    (derived, read-only; optional in the type, always sent by the API)
+PlayerPublic             + currentPosition                      (the roster reads it)
 GameParticipant          + position: Position | null
 RosterEntry              + position: Position | null            (appearance position; player.position stays the default)
 ParticipantPositionUpdateDTO   { position: Position | null }

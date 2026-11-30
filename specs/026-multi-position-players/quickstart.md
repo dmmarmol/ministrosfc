@@ -15,7 +15,7 @@ Expected: all green; new tests cover the scenarios in [spec.md](./spec.md) and t
 
 ## Manual (browser, `https://localhost.ministrosfc.com:5103`)
 
-Use the dev database; the user signs in. Create `QA Temp …` records only and delete them afterwards.
+Use the dev database; the user signs in. With `NODE_ENV=development` the CMS answers public GETs with `no-cache`, so every step shows its result on the next navigation (no manual reload). Production keeps the five-minute browser cache. Create `QA Temp …` records only and delete them afterwards.
 
 1. **Seed from default** — admin adds a player (default forward) to a scheduled game: the participant shows forward.
 2. **Edit in any status** — change that participant to goalkeeper in the scheduled game, again once the game is in progress, and again after it is completed. Each save sticks; other games are unchanged.

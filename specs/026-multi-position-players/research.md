@@ -14,7 +14,7 @@ All unknowns from the Technical Context are resolved below; no `NEEDS CLARIFICAT
 - **Rationale**: a stored copy would need updating on every import, edit, status change and game completion, and could drift. Derivation is one `DISTINCT ON (playerId)` query and is always correct after an admin edit of a past game.
 - **Alternatives**: write the latest position back into `Player.position` (mixes "default" and "current", so the spec's seeding rule and edge case "default changes later" become ambiguous); a materialised column (drift risk).
 - **Roster filter and sort**: when `position` is requested, resolve the derived current position for all players matching the other filters, filter on it, then paginate in memory so `total`, `totalPages` and page contents refer to the derived set; without a position filter pagination stays in the database. Fine at club scale; revisit with a SQL view if it grows.
-- **HTTP caching**: `GET /players` and the statistics routes send `Cache-Control: max-age=300`, so browsers and proxies may serve a previous `currentPosition` for up to 5 minutes after an edit. Accepted and documented (spec Assumptions); Redis caches are invalidated immediately.
+- **HTTP caching**: `GET /players` and the statistics routes send `Cache-Control: max-age=300`, so browsers and proxies may serve a previous `currentPosition` for up to 5 minutes after an edit. Accepted and documented (spec Assumptions); Redis caches are invalidated immediately. **Implemented later**: in local development (`NODE_ENV=development`) every route sets its header through `setCacheControl` (`src/utils/http-cache.ts`), which answers `no-cache` (browser revalidates through the ETag), because the five-minute browser cache hid edits during development and only a manual reload showed them. Production and tests keep the windows.
 
 ## R3 — Position groups
 
@@ -37,7 +37,7 @@ All unknowns from the Technical Context are resolved below; no `NEEDS CLARIFICAT
 
 ## R6 — API shape for history
 
-- **Decision**: new public `GET /api/v1/statistics/players/:id/positions`, cached in Redis under `cache:stats:player:<id>:positions` so the existing `invalidateCacheFor(playerId)` pattern (`cache:stats:player:<id>:*`) already covers it; an import (many players) flushes `cache:stats:player:*` and `cache:stats:players:list:*`. Response lives in `@ministrosfc/shared`.
+- **Decision**: new public `GET /api/v1/statistics/players/:id/positions`, cached in Redis under `cache:stats:player:<id>:positions` so the existing `invalidateCacheFor(playerId)` pattern (`cache:stats:player:<id>:*`) already covers it; an import (many players) clears everything: `ImportJobService.markJobCompleted` already calls `flushRedisCache()` (`flushall`), so no extra helper was written. Response lives in `@ministrosfc/shared`.
 - **Rationale**: keeps `GET /statistics/players/:id` and its year filter unchanged; position history is career-wide and independent of the year filter.
 - **Alternatives**: extend `PlayerStatsResponse` (couples to year/tournament filters and changes an existing contract); compute in the frontend from raw appearances (leaks per-game data and duplicates logic).
 
@@ -52,6 +52,7 @@ All unknowns from the Technical Context are resolved below; no `NEEDS CLARIFICAT
 
 - **Decision**: add `Posicion` (accept `Posición` too) to `AparicionesColumn`, `APARICIONES_COLUMN_MAP` and `AparicionesCols`; reuse `mapPosition` from `csv-import/helpers.ts`; take the first comma-separated value as in `jugadores`; a valid value always wins and is written on both the create and the update path (so it overrides the backfilled default and re-runs are idempotent); an empty cell keeps the stored position, or seeds the player's default when none exists (never erases); an unknown value pushes a Spanish warning with row context and is then treated like an empty cell.
 - **Rationale**: the column is currently documented as "used for cross-check only, not stored"; the spec makes it the source of historical positions.
+- **Second import path (added after review)**: the `seed-import` script (`npm run seed:import`) also loads `Apariciones.csv` and first ignored the column, which left seeded appearances without a position. It now finds the `Posicion` / `Posición` header by name in `parsers/parseApariciones.ts`, resolves the position in `transformers/gameParticipants.ts` with the same `resolveAppearancePosition` helper (file value, else the player's default; unknown values warn on stderr) and `index.ts` passes each player's default. Both paths share one precedence rule.
 - **Alternatives**: reject rows with unknown positions (loses appearances, against the importer's "never lose an appearance" rule).
 
 ## R9 — Editing endpoint and permissions
