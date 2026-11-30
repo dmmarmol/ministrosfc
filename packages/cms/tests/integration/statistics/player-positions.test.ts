@@ -172,7 +172,29 @@ describe("GET /statistics/players/:id/positions (integration)", () => {
     });
   });
 
-  describe("cache", () => {
+  // Redis is a stateless stub under Jest (every read is a miss), so these only prove that reads
+  // after a PATCH are fresh. That the right Redis keys are cleared is covered by
+  // tests/unit/StatisticsCacheInvalidation.test.ts.
+  describe("reads after a position change", () => {
+    it("the statistics tables show the new current position right after a PATCH", async () => {
+      const p = await player("StatsCache", "CF");
+      const gp = await appearance(p.id, { position: "GK", score: [1, 0] });
+      const rowOf = async () =>
+        (await request(app).get("/api/v1/statistics/players")).body.data.find(
+          (r: any) => r.playerId === p.id,
+        );
+
+      expect((await rowOf()).position).toBe("GK"); // fills the cached all-players table
+
+      const patch = await request(app)
+        .patch(`/api/v1/games/${gp.gameId}/participants/${gp.id}/position`)
+        .set("Authorization", `Bearer ${editorToken}`)
+        .send({ position: "CB" });
+      expect(patch.status).toBe(200);
+
+      expect((await rowOf()).position).toBe("CB");
+    });
+
     it("reflects a position change made through the PATCH endpoint right away", async () => {
       const p = await player("Cache", "CF");
       const gp = await appearance(p.id, { position: "GK", score: [1, 0] });

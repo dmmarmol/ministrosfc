@@ -125,7 +125,12 @@ const StatisticsService = {
   async invalidateCacheFor(playerId?: string, tournamentId?: string) {
     const redis = getRedisClient();
     try {
-      const patterns: string[] = ["cache:stats:topscorers:*"];
+      // Shared tables: both show a player's (current) position, so any change that can
+      // move a position has to clear them as well as the player's own entries.
+      const patterns: string[] = [
+        "cache:stats:topscorers:*",
+        "cache:stats:players:all:*",
+      ];
       if (playerId) patterns.push(`cache:stats:player:${playerId}:*`);
       if (tournamentId)
         patterns.push(`cache:stats:tournament:${tournamentId}*`);
