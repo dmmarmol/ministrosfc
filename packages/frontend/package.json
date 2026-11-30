@@ -1,6 +1,6 @@
 {
     "name": "@ministrosfc/frontend",
-    "version": "0.17.0",
+    "version": "0.18.0",
     "description": "Ministros FC Frontend - Nuxt 4 Application",
     "type": "module",
     "scripts": {

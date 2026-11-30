@@ -17,6 +17,24 @@ Per-package history is maintained in each package's own changelog:
 
 ---
 
+## [0.18.0] - 2026-11-30
+
+### Summary
+
+Minor release: the home page shows the next game as a tilted match ticket stacked over a second ticket, and the club crest becomes a single shared component.
+
+### Changed
+
+- Home: the next game is a match ticket (rival, date, time, venue, state, "Cómo llegar") with a tear-off stub, tilted -2° over a blank second ticket. It straightens on hover or focus, and not under reduced motion.
+- The game detail page keeps its current layout.
+
+### Added
+
+- `UiCrest` component: the single place that draws the club crest, used by the sheet header and the ticket, so a logo image can replace it in one edit.
+- Ticket styles in `sheet.css`, plus `DESIGN.md` documentation of the ticket and the crest.
+
+---
+
 ## [0.17.0] - 2026-11-28
 
 ### Summary

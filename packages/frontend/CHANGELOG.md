@@ -13,6 +13,14 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ---
 
+## [0.18.0] - 2026-11-30
+
+### Summary
+
+Minor release: the home page shows the next game as a tilted match ticket stacked over a second ticket, and the club crest becomes a single shared component. See the root changelog for the full release.
+
+---
+
 ## [0.17.0] - 2026-11-28
 
 ### Summary
