@@ -1,21 +1,34 @@
 name: Reset CMS Database
 
-# DEVELOPMENT ONLY. Production cannot be reset through this workflow: the option does not exist,
-# the job refuses anything but development, and scripts/seed-admin/reset-cms-db.sh additionally
-# refuses any Fly app whose name does not end in "-dev".
+# DESTRUCTIVE: wipes the CMS database (every table, then re-applies the migrations) and flushes
+# the Redis cache of the selected environment.
+#   - development: type RESET_DB. Allowed from any branch.
+#   - production:  type RESET_PRODUCTION_DB. Allowed only from main, and subject to the protection
+#     rules of the "production" GitHub environment (for example required reviewers).
+#
+# Layers of protection, all of which must agree before anything is touched:
+#   1. the typed confirmation for the chosen environment,
+#   2. production only from main,
+#   3. scripts/seed-admin/reset-cms-db.sh refuses a CMS_APP_NAME that does not match the
+#      environment (development apps end in "-dev", production apps do not).
+#
+# A reset leaves no users. Afterwards run "Seed CMS Admin" for the same environment (it runs by
+# itself after a development reset from develop, never for production), and reload data with the
+# administrator CSV import.
 
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Target environment (development only)"
+        description: "Target environment (production wipes real data)"
         required: true
         default: development
         type: choice
         options:
           - development
+          - production
       confirmation:
-        description: "Type RESET_DB to confirm destructive reset"
+        description: "Type RESET_DB for development or RESET_PRODUCTION_DB for production"
         required: true
         type: string
 
@@ -24,27 +37,39 @@ permissions:
 
 # Never reset the database while a deployment of the same environment is running.
 concurrency:
-  group: deploy-development
+  group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
   reset-db:
-    name: Reset database
-    if: inputs.environment == 'development'
+    name: Reset database (${{ inputs.environment }})
     runs-on: ubuntu-latest
-    environment: development
+    environment: ${{ inputs.environment }}
 
     steps:
+      # Production wipes come only from main, whatever the trigger says.
+      - name: Guard production branch
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Resetting production is only allowed from main." >&2
+          exit 1
+
       - uses: actions/checkout@v4
 
       - name: Validate reset confirmation
         shell: bash
         env:
+          TARGET_ENV: ${{ inputs.environment }}
           CONFIRMATION: ${{ inputs.confirmation }}
         run: |
           set -euo pipefail
-          if [[ "$CONFIRMATION" != "RESET_DB" ]]; then
-            echo "Invalid confirmation. Refusing to reset database."
+          if [[ "$TARGET_ENV" == "production" ]]; then
+            expected="RESET_PRODUCTION_DB"
+          else
+            expected="RESET_DB"
+          fi
+          if [[ "$CONFIRMATION" != "$expected" ]]; then
+            echo "Invalid confirmation. Type $expected to reset $TARGET_ENV. Refusing to reset database."
             exit 1
           fi
 
@@ -53,6 +78,27 @@ jobs:
       - name: Reset DB on Fly app
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          CMS_APP_NAME: ${{ secrets.CMS_APP_NAME }}
+          CMS_APP_NAME: ${{ vars.CMS_APP_NAME }}
+          TARGET_ENV: ${{ inputs.environment }}
           RESET_CONFIRMATION: ${{ inputs.confirmation }}
         run: ./scripts/seed-admin/reset-cms-db.sh
+
+      - name: Summary
+        if: always()
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          CMS_APP_NAME: ${{ vars.CMS_APP_NAME }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Reset CMS database"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`$TARGET_ENV\` |"
+            echo "| App | \`${CMS_APP_NAME:-unset}\` |"
+            echo "| Triggered by | @$GITHUB_ACTOR |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Result | $JOB_STATUS |"
+          } >> "$GITHUB_STEP_SUMMARY"
