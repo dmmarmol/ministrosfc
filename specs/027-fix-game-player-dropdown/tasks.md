@@ -75,6 +75,8 @@ Paths are relative to the repo root; frontend is `packages/frontend`. US3 (reusa
 
 - [x] T021 [US2] Replace the position label in the player dropdown with the status badge (user request): `useStatisticsAvailablePlayers.ts` items carry `status` instead of `position`; `Player/Select.vue` renders name at the left and `UiPlayerStatusBadge` at the far right of each option (inside `#item-label`, keeping the selected check), name only in the closed field; tests updated in `Select.test.ts`, `useStatisticsAvailablePlayers.test.ts` and `GameAddParticipant.test.ts`; checked in the browser
 
+- [x] T022 [US3] Enforce reusability (user request): `UiPlayerSelect` loads its own players when no `items` are given and accepts `excludeIds` and `status`; `GameAddParticipant.vue` drops its own loading and only passes `exclude-ids`; the "Invitado por" field of `PlayerForm.vue` (which passed no list and was empty) uses it, excludes the edited player and is clearable; tests in `Player/__tests__/Select.test.ts`, `GameAddParticipant.test.ts` and `PlayerForm.inviter.test.ts`; checked in the browser on `/admin/players/create`
+
 ## Dependencies & Order
 
 - T001 → T002 → T003 → T004 → US1 → US2; T001 must precede T008.

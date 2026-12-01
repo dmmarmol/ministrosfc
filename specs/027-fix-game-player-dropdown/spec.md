@@ -94,7 +94,7 @@ On the admin game page, each signed-up player row has a position dropdown. Today
 - **FR-005**: Each option of the player dropdown MUST show the player's name at the left and the player's status badge at the far right, with no position label; players without a status MUST show the name only, and the closed field MUST show only the selected name.
 - **FR-006**: The options MUST be sorted alphabetically by name.
 - **FR-007**: The selected player's name MUST be shown in the closed field.
-- **FR-008**: The dropdown MUST be a reusable component usable by other player pickers.
+- **FR-008**: The dropdown MUST be a reusable component usable by other player pickers: placed without a list, it loads the club's players itself and can hide chosen players; the add-to-game control and the "Invitado por" field of the player form both use it, with no player-loading code of their own.
 - **FR-009**: All user-visible text MUST go through the app's Spanish translations.
 - **FR-010**: Screens other than the add-to-game control MUST keep their existing player filtering.
 - **FR-011**: Each option of the position dropdown on a signed-up player row, and its closed field, MUST render the position label with the readable position name.
@@ -123,4 +123,4 @@ On the admin game page, each signed-up player row has a position dropdown. Today
 - The status shown is the player's status as already exposed by the players list; no new data is introduced. The position label is used in the position dropdown only, not in the player dropdown (decided by the user after the first version).
 - "PlayerDropdown" is satisfied by extending or replacing the existing generic player select, rather than creating a duplicate component.
 - Adding an inactive player to a game does not change their status; status handling stays under the automatic status calculation of spec 025.
-- Only the admin game page is in scope; other pickers may adopt the component later.
+- The admin game page and the "Invitado por" field of the player form (create and edit) use the shared dropdown; in the edit form the player being edited is not offered as their own inviter. Other pickers may adopt it later.

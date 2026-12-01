@@ -33,4 +33,4 @@
 - **Fix**: `.sheet-portal` in `src/assets/sheet.css` carries the same token blocks (light and dark) without the page background or type; `Position/Select.vue` and `Player/Select.vue` put it on their menu content. Both selects render label and name together in the closed field through the default slot.
 - **Rationale**: One scope class fixes every menu that draws sheet-token components and keeps the palette in one place. Declaring tokens on `:root` would leak the sheet world to non-sheet pages.
 - **Alternatives**: Not portaling the menu (risks clipping inside table cells); hex fallbacks in the label (breaks dark mode and the no-hex rule); a `#leading` slot for the closed field (overlapped the text, since the label is wider than the padding the menu reserves).
-- **Open finding**: `PlayerForm.vue` renders `UiPlayerSelect` for "Invitado por" without passing `items`, so that list is empty. Not part of this spec.
+- **Resolved**: `PlayerForm.vue` rendered `UiPlayerSelect` for "Invitado por" without passing `items`, so that list was empty. The select now loads its own players (T022), and the form uses it.
