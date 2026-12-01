@@ -138,6 +138,35 @@ jobs:
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
           echo "Deploying: cms=$cms frontend=$frontend"
 
+      # Run-level overview shown at the top of the run page. Pushes always smoke test; the
+      # smoke_* inputs only exist on manual runs.
+      - name: Summary
+        if: always()
+        env:
+          TARGET_ENV: ${{ steps.target.outputs.environment }}
+          BASE_SHA: ${{ steps.base.outputs.base }}
+          DEPLOY_CMS: ${{ steps.pick.outputs.cms }}
+          DEPLOY_FRONTEND: ${{ steps.pick.outputs.frontend }}
+          SMOKE_CMS: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_cms }}
+          SMOKE_FRONTEND: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_frontend }}
+        run: |
+          yn() { [[ "$1" == "true" ]] && echo "yes" || echo "no"; }
+          {
+            echo "### Deployment overview"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`${TARGET_ENV:-unknown}\` |"
+            echo "| Trigger | \`$GITHUB_EVENT_NAME\` by @$GITHUB_ACTOR |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Commit | [\`${GITHUB_SHA::7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) |"
+            echo "| Compared against | \`${BASE_SHA:0:7}\` |"
+            echo "| Deploy CMS | $(yn "$DEPLOY_CMS") |"
+            echo "| Deploy frontend | $(yn "$DEPLOY_FRONTEND") |"
+            echo "| Smoke test CMS | $(yn "$SMOKE_CMS") |"
+            echo "| Smoke test frontend | $(yn "$SMOKE_FRONTEND") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test-cms:
     name: Test CMS
     needs: decide
@@ -208,11 +237,17 @@ jobs:
         run: |
           {
             echo "### CMS deployment"
-            echo "- Environment: \`$TARGET_ENV\`"
-            echo "- App: \`${{ steps.app.outputs.name }}\`"
-            echo "- Commit: \`${{ github.sha }}\`"
-            echo "- Deploy: ${{ steps.deploy.outcome }} / Smoke test: ${{ steps.smoke.outcome }}"
-            echo "- Previous release: v${{ steps.previous.outputs.version || 'none' }}"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`$TARGET_ENV\` |"
+            echo "| App | \`${{ steps.app.outputs.name }}\` |"
+            echo "| URL | ${{ steps.app.outputs.url }} |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Deploy | ${{ steps.deploy.outcome }} |"
+            echo "| Smoke test | ${{ steps.smoke.outcome }} |"
+            echo "| Previous release | v${{ steps.previous.outputs.version || 'none' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-frontend:
@@ -273,9 +308,15 @@ jobs:
         run: |
           {
             echo "### Frontend deployment"
-            echo "- Environment: \`$TARGET_ENV\`"
-            echo "- App: \`${{ steps.app.outputs.name }}\`"
-            echo "- Commit: \`${{ github.sha }}\`"
-            echo "- Deploy: ${{ steps.deploy.outcome }} / Smoke test: ${{ steps.smoke.outcome }}"
-            echo "- Previous release: v${{ steps.previous.outputs.version || 'none' }}"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`$TARGET_ENV\` |"
+            echo "| App | \`${{ steps.app.outputs.name }}\` |"
+            echo "| URL | ${{ steps.app.outputs.url }} |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Deploy | ${{ steps.deploy.outcome }} |"
+            echo "| Smoke test | ${{ steps.smoke.outcome }} |"
+            echo "| Previous release | v${{ steps.previous.outputs.version || 'none' }} |"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -76,7 +76,38 @@ jobs:
       - name: Upsert admin user on Fly app
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          CMS_APP_NAME: ${{ secrets.CMS_APP_NAME }}
-          CMS_ADMIN_EMAIL: ${{ secrets.CMS_ADMIN_EMAIL }}
+          CMS_APP_NAME: ${{ vars.CMS_APP_NAME }}
+          CMS_ADMIN_EMAIL: ${{ vars.CMS_ADMIN_EMAIL }}
           CMS_ADMIN_PASSWORD: ${{ secrets.CMS_ADMIN_PASSWORD }}
         run: ./scripts/seed-admin/seed-cms-admin.sh
+
+      - name: Summary
+        if: always()
+        env:
+          TARGET_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'development' }}
+          UPSTREAM_NAME: ${{ github.event.workflow_run.name }}
+          UPSTREAM_URL: ${{ github.event.workflow_run.html_url }}
+          UPSTREAM_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          UPSTREAM_SHA: ${{ github.event.workflow_run.head_sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            trigger="after [$UPSTREAM_NAME]($UPSTREAM_URL)"
+            branch="$UPSTREAM_BRANCH"
+            sha="$UPSTREAM_SHA"
+          else
+            trigger="manual by @$GITHUB_ACTOR"
+            branch="$GITHUB_REF_NAME"
+            sha="$GITHUB_SHA"
+          fi
+          {
+            echo "### Seed CMS admin"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`$TARGET_ENV\` |"
+            echo "| Trigger | $trigger |"
+            echo "| Branch | \`$branch\` |"
+            echo "| Commit | \`${sha::7}\` |"
+            echo "| Result | $JOB_STATUS |"
+          } >> "$GITHUB_STEP_SUMMARY"
