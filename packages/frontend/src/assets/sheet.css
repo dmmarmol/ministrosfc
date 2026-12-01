@@ -211,6 +211,27 @@
   }
 }
 
+/* Loading spinner: a ring in the ink color with one blue arc */
+@keyframes sheet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sheet-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--sheet-ink-soft);
+  border-top-color: var(--sheet-blue);
+  border-radius: 9999px;
+  animation: sheet-spin 800ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-spinner {
+    animation-duration: 2400ms;
+  }
+}
+
 .sheet-field {
   display: block;
   width: 100%;
