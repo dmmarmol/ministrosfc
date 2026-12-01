@@ -193,6 +193,69 @@ describe("Player CRUD (integration)", () => {
     expect(res.status).toBe(403);
   });
 
+  describe("statusMode on create and update (spec 025)", () => {
+    const create = (fields: Record<string, string>) => {
+      let req = request(app)
+        .post("/api/v1/players")
+        .set("Authorization", `Bearer ${adminToken}`);
+      for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+      return req;
+    };
+
+    it("defaults a registered player to AUTO", async () => {
+      const res = await create({ firstName: "Auto", lastName: `Def${Date.now()}` });
+      expect(res.status).toBe(201);
+      expect(res.body.data.statusMode).toBe("AUTO");
+    });
+
+    it("accepts MANUAL with a status", async () => {
+      const res = await create({
+        firstName: "Fijo",
+        lastName: `Man${Date.now()}`,
+        statusMode: "MANUAL",
+        status: "INACTIVE",
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.data).toMatchObject({ statusMode: "MANUAL", status: "INACTIVE" });
+    });
+
+    it("rejects MANUAL without a status", async () => {
+      const res = await create({ firstName: "Sin", lastName: `Est${Date.now()}`, statusMode: "MANUAL" });
+      expect(res.status).toBe(400);
+    });
+
+    it("forces a guest to MANUAL even when AUTO is sent", async () => {
+      const res = await create({
+        firstName: "Invitado",
+        lastName: `Forz${Date.now()}`,
+        playerType: "GUEST",
+        statusMode: "AUTO",
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.data.statusMode).toBe("MANUAL");
+    });
+
+    it("PATCH /:id pins a status", async () => {
+      const created = await create({ firstName: "Edit", lastName: `Pin${Date.now()}` });
+      const res = await request(app)
+        .patch(`/api/v1/players/${created.body.data.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .field("statusMode", "MANUAL")
+        .field("status", "INACTIVE");
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ statusMode: "MANUAL", status: "INACTIVE" });
+    });
+
+    it("includes statusMode in editor reads", async () => {
+      const created = await create({ firstName: "Lee", lastName: `Ed${Date.now()}` });
+      const res = await request(app)
+        .get(`/api/v1/players/${created.body.data.id}`)
+        .set("Authorization", `Bearer ${editorToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data.statusMode).toBe("AUTO");
+    });
+  });
+
   it("POST /api/v1/players → 409 on duplicate jersey number", async () => {
     const res = await request(app)
       .post("/api/v1/players")

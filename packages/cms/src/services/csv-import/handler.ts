@@ -11,6 +11,7 @@ import type { CsvImportResultDTO } from "@ministrosfc/shared";
 import { prisma } from "../../config/database";
 import { logger } from "../../utils/logger";
 import { importJugadores } from "./import-jugadores";
+import { PlayerStatusService } from "../PlayerStatusService";
 import { importCanchas } from "./import-canchas";
 import { importHistorial } from "./import-historial";
 import {
@@ -220,6 +221,17 @@ export const CsvImportService = {
       "CSV import stage completed",
     );
     emitProgress("apariciones");
+
+    // 5. Spec 025: calculate player statuses once, now that games and appearances exist.
+    // A failure here must not discard the imported data, so it becomes a warning.
+    try {
+      await PlayerStatusService.recalculate("csv-import");
+    } catch (err) {
+      logger.error({ err }, "Player status recalculation after CSV import failed");
+      warnings.push(
+        "No se pudieron recalcular los estados de los jugadores. Guardá la configuración o completá un partido para recalcularlos.",
+      );
+    }
 
     logger.info(
       {

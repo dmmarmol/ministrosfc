@@ -8,6 +8,7 @@ import { type Role, type Position, GameStatus } from "@prisma/client";
 import { resolveDefaultPosition } from "../models/GameParticipant";
 import { StatisticsService } from "./StatisticsService";
 import { PlayerService } from "./PlayerService";
+import { PlayerStatusService } from "./PlayerStatusService";
 import {
   GameParticipant,
   GameResult,
@@ -218,6 +219,15 @@ const GameService = {
       await GameService.recalculateStats(id);
     }
 
+    // Spec 025: a game turning COMPLETED re-evaluates every AUTO player status,
+    // whether or not a score was sent. Never throws (FR-017).
+    if (
+      currentGame.status !== GameStatus.COMPLETED &&
+      updated.status === GameStatus.COMPLETED
+    ) {
+      await PlayerStatusService.recalculateSafely("game-completed");
+    }
+
     await GameService.invalidateCache();
     return GameService.getGameById(updated.id);
   },
@@ -256,6 +266,10 @@ const GameService = {
       },
     });
 
+    if (currentGame.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
+
     await GameService.invalidateCache();
     return GameService.getGameById(gameId);
   },
@@ -282,6 +296,10 @@ const GameService = {
         },
       },
     });
+
+    if (currentGame.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
 
     await GameService.invalidateCache();
     return GameService.getGameById(gameId);

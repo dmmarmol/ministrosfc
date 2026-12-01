@@ -1,6 +1,8 @@
 import { ParticipationService } from "../../src/services/ParticipationService";
 import { prisma } from "../../src/config/database";
 import { GameStatus } from "@ministrosfc/shared";
+import { PlayerStatusService } from "../../src/services/PlayerStatusService";
+import { GameParticipantModel } from "../../src/models/GameParticipant";
 
 // ------------------------------------------------------------------
 // shared mock factories
@@ -56,6 +58,9 @@ jest.mock("../../src/config/database", () => ({
   },
 }));
 
+jest.mock("../../src/services/PlayerStatusService", () => ({
+  PlayerStatusService: { recalculateSafely: jest.fn().mockResolvedValue(null) },
+}));
 jest.mock("../../src/models/GameParticipant");
 jest.mock("../../src/models/Player");
 
@@ -186,6 +191,50 @@ describe("ParticipationService.removeParticipant", () => {
 // ------------------------------------------------------------------
 // selfUnregister tests
 // ------------------------------------------------------------------
+
+describe("ParticipationService player status triggers (spec 025)", () => {
+  const recalc = PlayerStatusService.recalculateSafely as jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrismaGameParticipantFindFirst.mockResolvedValue({
+      id: "participant-1",
+      gameId: "game-1",
+      playerId: "player-1",
+    });
+    mockPrismaGameParticipantDelete.mockResolvedValue({});
+    (GameParticipantModel.findParticipant as jest.Mock).mockResolvedValue({
+      id: "participant-1",
+    });
+    (GameParticipantModel.updateStatus as jest.Mock).mockResolvedValue({
+      id: "participant-1",
+    });
+  });
+
+  it("removeParticipant recalculates when an admin removes from a COMPLETED game", async () => {
+    mockPrismaGameFindUnique.mockResolvedValue(makeGameRow({ status: "COMPLETED" }));
+    await ParticipationService.removeParticipant("game-1", "participant-1", "user-1", "ADMIN");
+    expect(recalc).toHaveBeenCalledWith("game-participants-changed");
+  });
+
+  it("removeParticipant does not recalculate for a SCHEDULED game", async () => {
+    mockPrismaGameFindUnique.mockResolvedValue(makeGameRow());
+    await ParticipationService.removeParticipant("game-1", "participant-1", "user-1", "ADMIN");
+    expect(recalc).not.toHaveBeenCalled();
+  });
+
+  it("adminModifyParticipant recalculates when the game is COMPLETED", async () => {
+    mockPrismaGameFindUnique.mockResolvedValue(makeGameRow({ status: "COMPLETED" }));
+    await ParticipationService.adminModifyParticipant("game-1", "player-1", "DECLINED" as any);
+    expect(recalc).toHaveBeenCalledWith("game-participants-changed");
+  });
+
+  it("adminModifyParticipant does not recalculate for a SCHEDULED game", async () => {
+    mockPrismaGameFindUnique.mockResolvedValue(makeGameRow());
+    await ParticipationService.adminModifyParticipant("game-1", "player-1", "DECLINED" as any);
+    expect(recalc).not.toHaveBeenCalled();
+  });
+});
 
 describe("ParticipationService.selfUnregister", () => {
   beforeEach(() => {

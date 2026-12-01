@@ -19,6 +19,7 @@
         "prisma:studio": "prisma studio",
         "db:reset": "prisma migrate reset --force --skip-seed && ts-node --project tsconfig.json src/public/scripts/seed-admin.ts",
         "seed": "ts-node src/scripts/seed-db.ts",
+        "backfill:player-status": "ts-node --project tsconfig.json -r dotenv/config src/jobs/backfill-player-status.ts",
         "seed:import": "ts-node --project tsconfig.json -r dotenv/config src/scripts/seed-import.ts"
     },
     "prisma": {
