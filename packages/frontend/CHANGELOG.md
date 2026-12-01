@@ -13,11 +13,15 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Added
 
+- Admin player status control with Activo, Inactivo and Auto (`PlayerStatusSelectionSelect`), including the resulting status badge while Auto is selected; `usePlayers().updatePlayerStatusSelection` and the mappers in `utils/player-status.ts` are the one place the payload is built.
+- Admin settings page `/admin/settings` (Admin only) with `SettingsList`, `SettingNumberField` and `useAppSettings`, plus the "Configuración" sidebar link for Admin.
 - Player page: grouped positions played (expandable to each position) and the goalkeeper record.
 - Admin game page: editable position per participant and an optional position when adding a player.
 
 ### Changed
 
+- The admin player form sends `statusMode` (and `status` only when pinned); the edit page passes the current mode so editing other fields never changes it.
+- The quick Activar/Desactivar toggle in the admin player list goes through the composable.
 - Roster, ficha and game participant lists show the current or per-game position; wing-backs are listed under Mediocampo.
 
 

@@ -17,6 +17,10 @@ Per-package history is maintained in each package's own changelog:
 
 ### Added
 
+- A player's Activo/Inactivo status is now calculated: a registered player is active when they played at least the minimum number of the team's last four completed games (two by default). It is recalculated right after a game is completed, after attendance of a completed game is corrected, when a player is switched to Auto, when the setting changes, and once after a CSV import.
+- The admin player status control now offers Activo, Inactivo and Auto. Activo and Inactivo pin the status so the calculation never overrides it; Auto hands it back and recalculates right away. Public pages keep showing only Activo or Inactivo.
+- New admin section `/admin/settings` (Admin only, sidebar entry "Configuración") with the setting "Cantidad mínima de partidos para que un jugador se considere activo" (1 to 4, default 2). Saving it recalculates every Auto player; the page is built to host future settings.
+- One-time backfill `npm run backfill:player-status -w @ministrosfc/cms` (also runnable on Fly) to calculate statuses after the migration; see the deployment guide.
 - A player can now play in several positions. The position is recorded per game appearance: it starts with the player's default position, admins and editors can change it in any game status (also while adding the player), and the `apariciones.csv` "Posicion" column loads historical positions (the file prevails over the default; an empty cell keeps the stored value).
 - Roster, player page and statistics show a player's current position (the latest played one). The player page lists the groups played (arquero, defensor, mediocampista, delantero) with their games, each opening to the specific positions, and shows goals conceded and clean sheets for anyone who has kept goal.
 - `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST /api/v1/games/:gameId/participants/:participantId`.
@@ -24,6 +28,8 @@ Per-package history is maintained in each package's own changelog:
 
 ### Changed
 
+- The CSV import puts every imported player on Auto and ignores the status column (it only seeds a placeholder); the statuses are calculated once after the import.
+- `PATCH /api/v1/players/:id/status` accepts `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }`; the previous `{ status }` body still works and pins the status. Guests cannot be set to Auto (422).
 - The roster position filter and ordering use the current position. Wing-backs (RWB, LWB) now appear in the Mediocampo section of the roster; RB and LB stay in Defensa.
 - Existing appearances take the player's default position through a migration, so history starts filled and later changes of the default do not rewrite it.
 

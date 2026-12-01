@@ -11,6 +11,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `PlayerStatusMode`, `PlayerStatusSelection`, `PlayerStatusChangePayload`, `PLAYER_STATUS_SELECTION_AUTO` and an optional `Player.statusMode` (admin responses only).
+- `settings.ts`: `AppSettingKey`, `APP_SETTING_DEFINITIONS` registry, `findAppSettingDefinition`, `PLAYER_STATUS_WINDOW_GAMES` and the `AppSettingDTO` / `UpdateAppSettingResponse` contracts.
 - `PositionGroup`, `POSITION_GROUP`, `POSITION_GROUP_ORDER` and `positionGroupOf()`; wing-backs (RWB, LWB) are midfielders.
 - `PlayerPositionsResponse`, `PositionGroupCount`, `PositionCount`, `GoalkeeperRecord`, `ParticipantPositionUpdateDTO`; `currentPosition` on `Player`/`PlayerPublic` and `position` on game participants and roster entries.
 

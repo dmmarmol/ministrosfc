@@ -150,6 +150,17 @@ Production launches with an empty database and one admin account. Load the club 
 - Do it in one session and avoid repeating large imports; each import wakes the database for its duration.
 - The import is safe to re-run. Check the job report for rejected rows.
 - Try it first on DEV with a realistic file.
+- The import puts every imported player on automatic status (`statusMode = AUTO`) and calculates the statuses once at the end, so the roster is correct right after a successful import.
+
+### Player status backfill (one time, after the automatic-status migration)
+
+The migration that adds `Player.statusMode` and the settings table sets existing players to automatic mode (guests stay manual) but does not calculate anything. Run the backfill once per environment, **after** the deploy that carries the migration:
+
+1. DEV first, then validate the roster: `flyctl ssh console --app <dev-cms-app> -C "node packages/cms/dist/jobs/backfill-player-status.js"`.
+2. PRO, once DEV looks right: the same command with the production CMS app.
+3. The output reads `Player statuses recalculated: N became ACTIVE, M became INACTIVE.` Running it again reports `0` and `0`.
+
+It uses the minimum-games setting (default 2) and the last four completed games, and never touches players pinned to Activo or Inactivo. Locally the equivalent is `npm run backfill:player-status -w @ministrosfc/cms`. If a shell on the machine is not available, completing any game, saving the minimum-games value in `/admin/settings`, or re-running the CSV import calculates the same statuses.
 
 ## 10. Decisions on optional services
 

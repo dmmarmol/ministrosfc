@@ -11,6 +11,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Player.statusMode` (`AUTO | MANUAL`) and the `AppSetting` table (migration `player_status_mode_app_settings`; existing players become AUTO, guests MANUAL).
+- `PlayerStatusService`: pure rule (`isActiveByAppearances`, `selectWindowGames`), `recalculate(reason, tx?)` and `recalculateSafely(reason)`, hooked into game completion (`GameService.updateGame`, `GameStatusTransitionJob` once per batch), participant changes on COMPLETED games, the CSV import, the settings save and the switch to Auto.
+- `SettingsService` and `GET /api/v1/settings`, `PATCH /api/v1/settings/:key` (Admin only) with the registry in `@ministrosfc/shared`; a failed recalculation rolls the saved value back.
+- `hideStatusMode` middleware: `statusMode` is removed from every JSON response unless the caller is an EDITOR or ADMIN, and responses vary on `Authorization`.
+- `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`, compiled into the image).
 - `GameParticipant.position` (migration `participant_position`, backfilled from `Player.position`), `PATCH …/participants/:participantId/position`, optional `position` when adding a participant, and `GET /statistics/players/:id/positions` (grouped counts and goalkeeper record).
 - `currentPosition` on player reads and statistics tables, derived from the latest played appearance; the `position` filter of `GET /players` applies to it.
 - `apariciones.csv` import reads the `Posicion` column (accented header accepted): the file prevails, an empty cell keeps the stored position, unknown values add a warning.
@@ -23,6 +28,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `PATCH /players/:id/status` body and the multipart create/update fields accept `statusMode`; guests are forced to MANUAL at every creation site.
+- CSV import writes `statusMode = AUTO` and runs one recalculation after the appearances.
 - Player list cache version bumped to `v5` (adds `currentPosition`).
 
 
