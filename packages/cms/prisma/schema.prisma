@@ -32,6 +32,12 @@ enum PlayerStatus {
   INACTIVE
 }
 
+// Who owns Player.status: AUTO = recalculated from recent games, MANUAL = pinned by an admin (spec 025)
+enum PlayerStatusMode {
+  AUTO
+  MANUAL
+}
+
 enum Position {
   GK
   CB
@@ -127,6 +133,7 @@ model User {
   playgroundsCreated Playground[] @relation("PlaygroundCreatedBy")
   playgroundsUpdated Playground[] @relation("PlaygroundUpdatedBy")
   importJobs         ImportJob[] @relation("UserImportJobs")
+  appSettings        AppSetting[] @relation("UserAppSettings")
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -237,6 +244,7 @@ model Player {
   address    String?      @db.VarChar(500)
   playerType PlayerType   @default(REGISTERED)
   status     PlayerStatus @default(ACTIVE)
+  statusMode PlayerStatusMode @default(AUTO)
 
   invitedBy     Player?  @relation("GuestInvites", fields: [invitedById], references: [id], onDelete: SetNull)
   invitedById   String?
@@ -260,6 +268,7 @@ model Player {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  @@index([statusMode])
   @@index([playerType])
   @@index([position])
   @@index([invitedById])
@@ -493,4 +502,16 @@ model Playground {
 
   @@index([name])
   @@index([createdById])
+}
+
+// ─────────────────────────────────────────
+// APP SETTINGS (spec 025): admin-editable key/value overrides; a missing row means the registry default
+// ─────────────────────────────────────────
+
+model AppSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedBy   User?    @relation("UserAppSettings", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedById String?
 }
