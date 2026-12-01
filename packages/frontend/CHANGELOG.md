@@ -11,6 +11,14 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+---
+
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
 ### Added
 
 - Admin player status control with Activo, Inactivo and Auto (`PlayerStatusSelectionSelect`), including the resulting status badge while Auto is selected; `usePlayers().updatePlayerStatusSelection` and the mappers in `utils/player-status.ts` are the one place the payload is built.

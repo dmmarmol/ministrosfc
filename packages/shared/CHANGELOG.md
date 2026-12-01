@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
 ### Added
 
 - `PlayerStatusMode`, `PlayerStatusSelection`, `PlayerStatusChangePayload`, `PLAYER_STATUS_SELECTION_AUTO` and an optional `Player.statusMode` (admin responses only).

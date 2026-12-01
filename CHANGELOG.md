@@ -15,17 +15,25 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Added
+---
 
-- A player's Activo/Inactivo status is now calculated: a registered player is active when they played at least the minimum number of the team's last four completed games (two by default). It is recalculated right after a game is completed, after attendance of a completed game is corrected, when a player is switched to Auto, when the setting changes, and once after a CSV import.
-- The admin player status control now offers Activo, Inactivo and Auto. Activo and Inactivo pin the status so the calculation never overrides it; Auto hands it back and recalculates right away. Public pages keep showing only Activo or Inactivo.
-- New admin section `/admin/settings` (Admin only, sidebar entry "Configuración") with the setting "Cantidad mínima de partidos para que un jugador se considere activo" (1 to 4, default 2). Saving it recalculates every Auto player; the page is built to host future settings.
-- One-time backfill `npm run backfill:player-status -w @ministrosfc/cms` (also runnable on Fly) to calculate statuses after the migration; see the deployment guide.
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Minor release (spec 025): a player's Activo/Inactivo status is now calculated from the team's recent games instead of being loaded by hand, with a manual override and a new admin settings section.
 
 ### Changed
 
-- The CSV import puts every imported player on Auto and ignores the status column (it only seeds a placeholder); the statuses are calculated once after the import.
+- The CSV import puts every imported player on Auto and ignores the status column; statuses are calculated once after the import.
 - `PATCH /api/v1/players/:id/status` accepts `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }`; the previous `{ status }` body still works and pins the status. Guests cannot be set to Auto (422).
+
+### Added
+
+- Calculated status: a registered player is Activo with at least the minimum number of appearances (two by default) in the team's last four completed games, recalculated after a game completes, after attendance corrections, when a player is switched to Auto, when the setting changes, and once after a CSV import.
+- Admin status control with Activo, Inactivo and Auto. Activo and Inactivo pin the status; Auto hands it back and recalculates right away. Public pages keep showing only Activo or Inactivo.
+- Admin section `/admin/settings` (Admin only, sidebar entry "Configuración") with "Cantidad mínima de partidos para que un jugador se considere activo" (1 to 4, default 2); saving it recalculates every Auto player.
+- One-time backfill `npm run backfill:player-status -w @ministrosfc/cms` (also runnable on Fly) to calculate statuses after the migration.
 
 ---
 

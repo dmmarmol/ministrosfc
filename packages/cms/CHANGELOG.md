@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
 ### Added
 
 - `Player.statusMode` (`AUTO | MANUAL`) and the `AppSetting` table (migration `player_status_mode_app_settings`; existing players become AUTO, guests MANUAL).
