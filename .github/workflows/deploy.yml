@@ -8,7 +8,8 @@ name: Deploy
 # Flow: decide -> tests -> deploy CMS (migrations run as the Fly release command) -> smoke test
 #       -> deploy frontend -> smoke test. Only the apps whose files changed are deployed (CMS and
 #       frontend can ship separately). If a smoke test fails after a deploy, the previous image is
-#       restored automatically and the run is marked failed.
+#       restored automatically and the run is marked failed. Manual runs can skip either smoke
+#       test with the smoke_cms / smoke_frontend checkboxes (default on); pushes always run them.
 #
 # "What changed" is measured against the last SUCCESSFUL run on the branch, not just this push:
 # GitHub replaces older pending runs with newer ones, so diffing a single push could skip an app
@@ -41,6 +42,16 @@ on:
           - both
           - cms
           - frontend
+      smoke_cms:
+        description: "Run the CMS smoke test (and automatic rollback) after deploying"
+        required: false
+        default: true
+        type: boolean
+      smoke_frontend:
+        description: "Run the frontend smoke test (and automatic rollback) after deploying"
+        required: false
+        default: true
+        type: boolean
 
 # Deployments for the same environment queue instead of overlapping. GitHub keeps one pending
 # run per group and replaces older pending runs, which is why "what changed" is measured from the
@@ -182,8 +193,10 @@ jobs:
         id: deploy
         run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only
 
+      # Inputs only exist on manual runs; pushes always smoke test.
       - name: Smoke test CMS
         id: smoke
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_cms }}
         run: scripts/deploy/smoke-test.sh cms "${{ steps.app.outputs.url }}" "$TARGET_ENV"
 
       - name: Roll back CMS after a failed smoke test
@@ -245,8 +258,10 @@ jobs:
         id: deploy
         run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only
 
+      # Inputs only exist on manual runs; pushes always smoke test.
       - name: Smoke test frontend
         id: smoke
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_frontend }}
         run: scripts/deploy/smoke-test.sh frontend "${{ steps.app.outputs.url }}" "$TARGET_ENV"
 
       - name: Roll back frontend after a failed smoke test
