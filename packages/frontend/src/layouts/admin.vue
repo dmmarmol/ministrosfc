@@ -2,6 +2,7 @@
 import { UserRole } from "@ministrosfc/shared";
 import { useAuthStore } from "~/stores/auth";
 
+const { t } = useI18n();
 const authStore = useAuthStore();
 const roleLabelMap: Record<UserRole, string> = {
   [UserRole.ADMIN]: "Administrador",
@@ -69,6 +70,14 @@ const handleLogout = () => {
           >
           <UButton to="/admin/users" variant="solid" color="secondary" class="bg-white/10 text-white hover:bg-white/20"
             >Usuarios</UButton
+          >
+          <UButton
+            v-if="authStore.isAdmin"
+            to="/admin/settings"
+            variant="solid"
+            color="secondary"
+            class="bg-white/10 text-white hover:bg-white/20"
+            >{{ t("adminSettings.nav") }}</UButton
           >
         </nav>
         <!-- User info + logout -->

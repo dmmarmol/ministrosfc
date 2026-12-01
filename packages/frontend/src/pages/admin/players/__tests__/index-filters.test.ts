@@ -22,6 +22,10 @@ const { route, replaceSpy, apiMock } = await vi.hoisted(async () => {
   };
 });
 
+vi.mock("~/composables/usePlayers", () => ({
+  usePlayers: () => ({ updatePlayerStatusSelection: vi.fn() }),
+}));
+
 vi.mock("vue-router", () => ({
   useRoute: () => route,
   useRouter: () => ({

@@ -4,7 +4,12 @@ import { useJerseyAvailability } from "~/composables/useJerseyAvailability";
 import { useCmsCapabilities } from "~/composables/useCmsCapabilities";
 import UiPositionSelect from "~/components/ui/Position/Select.vue";
 import UiJerseyNumberInput from "~/components/ui/JerseyNumberInput.vue";
-import { type Position, PlayerStatus } from "@ministrosfc/shared";
+import {
+  type Position,
+  PlayerStatus,
+  PlayerStatusMode,
+} from "@ministrosfc/shared";
+import PlayerStatusSelectionSelect from "./PlayerStatusSelectionSelect.vue";
 
 export type PlayerFormData = {
   firstName: string;
@@ -14,6 +19,8 @@ export type PlayerFormData = {
   jerseyNumber?: string;
   dateOfBirth?: string;
   invitedById?: string;
+  status?: PlayerStatus;
+  statusMode?: PlayerStatusMode;
   photo?: File | string;
 };
 
@@ -46,7 +53,9 @@ const form = reactive({
   jerseyNumber: null as number | null,
   dateOfBirth: "",
   invitedById: "",
-  status: PlayerStatus.ACTIVE,
+  // New registered players start on Auto; ACTIVE is only the placeholder status
+  status: PlayerStatus.ACTIVE as PlayerStatus,
+  statusMode: PlayerStatusMode.AUTO as PlayerStatusMode,
 });
 
 watch(
@@ -61,6 +70,8 @@ watch(
       : null;
     form.dateOfBirth = initial.dateOfBirth ?? "";
     form.invitedById = initial.invitedById ?? "";
+    form.status = initial.status ?? PlayerStatus.ACTIVE;
+    form.statusMode = initial.statusMode ?? PlayerStatusMode.AUTO;
 
     if (initial.photo instanceof File) {
       photoFile.value = initial.photo;
@@ -108,7 +119,11 @@ async function handleSubmit() {
   if (form.dateOfBirth) formData.append("dateOfBirth", form.dateOfBirth);
   if (photoFile.value) formData.append("photo", photoFile.value);
   if (form.invitedById) formData.append("invitedById", form.invitedById);
-  if (form.status) formData.append("status", form.status);
+  formData.append("statusMode", form.statusMode);
+  // Only a pinned status is sent; Auto lets the calculation decide
+  if (form.statusMode === PlayerStatusMode.MANUAL) {
+    formData.append("status", form.status);
+  }
 
   // Casting to unknown first is the recommended way to emit FormData without TypeScript errors
   emit("submit", formData as unknown as PlayerFormData);
@@ -186,10 +201,10 @@ async function handleSubmit() {
         <label class="block text-xs font-medium text-gray-700 mb-1" for="status"
           >Estado</label
         >
-        <UiPlayerStatusSelect
+        <PlayerStatusSelectionSelect
           id="status"
-          v-model="form.status"
-          :single-player="true"
+          v-model:status="form.status"
+          v-model:status-mode="form.statusMode"
           class="w-full"
         />
       </div>
