@@ -10,6 +10,7 @@ import PlayerGoalkeeperStats from "~/components/pages/player/PlayerGoalkeeperSta
 import { useAuthStore } from "~/stores/auth";
 import { useUrlFilter } from "~/composables/useUrlFilter";
 import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
+import { resolveSsrFailureStatus } from "~/utils/playerShare";
 
 
 const { t } = useI18n();
@@ -26,14 +27,35 @@ const yearFilter = useUrlFilter<string>("year", {
 });
 const year = computed(() => yearFilter.value || undefined);
 
-const { player, pending } = await useGetPlayerById(id);
-const { stats, availableYears } = await useGetPlayerStatsById(id, { year });
+const { player, pending, error: playerError, refresh: refreshPlayer } = await useGetPlayerById(id);
+const { stats, availableYears, error: statsError, refresh: refreshStats } = await useGetPlayerStatsById(id, { year });
 const { groups: positionGroups, goalkeeper } = await useGetPlayerPositionsById(id);
 const authStore = useAuthStore();
 
-if (!authStore.isAuthenticated && player.value?.status === "INACTIVE") {
-  await navigateTo("/roster");
+// Inactive players are only for signed-in visitors. The server cannot know who is signed in
+// (the session lives in browser storage), so this runs on the client once auth is restored;
+// redirecting during SSR would bounce signed-in users who open the URL directly.
+function redirectAnonymousFromInactive() {
+  if (!authStore.isAuthenticated && player.value?.status === "INACTIVE") {
+    navigateTo("/roster");
+  }
 }
+
+// Never let a failed server-side load become a cached "not found" page: answer with a status
+// (404/503) that Nitro does not cache, and let the browser retry once it has hydrated.
+if (import.meta.server) {
+  const status = resolveSsrFailureStatus({
+    player: player.value,
+    errors: [playerError.value, statsError.value],
+  });
+  if (status) setResponseStatus(useRequestEvent()!, status);
+}
+
+onMounted(() => {
+  redirectAnonymousFromInactive();
+  if (playerError.value && playerError.value.statusCode !== 404) refreshPlayer();
+  if (statsError.value) refreshStats();
+});
 
 function onYearChange(newYear: string) {
   yearFilter.value = newYear === OPTION_FILTER_ALL ? "" : newYear;

@@ -25,14 +25,14 @@ export interface Player {
   user?: { id: string; email: string; role: string } | null;
 }
 
-export function useGetPlayerById(id: string) {
+export async function useGetPlayerById(id: string) {
   const { $api } = useNuxtApp();
 
-  const { data, pending, error } = useAsyncData(`player-${id}`, () =>
+  const { data, pending, error, refresh } = await useAsyncData(`player-${id}`, () =>
     $api<{ data: Player }>(`/api/v1/players/${id}`),
   );
 
   const player = computed<Player | null>(() => data.value?.data ?? null);
 
-  return { player, pending, error };
+  return { player, pending, error, refresh };
 }
