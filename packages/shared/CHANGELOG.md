@@ -9,11 +9,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
 ### Added
 
 - `PositionGroup`, `POSITION_GROUP`, `POSITION_GROUP_ORDER` and `positionGroupOf()`; wing-backs (RWB, LWB) are midfielders.
 - `PlayerPositionsResponse`, `PositionGroupCount`, `PositionCount`, `GoalkeeperRecord`, `ParticipantPositionUpdateDTO`; `currentPosition` on `Player`/`PlayerPublic` and `position` on game participants and roster entries.
-
 
 ---
 

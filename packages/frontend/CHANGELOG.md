@@ -11,6 +11,14 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
 ### Added
 
 - Player page: grouped positions played (expandable to each position) and the goalkeeper record.
@@ -19,7 +27,6 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 ### Changed
 
 - Roster, ficha and game participant lists show the current or per-game position; wing-backs are listed under Mediocampo.
-
 
 ---
 
