@@ -217,7 +217,8 @@ async function handleSubmit() {
         <UiPlayerSelect
           id="invitedById"
           v-model="form.invitedById"
-          placeholder="Elegí un jugador"
+          :exclude-ids="playerId ? [playerId] : []"
+          clear
           class="w-full"
         />
       </div>

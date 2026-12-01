@@ -15,6 +15,14 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+
+### Changed
+
+- `UiPlayerSelect` loads its own players when no list is passed and accepts `excludeIds`; the game page no longer fetches players itself.
+
 ---
 
 ## [0.21.2] - 2026-12-01

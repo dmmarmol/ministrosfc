@@ -34,13 +34,16 @@ import PlayerForm from "../PlayerForm.vue";
 // UiPlayerSelect is a Nuxt auto-import: stand in with the contract the form relies on.
 const UiPlayerSelectStub = defineComponent({
   name: "UiPlayerSelect",
-  props: ["modelValue", "items", "placeholder"],
+  props: ["modelValue", "items", "excludeIds", "placeholder"],
   emits: ["update:modelValue"],
-  setup(p, { emit }) {
+  setup(p, { emit, attrs }) {
     return () =>
       h("button", {
         "data-testid": "inviter",
         "data-value": p.modelValue ?? "",
+        "data-has-items": String(p.items !== undefined),
+        "data-excluded": (p.excludeIds ?? []).join(","),
+        "data-clear": String(attrs.clear !== undefined && attrs.clear !== false),
         onClick: () => emit("update:modelValue", "p-42"),
       });
   },
@@ -69,5 +72,25 @@ describe("PlayerForm inviter select", () => {
     await wrapper.get("form").trigger("submit");
     const data = wrapper.emitted("submit")![0]![0] as unknown as FormData;
     expect(data.get("invitedById")).toBe("p-42");
+  });
+
+  it("lets the select load the players itself instead of passing a list", () => {
+    const wrapper = mount(PlayerForm, { global: { stubs } });
+    expect(wrapper.get('[data-testid="inviter"]').attributes("data-has-items")).toBe("false");
+  });
+
+  it("does not hide anyone when creating a player", () => {
+    const wrapper = mount(PlayerForm, { global: { stubs } });
+    expect(wrapper.get('[data-testid="inviter"]').attributes("data-excluded")).toBe("");
+  });
+
+  it("hides the player being edited, who cannot invite themself", () => {
+    const wrapper = mount(PlayerForm, { props: { playerId: "p-7" }, global: { stubs } });
+    expect(wrapper.get('[data-testid="inviter"]').attributes("data-excluded")).toBe("p-7");
+  });
+
+  it("lets the admin clear the inviter", () => {
+    const wrapper = mount(PlayerForm, { global: { stubs } });
+    expect(wrapper.get('[data-testid="inviter"]').attributes("data-clear")).toBe("true");
   });
 });

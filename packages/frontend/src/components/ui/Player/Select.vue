@@ -4,14 +4,23 @@
  * and the player's status badge at the far right; players without a status
  * show only the name. The closed field shows the selected name only.
  *
- * Props: `items` ({ value: id, label: name, status? }), `modelValue` (player
- * id), `placeholder`, `loading`, `error` (loading failed: no options, error
- * text), `disabled`. Other attributes (`id`, `class`, `title`, `aria-label`)
- * fall through to the menu. Emits `update:modelValue` with the id, or "" when
- * cleared.
+ * Reusable: with no `items` it loads the club's players itself (every status
+ * by default, or the one in `status`), so a consumer only places it and binds
+ * `v-model`. Pass `items` ({ value: id, label: name, status? }) to supply a
+ * list instead; nothing is fetched then.
+ *
+ * Props: `modelValue` (player id), `excludeIds` (players to hide), `status`,
+ * `items`, `placeholder`, `loading`, `error` (loading failed: no options,
+ * error text), `disabled`. Other attributes (`id`, `class`, `title`,
+ * `aria-label`, `clear`) fall through to the menu. Emits `update:modelValue`
+ * with the id, or "" when cleared.
  */
 import type { SelectItem } from "#ui/types";
-import type { PlayerStatus } from "@ministrosfc/shared";
+import { OPTION_FILTER_ALL, type PlayerStatus } from "@ministrosfc/shared";
+import {
+  useStatisticsAvailablePlayers,
+  type AvailablePlayerStatus,
+} from "~/composables/useStatisticsAvailablePlayers";
 import { resolveSelectedValue } from "~/utils/object";
 import StatusBadge from "./Status/Badge.vue";
 
@@ -27,12 +36,14 @@ const props = withDefaults(
   defineProps<{
     items?: PlayerItem[];
     modelValue?: string | null;
+    excludeIds?: string[];
+    status?: AvailablePlayerStatus;
     placeholder?: string;
     loading?: boolean;
     error?: boolean;
     disabled?: boolean;
   }>(),
-  { items: () => [] },
+  { status: OPTION_FILTER_ALL },
 );
 
 const emit = defineEmits<{
@@ -43,13 +54,38 @@ const placeholder = computed(
   () => props.placeholder ?? t("playerSelect.placeholder"),
 );
 
-const visibleItems = computed<PlayerItem[]>(() =>
-  props.error ? [] : props.items,
+// Without `items` the component loads the players itself.
+const loadsOwnPlayers = computed(() => !props.items);
+const {
+  availablePlayers,
+  pending: loadingOwnPlayers,
+  error: ownLoadError,
+} = useStatisticsAvailablePlayers(
+  computed(() => props.status),
+  loadsOwnPlayers,
 );
 
+const source = computed<PlayerItem[]>(
+  () => props.items ?? availablePlayers.value,
+);
+const hasError = computed(
+  () => props.error || (loadsOwnPlayers.value && !!ownLoadError.value),
+);
+const isLoading = computed(
+  () => props.loading || (loadsOwnPlayers.value && loadingOwnPlayers.value),
+);
+
+const visibleItems = computed<PlayerItem[]>(() => {
+  if (hasError.value) return [];
+  const excluded = new Set(props.excludeIds ?? []);
+  return excluded.size
+    ? source.value.filter((item) => !excluded.has(item.value ?? ""))
+    : source.value;
+});
+
 const emptyText = computed(() => {
-  if (props.error) return t("playerSelect.error");
-  if (props.loading) return t("playerSelect.loading");
+  if (hasError.value) return t("playerSelect.error");
+  if (isLoading.value) return t("playerSelect.loading");
   return t("playerSelect.empty");
 });
 
@@ -70,7 +106,9 @@ function labelOf(item: unknown): string {
 
 const selectedPlayer = computed<PlayerItem | null>(() => {
   if (!props.modelValue) return null;
-  return props.items.find((item) => item.value === props.modelValue) ?? null;
+  return (
+    source.value.find((item) => item.value === props.modelValue) ?? null
+  );
 });
 
 function handleUpdate(value: unknown) {
@@ -85,7 +123,7 @@ function handleUpdate(value: unknown) {
     :items="visibleItems"
     value-key="value"
     label-key="label"
-    :loading="loading"
+    :loading="isLoading"
     :disabled="disabled"
     :placeholder="placeholder"
     :search-input="{ placeholder, icon: 'i-lucide-search' }"

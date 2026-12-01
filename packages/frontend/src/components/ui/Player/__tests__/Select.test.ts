@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, ref, unref } from "vue";
+import { OPTION_FILTER_ALL, PlayerStatus } from "@ministrosfc/shared";
 
 vi.mock("../Status/Badge.vue", async () => {
   const { defineComponent, h } = await import("vue");
@@ -12,6 +13,11 @@ vi.mock("../Status/Badge.vue", async () => {
     }),
   };
 });
+
+const useAvailable = vi.fn();
+vi.mock("~/composables/useStatisticsAvailablePlayers", () => ({
+  useStatisticsAvailablePlayers: (...args: unknown[]) => useAvailable(...args),
+}));
 
 import PlayerSelect from "../Select.vue";
 
@@ -52,6 +58,20 @@ const items: Item[] = [
   { value: "b", label: "Beto Ruiz", status: null },
   { value: "c", label: "Ana Paz", status: "INACTIVE" },
 ];
+
+const remote = (pending = false, error: unknown = null) => ({
+  availablePlayers: ref<Item[]>([
+    { value: "r1", label: "Remoto Uno", status: "ACTIVE" },
+    { value: "r2", label: "Remoto Dos", status: "INACTIVE" },
+  ]),
+  pending: ref(pending),
+  error: ref(error),
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAvailable.mockReturnValue(remote());
+});
 
 function mountIt(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
   return mount(PlayerSelect, {
@@ -150,5 +170,49 @@ describe("UiPlayerSelect", () => {
     expect(menu.attributes("data-disabled")).toBe("true");
     expect(menu.attributes("id")).toBe("player-select");
     expect(menu.attributes("title")).toBe("Elegí");
+  });
+});
+
+describe("UiPlayerSelect loading its own players", () => {
+  const mountBare = (props: Record<string, unknown> = {}) =>
+    mount(PlayerSelect, {
+      props: props as never,
+      global: { stubs: { USelectMenu: USelectMenuStub } },
+    });
+  const names = (w: ReturnType<typeof mountBare>) => w.findAll(".option .text").map((o) => o.text().replace(/ACTIVE|INACTIVE/g, ""));
+
+  it("lists every player when no items are given", () => {
+    expect(names(mountBare())).toEqual(["Remoto Uno", "Remoto Dos"]);
+    expect(unref(useAvailable.mock.calls[0]![0])).toBe(OPTION_FILTER_ALL);
+    expect(unref(useAvailable.mock.calls[0]![1])).toBe(true);
+  });
+
+  it("can be limited to one status", () => {
+    mountBare({ status: PlayerStatus.ACTIVE });
+    expect(unref(useAvailable.mock.calls[0]![0])).toBe(PlayerStatus.ACTIVE);
+  });
+
+  it("does not fetch when the items are provided", () => {
+    mountBare({ items });
+    expect(unref(useAvailable.mock.calls[0]![1])).toBe(false);
+  });
+
+  it("hides the excluded players, whether loaded or provided", () => {
+    expect(names(mountBare({ excludeIds: ["r1"] }))).toEqual(["Remoto Dos"]);
+    expect(names(mountBare({ items, excludeIds: ["a", "c"] }))).toEqual(["Beto Ruiz"]);
+  });
+
+  it("shows the loading state while its own request is pending", () => {
+    useAvailable.mockReturnValue({ ...remote(true), availablePlayers: ref([]) });
+    const w = mountBare();
+    expect(w.get('[data-testid="menu"]').attributes("data-loading")).toBe("true");
+    expect(w.get('[data-testid="empty"]').text()).toBe("Cargando jugadores…");
+  });
+
+  it("shows the error message when its own request fails", () => {
+    useAvailable.mockReturnValue(remote(false, new Error("x")));
+    const w = mountBare();
+    expect(w.findAll(".option")).toHaveLength(0);
+    expect(w.get('[data-testid="empty"]').text()).toBe("No se pudieron cargar los jugadores");
   });
 });

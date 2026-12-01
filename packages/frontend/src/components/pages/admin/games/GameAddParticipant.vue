@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { Game } from "@ministrosfc/shared";
-import { OPTION_FILTER_ALL, type Position } from "@ministrosfc/shared";
+import type { Position } from "@ministrosfc/shared";
 import UiPlayerSelect from "~/components/ui/Player/Select.vue";
 import UiPositionSelect from "~/components/ui/Position/Select.vue";
 import { useAdminGamesStore } from "~/stores/admin-games";
 import { useGames } from "~/composables/useGames";
-import { useStatisticsAvailablePlayers } from "~/composables/useStatisticsAvailablePlayers";
 
 type Props = {
   game: Game | null;
@@ -20,17 +19,10 @@ const modelValue = ref<string | null>(null);
 const chosenPosition = ref<Position | undefined>(undefined);
 const { t } = useI18n();
 
-const { availablePlayers, pending, error } =
-  useStatisticsAvailablePlayers(OPTION_FILTER_ALL);
-const nonParticipantPlayers = computed(() => {
-  return availablePlayers.value.filter((player) => {
-    const playerId = player.value;
-    const isPlayerAlreadyParticipating = props.game?.participants.find(
-      (participant) => participant.playerId === playerId,
-    );
-    return !isPlayerAlreadyParticipating;
-  });
-});
+// Players already in the game are not offered again.
+const participantIds = computed(() =>
+  (props.game?.participants ?? []).map((participant) => participant.playerId),
+);
 
 const { addGameParticipant } = useGames();
 const store = useAdminGamesStore();
@@ -88,9 +80,7 @@ async function handleSelectPlayer(participantId: string | null) {
           : 'Elegí un jugador'
       "
       :model-value="modelValue"
-      :items="nonParticipantPlayers"
-      :loading="pending"
-      :error="!!error"
+      :exclude-ids="participantIds"
       class="w-full"
       @update:model-value="handleSelectPlayer"
     />

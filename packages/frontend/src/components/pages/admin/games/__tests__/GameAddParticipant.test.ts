@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h, ref, watch } from "vue";
+import { defineComponent, h, watch } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 
 // The component uses Nuxt auto-imports that the Vitest setup does not provide.
@@ -10,16 +10,6 @@ const addGameParticipant = vi.fn();
 vi.mock("~/composables/useGames", () => ({
   useGames: () => ({ addGameParticipant }),
 }));
-const useAvailablePlayers = vi.fn();
-vi.mock("~/composables/useStatisticsAvailablePlayers", () => ({
-  useStatisticsAvailablePlayers: (...args: unknown[]) => useAvailablePlayers(...args),
-}));
-const allPlayers = [
-  { value: "p1", label: "Carlos Gómez", status: "ACTIVE" },
-  { value: "p2", label: "Inés Inactiva", status: "INACTIVE" },
-  { value: "p3", label: "Pablo Presente", status: "ACTIVE" },
-];
-
 vi.mock("~/components/ui/Position/Select.vue", () => ({
   default: defineComponent({
     name: "UiPositionSelect",
@@ -45,19 +35,17 @@ vi.mock("~/components/ui/Position/Select.vue", () => ({
 vi.mock("~/components/ui/Player/Select.vue", () => ({
   default: defineComponent({
     name: "UiPlayerSelect",
-    props: ["modelValue", "items", "disabled", "loading", "error"],
+    props: ["modelValue", "excludeIds", "disabled"],
     emits: ["update:modelValue"],
     setup(p, { emit }) {
       return () =>
-        h("div", { "data-testid": "player-menu", "data-disabled": String(!!p.disabled), "data-loading": String(!!p.loading), "data-error": String(!!p.error) }, [
+        h("div", { "data-testid": "player-menu", "data-disabled": String(!!p.disabled), "data-excluded": (p.excludeIds as string[]).join(",") }, [
           h("button", { "data-testid": "pick-player", onClick: () => emit("update:modelValue", "p1") }, "pick"),
-          h("ul", (p.items as { value: string; label: string }[]).map((i) => h("li", { "data-value": i.value }, i.label))),
         ]);
     },
   }),
 }));
 
-import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
 import GameAddParticipant from "../GameAddParticipant.vue";
 import { useAdminGamesStore } from "~/stores/admin-games";
 
@@ -73,38 +61,20 @@ function mountIt(game: Record<string, unknown> = { id: "g1", participants: [], m
 describe("GameAddParticipant player list", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAvailablePlayers.mockReturnValue({
-      availablePlayers: ref(allPlayers),
-      pending: ref(false),
-      error: ref(null),
-    });
     addGameParticipant.mockResolvedValue({ id: "g1", participants: [] });
   });
 
-  it("asks for players of every status", () => {
-    mountIt();
-    expect(useAvailablePlayers).toHaveBeenCalledWith(OPTION_FILTER_ALL);
-  });
-
-  it("lists every player that is not already in the game", () => {
+  it("asks the dropdown to hide the players already in the game", () => {
     const wrapper = mountIt({
       id: "g1",
       maxPlayers: null,
-      participants: [{ playerId: "p3" }],
+      participants: [{ playerId: "p3" }, { playerId: "p9" }],
     });
-    const values = wrapper.findAll("li").map((li) => li.attributes("data-value"));
-    expect(values).toEqual(["p1", "p2"]);
+    expect(wrapper.get('[data-testid="player-menu"]').attributes("data-excluded")).toBe("p3,p9");
   });
 
-  it("passes loading and error state to the dropdown", () => {
-    useAvailablePlayers.mockReturnValue({
-      availablePlayers: ref([]),
-      pending: ref(true),
-      error: ref(new Error("x")),
-    });
-    const menu = mountIt().get('[data-testid="player-menu"]');
-    expect(menu.attributes("data-loading")).toBe("true");
-    expect(menu.attributes("data-error")).toBe("true");
+  it("hides nobody when the game has no participants", () => {
+    expect(mountIt().get('[data-testid="player-menu"]').attributes("data-excluded")).toBe("");
   });
 
   it("adds a player picked from the list", async () => {
@@ -128,11 +98,6 @@ describe("GameAddParticipant player list", () => {
 describe("GameAddParticipant position", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAvailablePlayers.mockReturnValue({
-      availablePlayers: ref(allPlayers),
-      pending: ref(false),
-      error: ref(null),
-    });
     addGameParticipant.mockResolvedValue({ id: "g1", participants: [] });
   });
 
