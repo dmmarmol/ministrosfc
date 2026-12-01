@@ -1,135 +1,151 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-definePageMeta({ public: true });
-useHead({ title: "Plantel" });
-
 import {
   OPTION_FILTER_ALL,
   PlayerStatus,
   PlayerType,
+  Position,
+  PositionGroup,
   type PlayerPublic,
 } from "@ministrosfc/shared";
-import { useAuthStore } from "~/stores/auth";
 import {
   filterRegisteredPlayers,
   resolveRosterStatus,
+  rosterLineOf,
+  type RosterStatusFilter,
 } from "~/utils/roster";
+import RosterFilters from "~/components/pages/roster/RosterFilters.vue";
+import RosterGroups from "~/components/pages/roster/RosterGroups.vue";
+import { useAuthStore } from "~/stores/auth";
+import { useUrlFilters } from "~/composables/useUrlFilters";
+
+
+const { t } = useI18n();
+definePageMeta({ public: true, layout: "sheet", sheetWide: true });
+useHead({ title: t("common.plantilla") });
 
 const { $api } = useNuxtApp();
 const authStore = useAuthStore();
 
-const search = ref("");
-const positionFilter = ref("");
-const statusFilter = ref<PlayerStatus | typeof OPTION_FILTER_ALL>(
-  PlayerStatus.ACTIVE,
+// Filters live in the URL (spec 024). The control id is the param name.
+// Signed-out visitors default to active players; signed-in users to "Todos".
+const { filters } = useUrlFilters({
+  search: { kind: "text" },
+  positionFilter: {
+    kind: "enum",
+    allowed: Object.values(Position),
+    allValue: "",
+  },
+  statusFilter: {
+    kind: "enum",
+    allowed: [PlayerStatus.ACTIVE, PlayerStatus.INACTIVE, OPTION_FILTER_ALL],
+    allValue: OPTION_FILTER_ALL,
+    defaultValue: () =>
+      authStore.isAuthenticated ? OPTION_FILTER_ALL : PlayerStatus.ACTIVE,
+  },
+});
+const { search, positionFilter, statusFilter } = filters;
+
+// Searching looks across every status; the derived value is never written to the URL.
+const effectiveStatus = computed(() =>
+  resolveRosterStatus(search.value, statusFilter.value as RosterStatusFilter),
 );
 
+// The key carries the status so a payload cached for one filter (the signed-out default render is
+// ACTIVE) is never reused to hydrate another filter opened directly through the URL.
 const { data, pending } = await useAsyncData(
-  "roster",
+  () => `roster-${effectiveStatus.value}`,
   () =>
     $api<{ data: PlayerPublic[] }>("/api/v1/players", {
       query: {
-        status: statusFilter.value,
+        status: effectiveStatus.value,
         playerType: PlayerType.REGISTERED,
-        search: search.value.trim() || undefined,
         limit: 100,
       },
     }),
-  { watch: [statusFilter, search] },
+  { watch: [effectiveStatus] },
 );
 
-watch(search, (value) => {
-  statusFilter.value = resolveRosterStatus(value, statusFilter.value);
+function statusLabel(status: unknown): string {
+  if (status === PlayerStatus.ACTIVE) return t("common.activo");
+  if (status === PlayerStatus.INACTIVE) return t("common.inactivo");
+  return t("common.sinEstado");
+}
+
+// Career totals per player (public endpoint); the roster still works without them.
+const { data: statsData } = await useAsyncData("roster-stats", () =>
+  $api<{ data: any[] }>("/api/v1/statistics/players")
+    .then((r) => r.data ?? [])
+    .catch(() => [] as any[]),
+);
+const statsById = computed(() => {
+  const m = new Map<string, { gamesPlayed: number; goals: number; assists: number }>();
+  for (const s of statsData.value ?? [])
+    m.set(s.playerId, {
+      gamesPlayed: s.gamesPlayed,
+      goals: s.goals,
+      assists: s.assists,
+    });
+  return m;
 });
 
-const filteredPlayers = computed(() => {
-  return filterRegisteredPlayers(
+const filteredPlayers = computed(() =>
+  filterRegisteredPlayers(
     data.value?.data ?? [],
     search.value,
     positionFilter.value,
-    statusFilter.value,
-  );
+    effectiveStatus.value,
+  ),
+);
+
+// Sections follow the shared position groups (wing-backs are midfielders).
+const lines = [
+  { title: t("roster.arco"), group: PositionGroup.GOALKEEPER },
+  { title: t("roster.defensa"), group: PositionGroup.DEFENDER },
+  { title: t("roster.mediocampo"), group: PositionGroup.MIDFIELDER },
+  { title: t("roster.ataque"), group: PositionGroup.FORWARD },
+];
+
+const groups = computed(() => {
+  const byDorsal = (a: any, b: any) =>
+    (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999) ||
+    a.lastName.localeCompare(b.lastName, "es");
+  const used = new Set<string>();
+  const out = lines
+    .map((l) => {
+      const items = filteredPlayers.value
+        .filter((p: any) => rosterLineOf(p) === l.group)
+        .sort(byDorsal);
+      items.forEach((p: any) => used.add(p.id));
+      return { title: l.title, items };
+    })
+    .filter((g) => g.items.length);
+  const rest = filteredPlayers.value
+    .filter((p: any) => !used.has(p.id))
+    .sort(byDorsal);
+  if (rest.length) out.push({ title: t("common.sinPosicion"), items: rest });
+  return out;
 });
-
-function handleStatusSelected(
-  status: PlayerStatus | typeof OPTION_FILTER_ALL | undefined,
-) {
-  statusFilter.value = status ?? OPTION_FILTER_ALL;
-}
-
-function statusLabel(status: unknown): string {
-  if (status === PlayerStatus.ACTIVE) return "Activo";
-  if (status === PlayerStatus.INACTIVE) return "Inactivo";
-  return "Sin estado";
-}
 </script>
 
 <template>
-  <div>
-    <!-- Filters -->
-    <div class="flex flex-col sm:flex-row gap-3 mb-6">
-      <UiPlayerStatusSelect
-        v-if="authStore.isAuthenticated"
-        v-model="statusFilter"
-        :include-all="true"
-        @selected="handleStatusSelected"
-      />
-      <input
-        v-model="search"
-        type="text"
-        placeholder="Buscá un jugador…"
-        class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/50"
-      />
-      <select
-        v-model="positionFilter"
-        class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/50"
-      >
-        <option value="">Todas las posiciones</option>
-        <option value="GK">Arquero</option>
-        <option value="CB">Defensa Central</option>
-        <option value="RB">Lateral Derecho</option>
-        <option value="LB">Lateral Izquierdo</option>
-        <option value="RWB">Carrilero Derecho</option>
-        <option value="LWB">Carrilero Izquierdo</option>
-        <option value="DMF">Mediocampista Defensivo</option>
-        <option value="CMF">Mediocampista Central</option>
-        <option value="AMF">Mediocampista Ofensivo</option>
-        <option value="RMF">Mediocampista Derecho</option>
-        <option value="LMF">Mediocampista Izquierdo</option>
-        <option value="SS">Segundo Delantero</option>
-        <option value="CF">Delantero Centro</option>
-        <option value="RWF">Extremo Derecho</option>
-        <option value="LWF">Extremo Izquierdo</option>
-      </select>
-    </div>
+  <div class="mx-auto max-w-5xl px-4 pb-12 pt-6">
+    <UiSheetTitle>{{ t("common.plantilla") }}</UiSheetTitle>
 
-    <!-- Grid -->
-    <div
-      v-if="pending"
-      class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4"
-    >
-      <div
-        v-for="i in 10"
-        :key="i"
-        class="aspect-square bg-gray-200 animate-pulse rounded-xl"
+    <RosterFilters
+      v-model:search="search"
+      v-model:position-filter="positionFilter"
+      v-model:status-filter="statusFilter"
+    />
+
+    <UiSheetMessage v-if="pending" class="mt-8">{{ t("roster.cargandoPlantilla") }}</UiSheetMessage>
+    <template v-else-if="groups.length">
+      <RosterGroups
+        :groups="groups"
+        :stats-by-id="statsById"
+        :show-status="effectiveStatus === OPTION_FILTER_ALL"
+        :status-label="statusLabel"
       />
-    </div>
-    <div
-      v-else-if="filteredPlayers.length"
-      class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4"
-    >
-      <div v-for="player in filteredPlayers" :key="player.id">
-        <p
-          v-if="statusFilter === OPTION_FILTER_ALL"
-          class="mb-1 text-xs font-medium text-gray-600"
-        >
-          {{ statusLabel(player.status) }}
-        </p>
-        <PlayerCard :player="player" />
-      </div>
-    </div>
-    <div v-else class="text-center py-16 text-gray-500">
-      <p class="text-lg">No se encontraron jugadores.</p>
-    </div>
+    </template>
+    <UiSheetMessage v-else tone="empty" class="mt-8">{{ t("errors.noSeEncontraronJugadores") }}</UiSheetMessage>
   </div>
 </template>

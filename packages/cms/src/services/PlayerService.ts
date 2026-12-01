@@ -7,13 +7,16 @@ import {
 } from "../utils/object-storage";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
-import { PlayerType, PlayerStatus } from "@prisma/client";
+import { PlayerType, PlayerStatus, PlayerStatusMode } from "@prisma/client";
+import { prisma } from "../config/database";
+import { PlayerStatusService } from "./PlayerStatusService";
+import type { PlayerStatusChange } from "../types/players";
 import { getRedisClient, redisKeys } from "../config/redis";
 import { logger } from "../utils/logger";
 import { Player, PlayerCreateDTO } from "@ministrosfc/shared";
 
 const CACHE_TTL_SECONDS = 600; // 10 minutes
-const PLAYER_LIST_CACHE_VERSION = "v4";
+const PLAYER_LIST_CACHE_VERSION = "v5"; // v5: adds currentPosition
 
 export const PlayerService = {
   async createPlayer(
@@ -22,6 +25,8 @@ export const PlayerService = {
       lastName: string;
       nickname?: string;
       playerType?: PlayerType;
+      status?: PlayerStatus;
+      statusMode?: PlayerStatusMode;
       position?: string;
       jerseyNumber?: number;
       dateOfBirth?: string;
@@ -39,6 +44,11 @@ export const PlayerService = {
     photoFile?: UploadedFile,
   ) {
     const playerType = dto.playerType ?? PlayerType.REGISTERED;
+    // Guests are outside the automatic status rule: always pinned (spec 025)
+    const statusMode =
+      playerType === PlayerType.GUEST
+        ? PlayerStatusMode.MANUAL
+        : (dto.statusMode ?? PlayerStatusMode.AUTO);
 
     // Validate jersey uniqueness for REGISTERED players
     if (playerType === PlayerType.REGISTERED && dto.jerseyNumber != null) {
@@ -64,7 +74,12 @@ export const PlayerService = {
       lastName: dto.lastName,
       nickname: dto.nickname,
       playerType,
-      status: PlayerStatus.ACTIVE,
+      // AUTO players start ACTIVE as a placeholder until the next recalculation
+      status:
+        statusMode === PlayerStatusMode.MANUAL
+          ? (dto.status ?? PlayerStatus.ACTIVE)
+          : PlayerStatus.ACTIVE,
+      statusMode,
       position: dto.position as never,
       jerseyNumber: dto.jerseyNumber,
       dateOfBirth: dto.dateOfBirth,
@@ -103,7 +118,10 @@ export const PlayerService = {
 
   async updatePlayer(
     id: string,
-    dto: Partial<PlayerCreateDTO>,
+    dto: Partial<PlayerCreateDTO> & {
+      status?: PlayerStatus;
+      statusMode?: PlayerStatusMode;
+    },
     photoFile?: UploadedFile,
   ) {
     const existing = await PlayerModel.findById(id);
@@ -171,8 +189,62 @@ export const PlayerService = {
         : {}),
     });
 
+    if (dto.statusMode) {
+      // Prisma and shared enums share the same string values
+      return PlayerService.setStatusSelection(id, {
+        statusMode: dto.statusMode as PlayerStatusChange["statusMode"],
+        status: dto.status as PlayerStatusChange["status"],
+      });
+    }
+
     await PlayerService.invalidateCache();
     return updated;
+  },
+
+  /**
+   * Admin status dropdown (spec 025). MANUAL pins `status`; AUTO hands it to the
+   * calculation and recomputes right away. Mode, status and recalculation commit
+   * together, so a failed recalculation leaves the mode unchanged.
+   */
+  async setStatusSelection(id: string, change: PlayerStatusChange) {
+    const existing = await PlayerModel.findById(id);
+    if (!existing) {
+      throw createError("No se encontró el jugador.", 404, ErrorCode.PLAYER_NOT_FOUND);
+    }
+    if (
+      change.statusMode === PlayerStatusMode.AUTO &&
+      existing.playerType === PlayerType.GUEST
+    ) {
+      throw createError(
+        "Los jugadores invitados no admiten estado automático.",
+        422,
+        ErrorCode.PLAYER_STATUS_AUTO_NOT_ALLOWED,
+      );
+    }
+
+    const { player, result } = await prisma.$transaction(async (tx) => {
+      await tx.player.update({
+        where: { id },
+        data: {
+          statusMode: change.statusMode,
+          ...(change.statusMode === PlayerStatusMode.MANUAL && change.status
+            ? { status: change.status }
+            : {}),
+        },
+      });
+      const recalculated =
+        change.statusMode === PlayerStatusMode.AUTO
+          ? await PlayerStatusService.recalculate("player-set-auto", tx)
+          : null;
+      return {
+        player: await tx.player.findUniqueOrThrow({ where: { id } }),
+        result: recalculated,
+      };
+    });
+
+    if (result) await PlayerStatusService.invalidateCachesIfChanged(result);
+    await PlayerService.invalidateCache();
+    return player;
   },
 
   async deactivatePlayer(id: string) {

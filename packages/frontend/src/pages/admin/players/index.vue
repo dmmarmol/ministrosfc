@@ -8,6 +8,9 @@ import PlayersTable, {
   type ExtendAdminPlayerAttr,
 } from "~/components/pages/admin/players/PlayersTable.vue";
 import { createTruthyObject } from "~/utils/object.js";
+import { defineUrlFilter } from "~/composables/useUrlFilter";
+import { useUrlFilters } from "~/composables/useUrlFilters";
+import { usePlayers } from "~/composables/usePlayers";
 
 definePageMeta({
   layout: "admin",
@@ -19,6 +22,7 @@ definePageMeta({
 useHead({ title: "Jugadores – Administración" });
 
 const { $api } = useNuxtApp();
+const { updatePlayerStatusSelection } = usePlayers();
 const playerToDelete = ref<{
   id: string;
   firstName: string;
@@ -27,12 +31,22 @@ const playerToDelete = ref<{
 const playerToToggleStatus = ref<any | null>(null);
 const toggleStatusModalOpen = ref(false);
 const toggleStatusInvoker = ref<HTMLElement | null>(null);
-const search = ref("");
-const statusFilter = ref<PlayerStatus | typeof OPTION_FILTER_ALL>(
-  OPTION_FILTER_ALL,
-);
 
-const posFilter = ref<Position | typeof OPTION_FILTER_ALL>(OPTION_FILTER_ALL);
+// Filters live in the URL (spec 024). The control id is the param name.
+const { filters } = useUrlFilters({
+  search: { kind: "text" },
+  statusFilter: defineUrlFilter<PlayerStatus | typeof OPTION_FILTER_ALL>({
+    kind: "enum",
+    allowed: [PlayerStatus.ACTIVE, PlayerStatus.INACTIVE, OPTION_FILTER_ALL],
+    allValue: OPTION_FILTER_ALL,
+  }),
+  posFilter: defineUrlFilter<Position | typeof OPTION_FILTER_ALL>({
+    kind: "enum",
+    allowed: [...Object.values(Position), OPTION_FILTER_ALL],
+    allValue: OPTION_FILTER_ALL,
+  }),
+});
+const { search, statusFilter, posFilter } = filters;
 
 const { data, pending, refresh } = await useAsyncData(
   "admin-players",
@@ -94,10 +108,8 @@ async function toggleStatus() {
     player.status === PlayerStatus.ACTIVE
       ? PlayerStatus.INACTIVE
       : PlayerStatus.ACTIVE;
-  await $api(`/api/v1/players/${player.id}/status`, {
-    method: "PATCH",
-    body: { status: newStatus },
-  });
+  // The quick toggle pins the status (MANUAL); Auto is chosen from the player form
+  await updatePlayerStatusSelection(player.id, newStatus);
   toggleStatusModalOpen.value = false;
   playerToToggleStatus.value = null;
   await refresh();
@@ -164,9 +176,9 @@ async function confirmDelete() {
 
     <!-- Filters -->
     <div class="flex flex-col sm:flex-row gap-3 mb-4">
-      <UInput v-model="search" placeholder="Buscá…" class="flex-1" size="xl" />
-      <UiPlayerStatusSelect v-model="statusFilter" include-all size="xl" />
-      <UiPositionSelect v-model="posFilter" size="xl" />
+      <UInput id="search" v-model="search" placeholder="Buscá…" class="flex-1" size="xl" />
+      <UiPlayerStatusSelect id="statusFilter" v-model="statusFilter" include-all size="xl" />
+      <UiPositionSelect id="posFilter" v-model="posFilter" size="xl" />
     </div>
 
     <!-- Table -->

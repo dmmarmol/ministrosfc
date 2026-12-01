@@ -45,6 +45,9 @@ const initialFormData = computed(() => {
     dateOfBirth: player.value.dateOfBirth
       ? player.value.dateOfBirth.split("T")[0]
       : "",
+    status: player.value.status,
+    // Keeps a pinned player pinned when only other fields change
+    statusMode: player.value.statusMode,
     photo: player.value.photoUrl ?? undefined,
   };
 });

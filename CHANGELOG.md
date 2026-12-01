@@ -17,6 +17,196 @@ Per-package history is maintained in each package's own changelog:
 
 ---
 
+## [1.0.0] - 2026-12-01
+
+### Summary
+
+Major release: promotes everything built since the first production release to `main` (versions 0.15.0 to 1.0.0), including the sheet redesign, URL-synced filters, multi-position players, automatic player status and the "Invitado por" player dropdown fix.
+
+### Changed
+
+- `UiPlayerSelect` loads its own players when no list is passed and accepts `excludeIds`; the game page no longer fetches players itself.
+
+### Fixed
+
+- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+- The public roster no longer reuses cached data from a different status filter: roster data is keyed by the selected status.
+
+---
+
+## [0.21.2] - 2026-12-01
+
+### Summary
+
+Patch release (spec 027): the admin game page can now add any player, active or inactive, and the position and player dropdowns render with the site's look.
+
+### Fixed
+
+- Admin game page: the "Anotar jugador" dropdown listed only active players; it now lists every player not yet in the game, with no cap on the number of players.
+- Position labels (the dark block with the colored edge) were drawn as plain text inside select menus; they now render correctly in every option and in the closed field.
+- The position select on each participant row fills its column.
+- Select menus for players and positions use the site typography, and their content is vertically centered.
+
+### Added
+
+- The player dropdown shows each player's status badge (Activo / Inactivo) at the far right of the name, with search and loading, empty and error states.
+
+---
+
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Minor release (spec 025): a player's Activo/Inactivo status is now calculated from the team's recent games instead of being loaded by hand, with a manual override and a new admin settings section.
+
+### Changed
+
+- The CSV import puts every imported player on Auto and ignores the status column; statuses are calculated once after the import.
+- `PATCH /api/v1/players/:id/status` accepts `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }`; the previous `{ status }` body still works and pins the status. Guests cannot be set to Auto (422).
+
+### Added
+
+- Calculated status: a registered player is Activo with at least the minimum number of appearances (two by default) in the team's last four completed games, recalculated after a game completes, after attendance corrections, when a player is switched to Auto, when the setting changes, and once after a CSV import.
+- Admin status control with Activo, Inactivo and Auto. Activo and Inactivo pin the status; Auto hands it back and recalculates right away. Public pages keep showing only Activo or Inactivo.
+- Admin section `/admin/settings` (Admin only, sidebar entry "Configuración") with "Cantidad mínima de partidos para que un jugador se considere activo" (1 to 4, default 2); saving it recalculates every Auto player.
+- One-time backfill `npm run backfill:player-status -w @ministrosfc/cms` (also runnable on Fly) to calculate statuses after the migration.
+
+---
+
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Patch release: the CSV import no longer dies when Fly.io autostops an idle machine mid-run, and request logs no longer leak auth credentials.
+
+### Fixed
+
+- CSV import jobs survive Fly autostop: while a job runs, the machine pings its own public health URL every 10 seconds so the proxy keeps seeing traffic (previously the job ended as `JOB_INTERRUPTED`).
+- Request logs no longer include the `authorization` and `cookie` request headers or the `set-cookie` response header.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Minor release: the club's real logo replaces the "M" placeholder crest, gets its own favicon, and appears as a faded watermark on the home match ticket.
+
+### Changed
+
+- The club crest in the header and the match ticket is the real club logo image instead of a black circle with a white "M".
+
+### Added
+
+- Favicon (`public/favicon.jpeg`), a separate copy of the logo so the tab icon can be replaced independently.
+- Home match ticket: a faded logo watermark centered on the right edge, showing only its left half.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Minor release (spec 026): a player can play in several positions. The position is recorded for each game, players show their latest position, and the player page lists the positions they have played and their record as goalkeeper.
+
+### Changed
+
+- Roster, player page and statistics show a player's current position (latest played game); the roster filter and order use it.
+- Wing-backs (RWB, LWB) are listed under Mediocampo on the roster; RB and LB stay under Defensa.
+- Existing appearances take the player's default position through a migration, so history starts filled and later changes of the default do not rewrite it.
+- In local development the browser no longer reuses API responses for five minutes; production keeps its cache windows.
+
+### Added
+
+- Position per game appearance: seeded from the player's default, editable by admins and editors in any game status, and selectable when adding a player to a game.
+- `apariciones.csv` import and the `seed-import` script load the `Posicion` column (the file prevails over the default, an empty cell keeps the stored value, unknown values warn).
+- Player page: positions played grouped by line with their games, each opening to the specific positions, plus a goalkeeper record (games, goals conceded, clean sheets) for anyone who has kept goal.
+- `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST …/participants/:participantId`.
+- Reusable `requireEditorAccess` / `requireAdminAccess` guards, and shared `PositionGroup` and position-history types.
+
+### Fixed
+
+- The all-players statistics table no longer keeps a stale position (or a deleted player) after a position change.
+
+---
+
+## [0.18.0] - 2026-11-30
+
+### Summary
+
+Minor release: the home page shows the next game as a tilted match ticket stacked over a second ticket, and the club crest becomes a single shared component.
+
+### Changed
+
+- Home: the next game is a match ticket (rival, date, time, venue, state, "Cómo llegar") with a tear-off stub, tilted -2° over a blank second ticket. It straightens on hover or focus, and not under reduced motion.
+- The game detail page keeps its current layout.
+
+### Added
+
+- `UiCrest` component: the single place that draws the club crest, used by the sheet header and the ticket, so a logo image can replace it in one edit.
+- Ticket styles in `sheet.css`, plus `DESIGN.md` documentation of the ticket and the crest.
+
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Minor release implementing spec 024: every list page keeps its filters in the URL, so a filtered view can be shared and survives a reload, and the roster status dropdown opens to signed-out visitors. Also ships the DEV fix that keeps refresh tokens when Redis is disabled.
+
+### Added
+
+- Filters on every list page now live in the URL, so a filtered view can be shared and survives a reload: roster (`search`, `positionFilter`, `statusFilter`), schedule (`view`, `opponentFilter`), tournaments (`formatFilter`), admin players, admin games, admin pending approvals and the admin tournaments column sort (`sort`, `order`). Choosing a filter's "all" option removes its param, and invalid values fall back to the default.
+- The roster status dropdown is now open to signed-out visitors (default Activos; signed-in users default to Todos).
+
+### Changed
+
+- Statistics, player-year, admin games and pending-approvals filters use one shared mechanism (`useUrlFilter`, `useUrlFilters`, `useUrlSort` on top of `useQueryParams`); existing shared links keep working. Admin games now writes changes back to the URL, and pending approvals searches as you type.
+- Constitution amended to v1.12.0 (URL query management).
+- `deploy.yml` comment now describes the last-successful-run diff base accurately (spec 022 follow-up).
+
+### Fixed
+
+- Deployments with Redis disabled (local development and the DEV apps) now keep refresh tokens in an in-process store, so a signed-in session can be renewed instead of failing after the access token expires.
+
+---
+
+## [0.16.0] - 2026-11-25
+
+### Summary
+
+Minor release implementing spec 023: the public site, auth pages and admin shell move to the "Planilla en Triplicado" sheet design (with a dark theme and Spanish i18n), and the tournaments list gains win/draw/loss records.
+
+### Changed
+
+- Home, roster, player profile, statistics, game detail, schedule, tournaments, login, registration, onboarding and profile pages are rebuilt on the sheet design system.
+- Statistics become ranked rows (one headline number, sort chips, tap to open the rest); every position shows as a badge with its readable name.
+- The schedule is a month-grouped fixture sheet showing next and previous matches together.
+- The admin panel and the signup route are re-themed with the sheet tokens (layout only; internals unchanged).
+- The public header, navigation and footer keep one width on every page and fit at 320px.
+
+### Added
+
+- Dark "negative print" theme with a color-mode toggle on public pages.
+- `@nuxtjs/i18n` (Spanish only): every public-site string goes through `t()`, and a test fails on undefined keys.
+- Win/draw/loss record on each tournament in the list; `GET /api/v1/tournaments` returns `ministrosRecord` on every row.
+- Player rival breakdown includes assists, cards and the playground of each match, listed as single-open ranked rows.
+- Cards shown as yellow and red squares on the game detail.
+- Branded error page, shared sheet building blocks and the sheet palette as Tailwind colors.
+
+### Fixed
+
+- The home picks the nearest upcoming game when more than five are scheduled.
+- The top-scorers page no longer logs a hydration mismatch.
+- The shared `MinistrosRecord` type matches what the API returns.
+- Public end-to-end specs follow the redesigned markup.
+
+### Removed
+
+- Unused old-look components and the `default` layout.
+
+---
+
 ## [0.15.0] — 2026-11-23
 
 ### Summary

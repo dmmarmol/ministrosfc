@@ -3,6 +3,7 @@
 // slotType maps to player position groups for assignment.
 
 import type { GameParticipant, Position } from "@ministrosfc/shared";
+import { appearancePosition } from "./participant-position";
 
 export type SlotType = "GK" | "DEF" | "MID" | "FWD";
 
@@ -240,8 +241,8 @@ export function assignPlayersToSlots(
     const match = sorted.find(
       (p) =>
         !usedIds.has(p.id) &&
-        p.player.position &&
-        positionToSlotType(p.player.position!) === slot.slotType,
+        appearancePosition(p) &&
+        positionToSlotType(appearancePosition(p)!) === slot.slotType,
     );
     if (match) {
       assignment[i] = match;

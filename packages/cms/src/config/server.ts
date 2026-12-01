@@ -11,6 +11,8 @@ import {
 import { globalErrorHandler } from "../middleware/error-handler";
 import { healthRouter } from "../routes/health";
 import { configRouter } from "../routes/config";
+import { settingsRouter } from "../routes/settings";
+import { hideStatusMode } from "../middleware/hide-status-mode";
 import { playerRouter } from "../routes/players";
 import { opponentTeamRouter } from "../routes/opponentTeams";
 import { gameRouter } from "../routes/games";
@@ -67,9 +69,13 @@ export function createApp(): Application {
   app.use("/api/v1/auth/register", registerLimiter);
   app.use("/api", apiLimiter);
 
+  // statusMode is for the admin panel only (spec 025)
+  app.use("/api", hideStatusMode);
+
   // Routes
   app.use("/api/v1/health", healthRouter);
   app.use("/api/v1/config", configRouter);
+  app.use("/api/v1/settings", settingsRouter);
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/players", playerRouter);
   app.use("/api/v1/opponent-teams", opponentTeamRouter);

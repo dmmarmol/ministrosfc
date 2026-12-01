@@ -1,6 +1,7 @@
 import { prisma } from "../config/database";
 import { GameParticipantModel } from "../models/GameParticipant";
 import { PlayerModel } from "../models/Player";
+import { PlayerStatusService } from "./PlayerStatusService";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
 import { type ConfirmationStatus, type Role, GameStatus } from "@prisma/client";
@@ -32,6 +33,7 @@ function toRosterEntry(p: any): RosterEntry {
     confirmedById: p.confirmedById ?? null,
     confirmedByName,
     confirmedAt: p.confirmedAt ? (p.confirmedAt as Date).toISOString() : null,
+    position: p.position ?? null,
     player: {
       id: p.player?.id ?? "",
       firstName: p.player?.firstName ?? "",
@@ -185,7 +187,21 @@ const ParticipationService = {
     );
     if (!existing)
       throw createError("No se encontró el participante.", 404, ErrorCode.NOT_FOUND);
-    return GameParticipantModel.updateStatus(gameId, playerId, status);
+    const updated = await GameParticipantModel.updateStatus(
+      gameId,
+      playerId,
+      status,
+    );
+
+    // Spec 025: attendance of a COMPLETED game changed
+    const game = await prisma.game.findUnique({
+      where: { id: gameId },
+      select: { status: true },
+    });
+    if (game?.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
+    return updated;
   },
 
   /** T018: Return signup page DTO (authenticated view, full guest lastName) */
@@ -331,10 +347,15 @@ const ParticipationService = {
           });
           newParticipantId = existing.id;
         } else {
+          const ownPlayer = await tx.player.findUnique({
+            where: { id: requestingPlayerId },
+            select: { position: true },
+          });
           const created = await tx.gameParticipant.create({
             data: {
               gameId,
               playerId: requestingPlayerId,
+              position: ownPlayer?.position ?? null,
               confirmationStatus: "CONFIRMED",
               confirmedById: requestingPlayerId,
               confirmedAt: new Date(),
@@ -349,6 +370,7 @@ const ParticipationService = {
             lastName: dto.lastName,
             playerType: "GUEST",
             status: "ACTIVE",
+            statusMode: "MANUAL",
             invitedById: requestingPlayerId,
             position: (dto.position as any) ?? null,
           },
@@ -357,6 +379,7 @@ const ParticipationService = {
           data: {
             gameId,
             playerId: guestPlayer.id,
+            position: (dto.position as any) ?? null,
             confirmationStatus: "CONFIRMED",
             confirmedById: requestingPlayerId,
             confirmedAt: new Date(),
@@ -367,7 +390,7 @@ const ParticipationService = {
         // proxy mode
         const targetPlayer = await tx.player.findUnique({
           where: { id: dto.targetPlayerId },
-          select: { id: true, playerType: true, status: true },
+          select: { id: true, playerType: true, status: true, position: true },
         });
         if (
           !targetPlayer ||
@@ -384,6 +407,7 @@ const ParticipationService = {
           data: {
             gameId,
             playerId: dto.targetPlayerId,
+            position: targetPlayer.position ?? null,
             confirmationStatus: "CONFIRMED",
             confirmedById: requestingPlayerId,
             confirmedAt: new Date(),
@@ -456,6 +480,11 @@ const ParticipationService = {
     }
 
     await prisma.gameParticipant.delete({ where: { id: participantId } });
+
+    // Spec 025: attendance of a COMPLETED game changed
+    if (game.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
   },
 
   /** T065: Player self-unregisters from a SCHEDULED game (idempotent) */

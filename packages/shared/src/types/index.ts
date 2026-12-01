@@ -5,6 +5,7 @@ export {
   ConfirmationStatus,
   type ParticipantDTO,
   type ParticipantStatsUpdateDTO,
+  type ParticipantPositionUpdateDTO,
   type SelfSignupDTO,
   type GuestSignupDTO,
   type ProxySignupDTO,
@@ -15,7 +16,9 @@ export {
 } from "./game-participant";
 export * from "./opponent-team";
 export * from "./tournament";
+export * from "./settings";
 export * from "./statistics";
+export * from "./player-positions";
 export * from "./api";
 export * from "./playground";
 export * from "./address";

@@ -37,6 +37,7 @@ Typical middleware pipeline:
 - Rate limiting
 - Authentication (`authenticate` / `optionalAuthenticate`)
 - Role checks (`requireRole`)
+- Access guards (`requireEditorAccess`, `requireAdminAccess`): one middleware that verifies the Bearer token and then the role
 - Validation (Zod)
 - Global error handler (last)
 
@@ -58,6 +59,33 @@ All routes are grouped in `src/routes` and mounted under `/api/v1`.
 - `/playgrounds` -> `playgrounds.ts`
 - `/address` -> `address.ts`
 - `/import` -> `import.ts`
+
+## Access Guards
+
+`src/middleware/access-guards.ts` exports `requireEditorAccess` (EDITOR and ADMIN) and `requireAdminAccess` (ADMIN only). Each is a single middleware array that composes `authenticate` (401 when the `Authorization: Bearer` token is missing, malformed, invalid or expired) and `requireRole` (403 when the role is too low), so a route declares its policy in one place:
+
+```ts
+router.patch("/:participantId/position", requireEditorAccess, validate(schema), handler);
+```
+
+To protect another admin endpoint, replace its inline `authenticate, requireRole("EDITOR")` pair with the guard. The acting user always comes from the verified token (`req.user`), never from the request body. The participant routes `POST /:participantId` and `PATCH /:participantId/position` already use it; the other admin routes still use the inline pair and can be moved one at a time.
+
+## Player Positions (spec 026)
+
+- `GameParticipant.position` stores the position played in one game; `Player.position` is the default used to seed new appearances.
+- `PlayerModel.currentPositions` derives the current position (latest COMPLETED + CONFIRMED appearance with a position, else the default) in one SQL query. It feeds `currentPosition` on `GET /players`, `GET /players/:id` and the statistics tables, and the `position` filter of `GET /players` applies to it (the filtered list is paginated in memory so `total` describes the filtered set).
+- `GET /statistics/players/:id/positions` returns the counts per position group (with per-position detail) and the goalkeeper record (`awayTeamScore` is the goals conceded because the home score is always Ministros FC).
+- Caching: the positions response is cached in Redis as `cache:stats:player:<id>:positions`, covered by the per-player invalidation. `PATCH …/position` invalidates the player, statistics and game caches; an import flushes Redis. `GET /players` and the statistics routes also send `Cache-Control: max-age=300`, so a browser can show the previous position for up to five minutes after a change. This is accepted in production. In local development (`NODE_ENV=development`) `setCacheControl` (`src/utils/http-cache.ts`) replaces public caching with `no-cache`, so the browser revalidates through the ETag and edits show on the next navigation; every route sets its policy through that helper.
+
+## Player Status and Settings (spec 025)
+
+- `Player.status` (ACTIVE | INACTIVE) is what every screen shows. `Player.statusMode` (AUTO | MANUAL) says who owns it: AUTO is recalculated, MANUAL was pinned by an admin and is never recalculated. Guests are always MANUAL.
+- `PlayerStatusService` (`src/services/PlayerStatusService.ts`) owns the rule: a registered AUTO player is ACTIVE when they are a CONFIRMED participant in at least `players.minActiveGames` (default 2) of the four most recent COMPLETED games by date. `recalculate(reason, tx?)` runs 4 queries (minimum, window games, one `groupBy`, two `updateMany` limited to rows that change), is idempotent and logs `{ reason, windowGameIds, minActiveGames, toActive, toInactive }`. `recalculateSafely(reason)` never throws and is what game-side triggers call, so a failure cannot stop a game from completing.
+- Triggers: `GameService.updateGame` when a game enters COMPLETED; `GameStatusTransitionJob` once per batch; `GameService.add/removeParticipant*` and `ParticipationService.removeParticipant/adminModifyParticipant` on COMPLETED games; `SettingsService.update`; `PlayerService.setStatusSelection` for Auto; the CSV import handler once after the appearances. Moving a game out of COMPLETED, or deleting one, does not trigger it (accepted, see the spec).
+- `PATCH /players/:id/status` takes `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }` (legacy `{ status }` = MANUAL); AUTO for a guest is 422 `PLAYER_STATUS_AUTO_NOT_ALLOWED`. The mode, the status and the recalculation commit in one transaction.
+- Settings: a registry in `@ministrosfc/shared` (`APP_SETTING_DEFINITIONS`: key, default, min, max) plus the `AppSetting` table, which stores only overrides. `GET /settings` and `PATCH /settings/:key` are Admin only (`requireAdminAccess`). `SettingsService.update` stores the value and recalculates in one transaction, so a failed recalculation rolls the value back. `AppSettingModel.getValueOrDefault` is how `PlayerStatusService` reads the minimum; the dependency direction is `SettingsService -> PlayerStatusService -> AppSetting model`.
+- `hideStatusMode` (`src/middleware/hide-status-mode.ts`) removes `statusMode` from every JSON response unless the caller is an EDITOR or ADMIN, and sets `Vary: Authorization`.
+- Release: `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`) calculates statuses once after the migration (see `docs/guides/DEPLOYMENT.md`).
 
 ## Handler Pattern (Controller-in-Route)
 
@@ -110,8 +138,8 @@ Data access wrappers in `src/models` encapsulate Prisma operations:
 
 ## Background Jobs
 
-- `src/jobs/game-status-transitions.ts` runs on startup and then every 5 minutes.
-- Purpose: transition game statuses automatically based on time and rules.
+- `src/jobs/GameStatusTransitionJob.ts` runs on startup and, throttled, on game reads (`GameStatusSync.ts`).
+- Purpose: transition game statuses automatically based on time and rules; after games turn COMPLETED it triggers one player status recalculation per batch.
 
 ## Supporting Utilities and Config
 

@@ -11,6 +11,72 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- `PlayerStatusMode`, `PlayerStatusSelection`, `PlayerStatusChangePayload`, `PLAYER_STATUS_SELECTION_AUTO` and an optional `Player.statusMode` (admin responses only).
+- `settings.ts`: `AppSettingKey`, `APP_SETTING_DEFINITIONS` registry, `findAppSettingDefinition`, `PLAYER_STATUS_WINDOW_GAMES` and the `AppSettingDTO` / `UpdateAppSettingResponse` contracts.
+
+---
+
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.1 release (CSV import keep-alive and log redaction). Version bump only; see the root changelog for the full release.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). Version bump only; see the root changelog for the full release.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
+### Added
+
+- `PositionGroup`, `POSITION_GROUP`, `POSITION_GROUP_ORDER` and `positionGroupOf()`; wing-backs (RWB, LWB) are midfielders.
+- `PlayerPositionsResponse`, `PositionGroupCount`, `PositionCount`, `GoalkeeperRecord`, `ParticipantPositionUpdateDTO`; `currentPosition` on `Player`/`PlayerPublic` and `position` on game participants and roster entries.
+
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Version aligned with the 0.17.0 release; no changes in this package. See the root changelog for the full release.
+
+---
+
+## [0.16.0] - 2026-11-25
+
+### Summary
+
+Minor release for spec 023: tournament record types now match the API. See the root changelog for the full release.
+
+### Added
+
+- `TournamentWithRecord`: a tournament row plus its `ministrosRecord`.
+
+### Fixed
+
+- `MinistrosRecord` matches what the API returns (removed the never-sent `tournamentId` and `points`); `TournamentStatsResponse` reuses it.
+
+---
+
 ## [0.13.0] - 2026-11-23
 
 ### Summary

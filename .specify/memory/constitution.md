@@ -1,9 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.10.1 → 1.11.0 (MINOR — CMS domain architecture + type/validation reuse policy)
+Version change: 1.11.0 → 1.12.0 (MINOR — URL query management expanded for URL-synced filters, spec 024)
 Ratified: 2026-03-17
-Last Amended: 2026-05-08
+Last Amended: 2026-11-28
+
+Amendment (v1.12.0): `useQueryParams` now exposes `get`, `set(key, value, { replace })`,
+`setMany(patch, { replace })`, `remove` and `reset`. Every filter read and write in
+`packages/frontend` goes through it (via `useUrlFilter`/`useUrlFilters`); no direct route
+mutation anywhere else. Modified sections: Principle VI URL Query Parameter Management,
+Code Review Standards (URL query params gate).
 
 Amendment: Added a mandatory CMS domain architecture rule for `packages/cms`
 that centralizes domain-local types and reusable Zod validation schemas under
@@ -48,7 +54,7 @@ Follow-up TODOs:
 
 # Ministros FC Constitution
 
-**Version**: 1.11.0 | **Ratified**: 2026-03-17 | **Last Amended**: 2026-05-08
+**Version**: 1.12.0 | **Ratified**: 2026-03-17 | **Last Amended**: 2026-11-28
 
 This constitution establishes the architectural principles, development workflows, and governance rules for the Ministros FC platform—an amateur football team management system. It serves as the authoritative source of truth for all engineering decisions.
 
@@ -243,10 +249,17 @@ presence check in plan-template.md Constitution Check
 **MUST** use `useQueryParams` for all route query-parameter reads and writes in `packages/frontend`.
 
 - `src/composables/useQueryParams.ts` is the single, authorised abstraction for URL query state.
-  It exposes three methods:
-  - `get(key)` — returns the current string value, or `""` if absent
-  - `set(key, value)` — pushes to the router; an empty-string value removes the key
+  It exposes:
+  - `get(key)` — returns the current string value (first value if repeated), or `""` if absent
+  - `set(key, value, { replace }?)` — writes one key; an empty-string value removes it;
+    `replace: true` uses a replace navigation instead of a push
+  - `setMany(patch, { replace }?)` — writes several keys in one navigation; empty or undefined
+    values remove their keys; foreign keys are preserved
   - `remove(key)` — removes the key from the URL
+  - `reset()` — removes all keys
+- Page filters are bound to the URL through `useUrlFilter` / `useUrlFilters`, which are built on
+  `useQueryParams` and never touch `useRoute()` or `useRouter()` themselves. A filter's default
+  (including "all") is never written to the URL.
 - **MUST NOT** call `useRouter().push({ query: ... })` directly outside of `useQueryParams`.
 - **MUST NOT** read `useRoute().query[key]` directly in components or pages for the purpose of
   filter/state management; use `useQueryParams().get(key)` instead.
@@ -671,7 +684,7 @@ commits enable per-change revert, cherry-pick, and pinpointed blame.
 - [ ] **CMS domain contracts**: Any reusable route/service/model type or Zod filter schema in `packages/cms` is centralized under `packages/cms/src/types/<domain>/` and imported (no duplicate inline declarations)
 - [ ] **Page decomposition (Principle V)**: No `pages/` file contains inline template blocks exceeding ~30 lines; feature areas extracted to `components/pages/<feature-path>/`
 - [ ] **Page meta declaration (Principle V)**: Every `pages/` file has a `definePageMeta` call with explicit visibility; public pages use `definePageMeta({ public: true })`
-- [ ] **URL query params (Principle VI)**: All query-param reads use `useQueryParams().get(key)`; all writes use `useQueryParams().set/remove()`; no direct `router.push({ query })` calls outside the composable
+- [ ] **URL query params (Principle VI)**: All query-param reads use `useQueryParams().get(key)`; all writes use `useQueryParams().set/setMany/remove()`; no direct `router.push({ query })` calls outside the composable
 - [ ] **Semantic commit grouping (Git Conventions)**: Each commit in the branch represents one coherent unit of change; commits mixing unrelated files MUST be flagged and rebased before merge
 - [ ] **Public-repo secret hygiene**: No hardcoded credentials in source/workflows (including seed defaults); runtime credentials loaded from env vars or protected GitHub/Fly secrets
 

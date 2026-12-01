@@ -97,6 +97,8 @@ export async function run(
     gameMap,
     playerMapByName,
     playerMapByNickname,
+    // Default position of each player: fallback for games with no position in the file
+    Object.fromEntries(players.map((p) => [p.id, p.position])),
   );
 
   process.stdout.write(

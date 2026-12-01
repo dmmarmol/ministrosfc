@@ -11,6 +11,149 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+
+### Changed
+
+- `UiPlayerSelect` loads its own players when no list is passed and accepts `excludeIds`; the game page no longer fetches players itself.
+
+---
+
+## [0.21.2] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.2 release (spec 027). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Fixed
+
+- Admin game page: the "Anotar jugador" dropdown listed only active players; it now lists every player not yet in the game, with no cap on the number of players.
+- Position labels (the dark block with the colored edge) were drawn as plain text inside select menus; they now render correctly in every option and in the closed field.
+- The position select on each participant row fills its column.
+- Select menus for players and positions use the site typography, and their content is vertically centered.
+
+### Added
+
+- The player dropdown shows each player's status badge (Activo / Inactivo) at the far right of the name, with search and loading, empty and error states.
+
+---
+
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- Admin player status control with Activo, Inactivo and Auto (`PlayerStatusSelectionSelect`), including the resulting status badge while Auto is selected; `usePlayers().updatePlayerStatusSelection` and the mappers in `utils/player-status.ts` are the one place the payload is built.
+- Admin settings page `/admin/settings` (Admin only) with `SettingsList`, `SettingNumberField` and `useAppSettings`, plus the "Configuración" sidebar link for Admin.
+
+### Changed
+
+- The admin player form sends `statusMode` (and `status` only when pinned); the edit page passes the current mode so editing other fields never changes it.
+- The quick Activar/Desactivar toggle in the admin player list goes through the composable.
+
+---
+
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.1 release (CSV import keep-alive and log redaction). Version bump only; see the root changelog for the full release.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). See the root changelog for the full release.
+
+### Changed
+
+- Club crest: the black circle with a white "M" placeholder is replaced by the real club logo image (`public/images/ministrosfc_logo.jpeg`) in the header and the match ticket.
+
+### Added
+
+- Home match ticket: a faded watermark of the club logo, centered on the right edge so only its left half shows.
+- Favicon: the browser tab icon is `public/favicon.jpeg`, a separate copy of the club logo that can be replaced without touching the crest image.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
+### Added
+
+- Player page: grouped positions played (expandable to each position) and the goalkeeper record.
+- Admin game page: editable position per participant and an optional position when adding a player.
+
+### Changed
+
+- Roster, ficha and game participant lists show the current or per-game position; wing-backs are listed under Mediocampo.
+
+---
+
+## [0.18.0] - 2026-11-30
+
+### Summary
+
+Minor release: the home page shows the next game as a tilted match ticket stacked over a second ticket, and the club crest becomes a single shared component. See the root changelog for the full release.
+
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Minor release implementing spec 024: filters live in the URL on the public and admin list pages. See the root changelog for the full release.
+
+### Added
+
+- Filters on every list page now live in the URL, so a filtered view can be shared and survives a reload: roster (`search`, `positionFilter`, `statusFilter`), schedule (`view`, `opponentFilter`), tournaments (`formatFilter`), admin players, admin games, admin pending approvals and the admin tournaments column sort (`sort`, `order`). Choosing a filter's "all" option removes its param, and invalid values fall back to the default.
+- The roster status dropdown is now open to signed-out visitors (default Activos; signed-in users default to Todos).
+
+### Changed
+
+- Statistics, player-year, admin games and pending-approvals filters use one shared mechanism (`useUrlFilter`, `useUrlFilters`, `useUrlSort` on top of `useQueryParams`); existing shared links keep working. Admin games now writes changes back to the URL, and pending approvals searches as you type.
+- Constitution amended to v1.12.0 (URL query management).
+
+---
+
+## [0.16.0] - 2026-11-25
+
+### Summary
+
+Minor release implementing spec 023: the sheet redesign of the public site, dark theme, Spanish i18n and tournament records. See the root changelog for the full release.
+
+### Added
+
+- `TournamentLine` shows the Ministros FC record ("1 G · 2 E · 3 P") with a screen-reader label; nothing is shown before a game is played.
+- `@nuxtjs/i18n` with a single Spanish locale (`i18n/locales/es.json`); every public-site string, the shared select/modal components and the composable error messages now go through `t()`. A unit test fails when the source asks for a key the messages do not define.
+- Shared sheet building blocks under `components/ui/Sheet/` (`Title`, `Heading`, `Band`, `Totals`, `Message`) and `TournamentLine`, replacing markup that was copied across pages.
+- The sheet palette as Tailwind colors (`bg-sheet-paper`, `text-sheet-win`, `fill-sheet-pitch`, ...) and `useSheetColors` for drawings that cannot take classes (jersey images).
+
+### Changed
+
+- The signup lineup field, jersey images, position numbers and signup status colors use sheet tokens, so they follow the dark mode; no hard-coded colors remain outside the token files (the Google logo keeps its brand colors).
+- The public navigation fits at 320px without scrolling sideways.
+- Public back links use `UiBackButton`.
+
+### Fixed
+
+- The top-scorers page derives its loading state from the fetch status, so the server and client render the same state (no hydration mismatch).
+- Public end-to-end specs: the navigation spec targets the "Principal" navigation, and the player year-filter specs wait for hydration and use a year the player has.
+
+### Removed
+
+- Unused old-look components: `TournamentCard`, `GameCard`, `GameHeader`, `GameMetadataRow`, `GamePublicHeader`, `GameParticipantsTable`, `GameSignUpButton`, `PlayerCard`, `PlayerHeader`, `StatsFocusSelector`, `Accordion`, `SignupGuestForm`, `common/Header`, `common/Footer`, `common/Navigation` and the `default` layout (the logout page now uses the sheet layout).
+
 ---
 
 ## [0.15.0] — 2026-11-23

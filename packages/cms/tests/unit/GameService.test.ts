@@ -10,7 +10,19 @@ jest.mock("../../src/config/database", () => ({
     gameParticipant: {
       update: jest.fn(),
     },
+    player: {
+      findUnique: jest.fn(),
+    },
   },
+}));
+jest.mock("../../src/services/StatisticsService", () => ({
+  StatisticsService: { invalidateCacheFor: jest.fn().mockResolvedValue(undefined) },
+}));
+jest.mock("../../src/services/PlayerService", () => ({
+  PlayerService: { invalidateCache: jest.fn().mockResolvedValue(undefined) },
+}));
+jest.mock("../../src/services/PlayerStatusService", () => ({
+  PlayerStatusService: { recalculateSafely: jest.fn().mockResolvedValue(null) },
 }));
 jest.mock("../../src/utils/slug", () => ({
   generateGameSlug: jest.fn().mockResolvedValue("mock-game-slug"),
@@ -34,6 +46,9 @@ jest.mock("../../src/config/redis", () => ({
 }));
 
 import { prisma } from "../../src/config/database";
+import { StatisticsService } from "../../src/services/StatisticsService";
+import { PlayerService } from "../../src/services/PlayerService";
+import { PlayerStatusService } from "../../src/services/PlayerStatusService";
 
 describe("GameService", () => {
   afterEach(() => jest.clearAllMocks());
@@ -224,6 +239,112 @@ describe("GameService", () => {
     });
   });
 
+  describe("player status recalculation triggers (spec 025)", () => {
+    const recalc = PlayerStatusService.recalculateSafely as jest.Mock;
+
+    const mockUpdate = (before: string, after: string) => {
+      (GameModel.findById as jest.Mock)
+        .mockResolvedValueOnce({ id: "g1", status: before, participants: [] })
+        .mockResolvedValueOnce({ id: "g1", status: after, participants: [] });
+      (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1", status: after });
+    };
+
+    it.each(["SCHEDULED", "IN_PROGRESS"])(
+      "recalculates after a %s game becomes COMPLETED, even without scores",
+      async (before) => {
+        mockUpdate(before, "COMPLETED");
+        await GameService.updateGame("g1", { status: "COMPLETED" } as any, "ADMIN");
+        expect(recalc).toHaveBeenCalledTimes(1);
+        expect(recalc).toHaveBeenCalledWith("game-completed");
+      },
+    );
+
+    it("does not recalculate when an already COMPLETED game is saved again", async () => {
+      mockUpdate("COMPLETED", "COMPLETED");
+      await GameService.updateGame("g1", { status: "COMPLETED" } as any, "ADMIN");
+      expect(recalc).not.toHaveBeenCalled();
+    });
+
+    it.each(["SCHEDULED", "IN_PROGRESS", "CANCELLED"])(
+      "does not recalculate when a game moves to %s",
+      async (after) => {
+        mockUpdate("SCHEDULED", after);
+        await GameService.updateGame("g1", { status: after } as any, "ADMIN");
+        expect(recalc).not.toHaveBeenCalled();
+      },
+    );
+
+    it("still completes the update when the recalculation reports a failure (FR-017)", async () => {
+      recalc.mockResolvedValueOnce(null);
+      mockUpdate("IN_PROGRESS", "COMPLETED");
+      await expect(
+        GameService.updateGame("g1", { status: "COMPLETED" } as any, "ADMIN"),
+      ).resolves.toMatchObject({ status: "COMPLETED" });
+    });
+
+    describe("participant changes", () => {
+      const game = (status: string, participants: unknown[] = []) => ({
+        id: "g1",
+        status,
+        participants,
+      });
+
+      it("addParticipantToGame recalculates when the game is COMPLETED", async () => {
+        (GameModel.findById as jest.Mock)
+          .mockResolvedValueOnce(game("COMPLETED"))
+          .mockResolvedValueOnce(game("COMPLETED", [{ id: "gp", playerId: "p-1" }]));
+        (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+        await GameService.addParticipantToGame("g1", "p-1");
+        expect(recalc).toHaveBeenCalledWith("game-participants-changed");
+      });
+
+      it.each(["SCHEDULED", "IN_PROGRESS", "CANCELLED"])(
+        "addParticipantToGame does not recalculate for a %s game",
+        async (status) => {
+          (GameModel.findById as jest.Mock)
+            .mockResolvedValueOnce(game(status))
+            .mockResolvedValueOnce(game(status, [{ id: "gp", playerId: "p-1" }]));
+          (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+          await GameService.addParticipantToGame("g1", "p-1");
+          expect(recalc).not.toHaveBeenCalled();
+        },
+      );
+
+      it("removeParticipantFromGame recalculates when the game is COMPLETED", async () => {
+        (GameModel.findById as jest.Mock)
+          .mockResolvedValueOnce(game("COMPLETED", [{ id: "gp-1", playerId: "p-1" }]))
+          .mockResolvedValueOnce(game("COMPLETED"));
+        (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+        await GameService.removeParticipantFromGame("g1", "gp-1");
+        expect(recalc).toHaveBeenCalledWith("game-participants-changed");
+      });
+
+      it("removeParticipantFromGame does not recalculate for a SCHEDULED game", async () => {
+        (GameModel.findById as jest.Mock)
+          .mockResolvedValueOnce(game("SCHEDULED", [{ id: "gp-1", playerId: "p-1" }]))
+          .mockResolvedValueOnce(game("SCHEDULED"));
+        (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+        await GameService.removeParticipantFromGame("g1", "gp-1");
+        expect(recalc).not.toHaveBeenCalled();
+      });
+
+      it("removeParticipantFromGame does nothing when the participant is not in the game", async () => {
+        (GameModel.findById as jest.Mock).mockResolvedValue(game("COMPLETED", []));
+        await GameService.removeParticipantFromGame("g1", "ghost");
+        expect(recalc).not.toHaveBeenCalled();
+      });
+
+      it("updateParticipantStats never recalculates (attendance does not change)", async () => {
+        (GameModel.findById as jest.Mock).mockResolvedValue(
+          game("COMPLETED", [{ id: "gp-1", playerId: "p-1" }]),
+        );
+        (prisma.gameParticipant.update as jest.Mock).mockResolvedValue({});
+        await GameService.updateParticipantStats("g1", "gp-1", { goalsScored: 2 } as any).catch(() => undefined);
+        expect(recalc).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   describe("addParticipantToGame", () => {
     it("creates a participant relation for a player and returns the refreshed game", async () => {
       (GameModel.findById as jest.Mock).mockResolvedValue({
@@ -256,6 +377,107 @@ describe("GameService", () => {
         }),
       );
       expect(result.participants).toHaveLength(1);
+    });
+  });
+
+  describe("addParticipantToGame position (spec 026)", () => {
+    function arrange(defaultPosition: string | null) {
+      (prisma.player.findUnique as jest.Mock).mockResolvedValue({
+        position: defaultPosition,
+      });
+      (GameModel.findById as jest.Mock).mockResolvedValue({ id: "g1", participants: [] });
+      (GameModel.update as jest.Mock).mockResolvedValue({ id: "g1" });
+    }
+    const createdData = () =>
+      (GameModel.update as jest.Mock).mock.calls[0][1].participants.create;
+
+    it("seeds the player's default position when none is given", async () => {
+      arrange("CF");
+      await GameService.addParticipantToGame("g1", "p-1");
+      expect(createdData().position).toBe("CF");
+    });
+
+    it("uses the given position over the default", async () => {
+      arrange("CF");
+      await GameService.addParticipantToGame("g1", "p-1", "GK" as never);
+      expect(createdData().position).toBe("GK");
+    });
+
+    it("uses the default when the given position is null", async () => {
+      arrange("CB");
+      await GameService.addParticipantToGame("g1", "p-1", null);
+      expect(createdData().position).toBe("CB");
+    });
+
+    it("stores null when the player has no default and none is given", async () => {
+      arrange(null);
+      await GameService.addParticipantToGame("g1", "p-1");
+      expect(createdData().position).toBeNull();
+    });
+  });
+
+  describe("updateParticipantPosition (spec 026)", () => {
+    const statuses = ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
+
+    it.each(statuses)("updates the position in a %s game", async (status) => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        status,
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      (prisma.gameParticipant.update as jest.Mock).mockResolvedValue({ id: "gp-1" });
+
+      await GameService.updateParticipantPosition("g1", "gp-1", "GK" as never);
+
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: "GK" },
+      });
+    });
+
+    it("accepts a player id like the stats update does", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "p-1", "CB" as never);
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: "CB" },
+      });
+    });
+
+    it("clears the position with null", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "gp-1", null);
+      expect(prisma.gameParticipant.update).toHaveBeenCalledWith({
+        where: { id: "gp-1" },
+        data: { position: null },
+      });
+    });
+
+    it("throws 404 when the participant is not in the game", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await expect(
+        GameService.updateParticipantPosition("g1", "other", "GK" as never),
+      ).rejects.toMatchObject({ statusCode: 404 });
+      expect(prisma.gameParticipant.update).not.toHaveBeenCalled();
+    });
+
+    it("invalidates the player and statistics caches", async () => {
+      (GameModel.findById as jest.Mock).mockResolvedValue({
+        id: "g1",
+        participants: [{ id: "gp-1", playerId: "p-1" }],
+      });
+      await GameService.updateParticipantPosition("g1", "gp-1", "GK" as never);
+      expect(StatisticsService.invalidateCacheFor).toHaveBeenCalledWith("p-1");
+      expect(PlayerService.invalidateCache).toHaveBeenCalled();
     });
   });
 

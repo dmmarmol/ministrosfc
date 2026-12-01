@@ -50,6 +50,12 @@ describe("assignPlayersToSlots", () => {
     },
   });
 
+  it("places a player by the position played in the game, not the profile default", () => {
+    const entry = { ...makeEntry("p1", "CF"), id: "p1", position: "GK" };
+    const result = assignPlayersToSlots("4-4-2", [entry as never]);
+    expect(result[0]?.participantId).toBe("p1");
+  });
+
   it("returns 11 null slots for an empty roster", () => {
     const result = assignPlayersToSlots("4-4-2", []);
     expect(result).toHaveLength(11);

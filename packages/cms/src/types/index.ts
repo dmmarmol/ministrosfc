@@ -8,3 +8,6 @@
  */
 
 export * from "./statistics";
+export * from "./participants";
+export * from "./settings";
+export * from "./players";

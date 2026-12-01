@@ -9,6 +9,8 @@ useHead({
   htmlAttrs: { lang: "es-AR" },
   title: "Ministros FC",
   titleTemplate: "%s | Ministros FC",
+  // Separate copy of the logo, so the favicon can be swapped on its own.
+  link: [{ rel: "icon", type: "image/jpeg", href: "/favicon.jpeg" }],
 });
 
 // Hydrate auth state from sessionStorage on client mount

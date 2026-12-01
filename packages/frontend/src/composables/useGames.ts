@@ -8,10 +8,13 @@ import type {
   GameListQuery,
   GameParticipant,
   GameUpdatePayload,
+  ParticipantPositionUpdateDTO,
+  Position,
 } from "@ministrosfc/shared";
 import type { PaginatedResponse } from "@ministrosfc/shared";
 
 export function useGames() {
+  const { t } = useI18n();
   const config = useRuntimeConfig();
   const authStore = useAuthStore();
 
@@ -33,11 +36,11 @@ export function useGames() {
       return res.data;
     } catch (err) {
       error.value =
-        err instanceof Error ? err.message : "Error al cargar partidos";
+        err instanceof Error ? err.message : t("errors.errorAlCargarPartidos");
     } finally {
       loading.value = false;
     }
-    throw new Error(error.value ?? "Error al cargar el partido.");
+    throw new Error(error.value ?? t("errors.errorAlCargarElPartido"));
   }
 
   async function fetchGames(
@@ -54,7 +57,7 @@ export function useGames() {
       return res;
     } catch (err) {
       error.value =
-        err instanceof Error ? err.message : "Error al cargar partidos";
+        err instanceof Error ? err.message : t("errors.errorAlCargarPartidos");
       return { data: [], meta: { total: 0, page: 1, limit: 0, totalPages: 0 } };
     } finally {
       loading.value = false;
@@ -89,15 +92,40 @@ export function useGames() {
     });
   }
 
+  /** Adds a player to a game; `position` is the one played in this game (default: the player's own). */
   async function addGameParticipant(
     gameId: string,
     participantId: string,
+    position?: Position | null,
   ): Promise<Game> {
+    const body: ParticipantPositionUpdateDTO | undefined = position
+      ? { position }
+      : undefined;
     const res = await $fetch<{ data: Game }>(
       `${baseUrl}/${gameId}/participants/${participantId}`,
       {
         method: "POST",
         headers: authHeaders(),
+        ...(body ? { body } : {}),
+      },
+    );
+
+    return res.data;
+  }
+
+  /** Changes (or clears with null) the position played in one game. Any game status. */
+  async function updateGameParticipantPosition(
+    gameId: string,
+    participantId: string,
+    position: Position | null,
+  ): Promise<Game> {
+    const body: ParticipantPositionUpdateDTO = { position };
+    const res = await $fetch<{ data: Game }>(
+      `${baseUrl}/${gameId}/participants/${participantId}/position`,
+      {
+        method: "PATCH",
+        headers: authHeaders(),
+        body,
       },
     );
 
@@ -153,5 +181,6 @@ export function useGames() {
     addGameParticipant,
     removeGameParticipant,
     updateGameParticipantStats,
+    updateGameParticipantPosition,
   };
 }

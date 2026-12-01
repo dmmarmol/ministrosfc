@@ -11,6 +11,97 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- `Player.statusMode` (`AUTO | MANUAL`) and the `AppSetting` table (migration `player_status_mode_app_settings`; existing players become AUTO, guests MANUAL).
+- `PlayerStatusService`: pure rule (`isActiveByAppearances`, `selectWindowGames`), `recalculate(reason, tx?)` and `recalculateSafely(reason)`, hooked into game completion (`GameService.updateGame`, `GameStatusTransitionJob` once per batch), participant changes on COMPLETED games, the CSV import, the settings save and the switch to Auto.
+- `SettingsService` and `GET /api/v1/settings`, `PATCH /api/v1/settings/:key` (Admin only) with the registry in `@ministrosfc/shared`; a failed recalculation rolls the saved value back.
+- `hideStatusMode` middleware: `statusMode` is removed from every JSON response unless the caller is an EDITOR or ADMIN, and responses vary on `Authorization`.
+- `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`, compiled into the image).
+
+### Changed
+
+- `PATCH /players/:id/status` body and the multipart create/update fields accept `statusMode`; guests are forced to MANUAL at every creation site.
+- CSV import writes `statusMode = AUTO` and runs one recalculation after the appearances.
+
+---
+
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.1 release (CSV import keep-alive and log redaction). See the root changelog for the full release.
+
+### Fixed
+
+- CSV import jobs no longer die when Fly autostops an idle machine: while a job runs, the machine pings its own public health URL every 10 seconds so the proxy sees traffic (no-op outside Fly; `KEEP_ALIVE_URL` overrides the target).
+- Request logs no longer include the `authorization` and `cookie` request headers or the `set-cookie` response header.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). Version bump only; see the root changelog for the full release.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
+### Added
+
+- `GameParticipant.position` (migration `participant_position`, backfilled from `Player.position`), `PATCH …/participants/:participantId/position`, optional `position` when adding a participant, and `GET /statistics/players/:id/positions` (grouped counts and goalkeeper record).
+- `currentPosition` on player reads and statistics tables, derived from the latest played appearance; the `position` filter of `GET /players` applies to it.
+- `apariciones.csv` import reads the `Posicion` column (accented header accepted): the file prevails, an empty cell keeps the stored position, unknown values add a warning.
+- `requireEditorAccess` and `requireAdminAccess` guards in `middleware/access-guards.ts`.
+- The `seed-import` script also loads the `Posicion` column of `Apariciones.csv` into each appearance (the player's default is the fallback).
+
+### Fixed
+
+- The all-players statistics table is cleared when a position changes, so it no longer shows a stale position (or a deleted player) for up to five minutes.
+- In local development the browser no longer reuses API responses for five minutes: public GET routes answer `no-cache` (revalidated through the ETag) when `NODE_ENV=development`, so edits show without a manual reload. Production and tests keep the existing cache windows.
+
+### Changed
+
+- Player list cache version bumped to `v5` (adds `currentPosition`).
+
+---
+
+## [0.17.0] - 2026-11-28
+
+### Summary
+
+Version aligned with the 0.17.0 release; the only change here keeps refresh tokens when Redis is disabled. See the root changelog for the full release.
+
+### Fixed
+
+- `getRedisClient()` returns a shared in-memory store (`createMemoryClient`) when Redis is disabled outside Jest, instead of a stub that discarded writes. Refresh tokens (`session:refresh:*`) now persist for the process lifetime, so `POST /auth/refresh` works on DEV. Tests keep the stateless stub.
+
+---
+
+## [0.16.0] - 2026-11-25
+
+### Summary
+
+Minor release for spec 023: the tournaments list returns each tournament's Ministros FC record. See the root changelog for the full release.
+
+### Added
+
+- `GET /api/v1/tournaments` returns `ministrosRecord` on every tournament, computed for all rows in a single query (`TournamentModel.calculateMinistrosRecords`); the tally logic is shared in `utils/ministros-record.ts`.
+
+---
+
 ## [0.15.0] — 2026-11-23
 
 ### Summary
