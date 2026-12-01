@@ -66,6 +66,7 @@ async function onChange(next: unknown) {
     :aria-label="t('adminGameParticipants.posicionEnPartido')"
     :disabled="saving"
     size="sm"
+    class="w-full"
     @update:model-value="onChange"
   />
 </template>

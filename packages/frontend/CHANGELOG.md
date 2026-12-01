@@ -11,6 +11,33 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+
+### Changed
+
+- `UiPlayerSelect` loads its own players when no list is passed and accepts `excludeIds`; the game page no longer fetches players itself.
+
+---
+
+## [0.21.2] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.2 release (spec 027). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Fixed
+
+- Admin game page: the "Anotar jugador" dropdown listed only active players; it now lists every player not yet in the game, with no cap on the number of players.
+- Position labels (the dark block with the colored edge) were drawn as plain text inside select menus; they now render correctly in every option and in the closed field.
+- The position select on each participant row fills its column.
+- Select menus for players and positions use the site typography, and their content is vertically centered.
+
+### Added
+
+- The player dropdown shows each player's status badge (Activo / Inactivo) at the far right of the name, with search and loading, empty and error states.
+
 ---
 
 ## [0.21.0] - 2026-12-01

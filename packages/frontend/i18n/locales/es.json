@@ -277,6 +277,12 @@
     "irAlPartido": "Ir al partido →",
     "noHayPartidosContra": "No hay partidos contra equipos rivales todavía."
   },
+  "playerSelect": {
+    "placeholder": "Elegí un jugador",
+    "empty": "No hay jugadores disponibles",
+    "loading": "Cargando jugadores…",
+    "error": "No se pudieron cargar los jugadores"
+  },
   "playersDetail": {
     "cargandoJugador": "Cargando jugador…",
     "estadisticasPorEquipoRival": "Estadísticas por equipo rival",
