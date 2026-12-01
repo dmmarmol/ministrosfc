@@ -1,80 +1,102 @@
 /**
- * Fetches the list of players for use in statistics filters.
- * Backed by GET /api/v1/players (public, large limit to avoid pagination).
+ * Fetches the list of players for use in player pickers and statistics filters.
+ * Backed by GET /api/v1/players (public).
  *
- * Returns `availablePlayers` as `{ value: string; label: string }[]`
- * sorted alphabetically by display name.
+ * `status`:
+ *  - `null`/undefined → active players only (default)
+ *  - `PlayerStatus.ACTIVE` / `PlayerStatus.INACTIVE` → that status only
+ *  - `OPTION_FILTER_ALL` → every player, requested in pages of 500 until the
+ *    API reports no more pages, so the list is never truncated
+ *
+ * Returns `availablePlayers` as `{ value, label, status }[]` sorted
+ * alphabetically by display name, plus the request's `pending` and `error`.
  */
 import type { SelectItem } from "#ui/types";
-import { PlayerStatus } from "@ministrosfc/shared";
+import {
+  OPTION_FILTER_ALL,
+  PlayerStatus,
+  type Player,
+  type PlayerListResponse,
+} from "@ministrosfc/shared";
 import { toRef, type MaybeRef } from "vue";
 
+const PAGE_SIZE = 500;
+
+export type AvailablePlayerStatus =
+  | PlayerStatus
+  | typeof OPTION_FILTER_ALL
+  | null;
+
+export type AvailablePlayerItem = SelectItem & {
+  value: string;
+  label: string;
+  status: PlayerStatus | null;
+};
+
+type PlayerRow = Pick<
+  Player,
+  "id" | "firstName" | "lastName" | "nickname" | "status"
+>;
+
 export function useStatisticsAvailablePlayers(
-  status?: MaybeRef<PlayerStatus | null>,
+  status?: MaybeRef<AvailablePlayerStatus | undefined>,
   enabled: MaybeRef<boolean> = true,
 ) {
-  const { $api } = useNuxtApp();
+  const { $api } = useNuxtApp() as unknown as {
+    $api: <T>(url: string, opts?: { query?: Record<string, unknown> }) => Promise<T>;
+  };
 
   const statusRef = toRef(status);
   const isEnabled = toRef(enabled);
 
-  const queryStatus = computed<PlayerStatus | undefined>(() => {
+  const queryStatus = computed<PlayerStatus | typeof OPTION_FILTER_ALL>(() => {
     const value = statusRef.value;
-    if (!value) return PlayerStatus.ACTIVE;
-    if (value === PlayerStatus.ACTIVE || value === PlayerStatus.INACTIVE) {
+    if (
+      value === PlayerStatus.ACTIVE ||
+      value === PlayerStatus.INACTIVE ||
+      value === OPTION_FILTER_ALL
+    ) {
       return value;
     }
-    return undefined;
+    return PlayerStatus.ACTIVE;
   });
 
-  const { data } = useAsyncData(
-    () => `statistics-available-players-${queryStatus.value ?? "all"}`,
+  const { data, pending, error } = useAsyncData(
+    () => `statistics-available-players-${queryStatus.value}`,
     async () => {
-      if (!isEnabled.value) return Promise.resolve(null);
+      if (!isEnabled.value) return null;
 
-      const fetchPlayers = (status?: PlayerStatus) =>
-        $api<{
-          data: {
-            id: string;
-            firstName: string;
-            lastName: string;
-            nickname?: string | null;
-          }[];
-        }>("/api/v1/players", {
-          query: {
-            limit: 200,
-            ...(status ? { status } : {}),
-          },
+      const fetchPage = (page: number) =>
+        $api<PlayerListResponse>("/api/v1/players", {
+          query: { limit: PAGE_SIZE, page, status: queryStatus.value },
         });
 
-      if (queryStatus.value) {
-        return fetchPlayers(queryStatus.value);
+      const first = await fetchPage(1);
+      const byId = new Map<string, PlayerRow>();
+      const collect = (rows: PlayerRow[]) => {
+        for (const row of rows) byId.set(row.id, row);
+      };
+      collect(first.data);
+
+      const totalPages = first.meta?.totalPages ?? 1;
+      for (let page = 2; page <= totalPages; page++) {
+        collect((await fetchPage(page)).data);
       }
 
-      const [activePlayers, inactivePlayers] = await Promise.all([
-        fetchPlayers(PlayerStatus.ACTIVE),
-        fetchPlayers(PlayerStatus.INACTIVE),
-      ]);
-
-      const mergedById = new Map<string, (typeof activePlayers.data)[number]>();
-      for (const player of activePlayers.data)
-        mergedById.set(player.id, player);
-      for (const player of inactivePlayers.data)
-        mergedById.set(player.id, player);
-
-      return { data: [...mergedById.values()] };
+      return { data: [...byId.values()] };
     },
     { server: false, watch: [queryStatus, isEnabled] },
   );
 
-  const availablePlayers = computed((): SelectItem[] => {
+  const availablePlayers = computed((): AvailablePlayerItem[] => {
     return (data.value?.data ?? [])
       .map((p) => ({
         value: p.id,
         label: `${p.firstName} ${p.lastName}`.trim(),
+        status: p.status ?? null,
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
   });
 
-  return { availablePlayers };
+  return { availablePlayers, pending, error };
 }

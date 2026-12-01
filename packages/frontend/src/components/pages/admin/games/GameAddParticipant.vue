@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { SelectItem } from "@nuxt/ui";
 import type { Game } from "@ministrosfc/shared";
-import { PlayerStatus, type Position } from "@ministrosfc/shared";
+import { OPTION_FILTER_ALL, type Position } from "@ministrosfc/shared";
+import UiPlayerSelect from "~/components/ui/Player/Select.vue";
 import UiPositionSelect from "~/components/ui/Position/Select.vue";
 import { useAdminGamesStore } from "~/stores/admin-games";
 import { useGames } from "~/composables/useGames";
@@ -20,8 +20,9 @@ const modelValue = ref<string | null>(null);
 const chosenPosition = ref<Position | undefined>(undefined);
 const { t } = useI18n();
 
-const { availablePlayers } = useStatisticsAvailablePlayers(PlayerStatus.ACTIVE);
-const nonParticipantPlayers = computed<SelectItem[]>(() => {
+const { availablePlayers, pending, error } =
+  useStatisticsAvailablePlayers(OPTION_FILTER_ALL);
+const nonParticipantPlayers = computed(() => {
   return availablePlayers.value.filter((player) => {
     const playerId = player.value;
     const isPlayerAlreadyParticipating = props.game?.participants.find(
@@ -78,7 +79,7 @@ async function handleSelectPlayer(participantId: string | null) {
     />
   </div>
   <div>
-    <USelectMenu
+    <UiPlayerSelect
       id="player-select"
       :disabled="store.isGameParticipantsFull"
       :title="
@@ -87,15 +88,11 @@ async function handleSelectPlayer(participantId: string | null) {
           : 'Elegí un jugador'
       "
       :model-value="modelValue"
-      @update:model-value="handleSelectPlayer"
       :items="nonParticipantPlayers"
-      value-key="value"
-      label-key="label"
-      placeholder="Elegí un jugador"
-      :search-input="true"
-      :clear="true"
+      :loading="pending"
+      :error="!!error"
       class="w-full"
-      :ui="{ content: 'min-w-fit' }"
+      @update:model-value="handleSelectPlayer"
     />
   </div>
   <div
