@@ -15,6 +15,10 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Fixed
+
+- **cms**: the CSV import no longer gets interrupted by Fly autostopping the machine mid-run, and request logs no longer leak auth headers. See `packages/cms/CHANGELOG.md`.
+
 ---
 
 ## [0.20.0] - 2026-12-01
