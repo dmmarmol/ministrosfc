@@ -148,6 +148,9 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
         </div>
         <article class="sheet-ticket">
           <div class="sheet-ticket-in" />
+          <div class="sheet-ticket-mark" aria-hidden="true">
+            <UiCrest :size="240" />
+          </div>
           <div class="sheet-ticket-body">
             <div class="flex-1 px-6 pb-4 pt-5">
               <div class="mb-3.5 flex items-center justify-between">
