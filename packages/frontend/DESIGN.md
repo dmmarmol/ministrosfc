@@ -179,12 +179,12 @@ Flat. Depth is conveyed by rules, full-bleed black strips, and the step from whi
 
 ## Shapes
 
-Square corners throughout (0px), including the ticket notches. The one circle is the crest (`components/ui/Crest.vue`, the single place to swap in a logo image): a black disc with a white double ring and a condensed "M" monogram, a placeholder for the club crest. Borders are 3px ink for sheet edges and the stamp (6px), 1px blue for position tags, 3px dashed blue for the reserved slot. Arrows are 24-unit square-capped strokes at 3px, inheriting the surrounding color.
+Square corners throughout (0px), including the ticket notches. The one circle is the crest (`components/ui/Crest.vue`, the single place to swap in a logo image): the club logo image (`public/images/ministrosfc_logo.jpeg`, a black disc with white lines) clipped to a circle. Borders are 3px ink for sheet edges and the stamp (6px), 1px blue for position tags, 3px dashed blue for the reserved slot. Arrows are 24-unit square-capped strokes at 3px, inheriting the surrounding color.
 
 ## Components
 
 ### Header and Crest
-A white sheet with a 3px ink bottom rule. Crest (36px black circle, white "M", the shared `UiCrest` component) and wordmark "Ministros FC" in display type at left; Ingresar or the profile menu at right; four blue uppercase labels below (Inicio, Plantilla, Calendario, Estadísticas), where the active one turns ink and underlined. Hover underlines. A skip link to the content is the first element.
+A white sheet with a 3px ink bottom rule. Crest (36px round club logo image, the shared `UiCrest` component) and wordmark "Ministros FC" in display type at left; Ingresar or the profile menu at right; four blue uppercase labels below (Inicio, Plantilla, Calendario, Estadísticas), where the active one turns ink and underlined. Hover underlines. A skip link to the content is the first element.
 
 ### Next-Game Ticket
 On the home the next game is a match ticket, not a heading and a strip. A paper ticket with a 3px ink border, tilted -2deg, sits over a second blank ticket tilted +1.6deg and offset down; only its lower sliver shows ("Ministros FC / Desde 2023" in blue labels). The tilt is the only decoration and straightens to 0 on hover or focus (420ms, same ease as the stamp; none under reduced motion).

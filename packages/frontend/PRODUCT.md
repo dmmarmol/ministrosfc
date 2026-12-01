@@ -40,12 +40,12 @@ Its lasting value is the **stats and history archive**: a durable record of play
 ## Brand Commitments
 
 - The club name is **Ministros FC**, and "Desde 2023" (since 2023) is part of its identity.
-- The real crest is a **black circle with white lines on it**. The maintainer has the file but it is not in the repository yet; it is to be supplied. Until then the interface uses an "M" monogram placeholder.
+- The real crest is a **black circle with white lines on it**. The file is `public/images/ministrosfc_logo.jpeg`, rendered by `components/ui/Crest.vue`.
 
 ## Evidence on Hand
 
 - Real data lives in the app database (players, games, opponents, tournaments); a `data/` directory exists at the repo root.
-- No real crest or logo asset is in the repository. Do not invent or redraw one; wait for the maintainer's file.
+- The real crest is in the repository (`public/images/ministrosfc_logo.jpeg`). Do not invent or redraw one; use that file.
 - No testimonials, press or sponsor material exists. Do not fabricate any.
 
 ## Product Principles
