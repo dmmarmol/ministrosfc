@@ -11,6 +11,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). Version bump only; see the root changelog for the full release.
+
+---
+
 ## [0.19.0] - 2026-12-01
 
 ### Summary

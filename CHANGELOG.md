@@ -17,6 +17,23 @@ Per-package history is maintained in each package's own changelog:
 
 ---
 
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Minor release: the club's real logo replaces the "M" placeholder crest, gets its own favicon, and appears as a faded watermark on the home match ticket.
+
+### Changed
+
+- The club crest in the header and the match ticket is the real club logo image instead of a black circle with a white "M".
+
+### Added
+
+- Favicon (`public/favicon.jpeg`), a separate copy of the logo so the tab icon can be replaced independently.
+- Home match ticket: a faded logo watermark centered on the right edge, showing only its left half.
+
+---
+
 ## [0.19.0] - 2026-12-01
 
 ### Summary

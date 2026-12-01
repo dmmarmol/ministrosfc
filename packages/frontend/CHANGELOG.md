@@ -13,6 +13,23 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ---
 
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). See the root changelog for the full release.
+
+### Changed
+
+- Club crest: the black circle with a white "M" placeholder is replaced by the real club logo image (`public/images/ministrosfc_logo.jpeg`) in the header and the match ticket.
+
+### Added
+
+- Home match ticket: a faded watermark of the club logo, centered on the right edge so only its left half shows.
+- Favicon: the browser tab icon is `public/favicon.jpeg`, a separate copy of the club logo that can be replaced without touching the crest image.
+
+---
+
 ## [0.19.0] - 2026-12-01
 
 ### Summary
