@@ -11,6 +11,19 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.1 release (CSV import keep-alive and log redaction). See the root changelog for the full release.
+
+### Fixed
+
+- CSV import jobs no longer die when Fly autostops an idle machine: while a job runs, the machine pings its own public health URL every 10 seconds so the proxy sees traffic (no-op outside Fly; `KEEP_ALIVE_URL` overrides the target).
+- Request logs no longer include the `authorization` and `cookie` request headers or the `set-cookie` response header.
+
+---
+
 ## [0.20.0] - 2026-12-01
 
 ### Summary

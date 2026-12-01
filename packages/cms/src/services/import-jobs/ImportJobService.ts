@@ -3,6 +3,7 @@ import type { CsvImportResultDTO } from "@ministrosfc/shared";
 import { prisma } from "../../config/database";
 import { getRedisClient } from "../../config/redis";
 import { logger } from "../../utils/logger";
+import { startKeepAlive } from "../../utils/keepAlive";
 import { CsvImportService } from "../csv-import";
 import type {
   CsvImportInput,
@@ -321,6 +322,7 @@ export class ImportJobService {
         })
         .catch(() => undefined);
     }, 15000);
+    const stopKeepAlive = startKeepAlive();
 
     try {
       await prisma.importJob.update({
@@ -362,6 +364,7 @@ export class ImportJobService {
       throw error;
     } finally {
       clearInterval(heartbeatTimer);
+      stopKeepAlive();
     }
   }
 }
