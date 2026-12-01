@@ -50,8 +50,10 @@ const effectiveStatus = computed(() =>
   resolveRosterStatus(search.value, statusFilter.value as RosterStatusFilter),
 );
 
+// The key carries the status so a payload cached for one filter (the signed-out default render is
+// ACTIVE) is never reused to hydrate another filter opened directly through the URL.
 const { data, pending } = await useAsyncData(
-  "roster",
+  () => `roster-${effectiveStatus.value}`,
   () =>
     $api<{ data: PlayerPublic[] }>("/api/v1/players", {
       query: {
