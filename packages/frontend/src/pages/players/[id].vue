@@ -9,8 +9,8 @@ import PlayerPositions from "~/components/pages/player/PlayerPositions.vue";
 import PlayerGoalkeeperStats from "~/components/pages/player/PlayerGoalkeeperStats.vue";
 import { useAuthStore } from "~/stores/auth";
 import { useUrlFilter } from "~/composables/useUrlFilter";
-import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
-import { resolveSsrFailureStatus } from "~/utils/playerShare";
+import { OPTION_FILTER_ALL, PositionDisplayName } from "@ministrosfc/shared";
+import { buildPlayerShareMeta, resolveSsrFailureStatus } from "~/utils/playerShare";
 
 
 const { t } = useI18n();
@@ -61,11 +61,59 @@ function onYearChange(newYear: string) {
   yearFilter.value = newYear === OPTION_FILTER_ALL ? "" : newYear;
 }
 
+const appUrl = useRuntimeConfig().public.appUrl as string;
+
+const shareMeta = computed(() => {
+  const p = player.value;
+  if (!p) return null;
+  const parts: string[] = [];
+  if (p.position) {
+    parts.push(
+      t("playersDetail.compartirDescripcion", {
+        position: PositionDisplayName[p.position] ?? p.position,
+        number: p.jerseyNumber ?? "-",
+      }),
+    );
+  }
+  if (stats.value) {
+    parts.push(
+      t("playersDetail.compartirEstadisticas", {
+        appearances: stats.value.appearances,
+        goals: stats.value.goalsScored,
+        assists: stats.value.assists,
+      }),
+    );
+  }
+  return buildPlayerShareMeta({
+    origin: appUrl,
+    path: route.path,
+    title: `${p.firstName} ${p.lastName}`,
+    description: parts.join(" — ") || t("layoutsSheet.ministrosFc"),
+    photoUrl: p.photoUrl,
+    fallbackImage: "/images/ministrosfc_logo.jpeg",
+  });
+});
+
 useHead(() => ({
   title: player.value
     ? `${player.value.firstName} ${player.value.lastName}`
     : t("playersDetail.jugadorNoEncontrado2"),
+  link: shareMeta.value ? [{ rel: "canonical", href: shareMeta.value.url }] : [],
 }));
+
+useSeoMeta({
+  ogType: "profile",
+  ogSiteName: t("layoutsSheet.ministrosFc"),
+  ogTitle: () => shareMeta.value?.title,
+  ogDescription: () => shareMeta.value?.description,
+  ogImage: () => shareMeta.value?.image,
+  ogUrl: () => shareMeta.value?.url,
+  description: () => shareMeta.value?.description,
+  twitterCard: "summary",
+  twitterTitle: () => shareMeta.value?.title,
+  twitterDescription: () => shareMeta.value?.description,
+  twitterImage: () => shareMeta.value?.image,
+});
 </script>
 
 <template>

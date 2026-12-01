@@ -45,6 +45,8 @@ vi.stubGlobal("computed", computed);
 vi.stubGlobal("watch", watch);
 vi.stubGlobal("definePageMeta", vi.fn());
 vi.stubGlobal("useHead", vi.fn());
+vi.stubGlobal("useSeoMeta", vi.fn());
+vi.stubGlobal("useRuntimeConfig", () => ({ public: { appUrl: "https://example.test" } }));
 vi.stubGlobal("onMounted", onMounted);
 vi.stubGlobal("navigateTo", vi.fn());
 vi.stubGlobal("useRoute", () => route);

@@ -287,7 +287,9 @@
     "cargandoJugador": "Cargando jugador…",
     "estadisticasPorEquipoRival": "Estadísticas por equipo rival",
     "jugadorNoEncontrado": "Jugador no encontrado.",
-    "jugadorNoEncontrado2": "Jugador no encontrado"
+    "jugadorNoEncontrado2": "Jugador no encontrado",
+    "compartirDescripcion": "{position} · Camiseta #{number}",
+    "compartirEstadisticas": "{appearances} partidos · {goals} goles · {assists} asist."
   },
   "positionNumber": {
     "camiseta": "Camiseta"
