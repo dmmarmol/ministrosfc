@@ -552,6 +552,21 @@ body:has(.sheet-world) {
     0 calc(100% - var(--stub) - 13px)
   );
 }
+/* Watermark: the club logo, faded, centered on the right edge so only its
+   left half shows (the ticket edge cuts the rest). Sits inside the 3px frame. */
+.sheet-ticket-mark {
+  position: absolute;
+  inset: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sheet-ticket-mark > * {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  opacity: 0.08;
+  transform: translate(50%, -50%) scale(0.75);
+}
 .sheet-ticket-body {
   position: relative;
   display: flex;
@@ -636,6 +651,9 @@ body:has(.sheet-world) {
       calc(100% - var(--side) - 10px) 100%,
       0 100%
     );
+  }
+  .sheet-ticket-mark > * {
+    transform: translate(50%, -50%) scale(1);
   }
   .sheet-ticket-body {
     flex-direction: row;

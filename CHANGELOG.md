@@ -21,18 +21,55 @@ Per-package history is maintained in each package's own changelog:
 - The admin player status control now offers Activo, Inactivo and Auto. Activo and Inactivo pin the status so the calculation never overrides it; Auto hands it back and recalculates right away. Public pages keep showing only Activo or Inactivo.
 - New admin section `/admin/settings` (Admin only, sidebar entry "Configuración") with the setting "Cantidad mínima de partidos para que un jugador se considere activo" (1 to 4, default 2). Saving it recalculates every Auto player; the page is built to host future settings.
 - One-time backfill `npm run backfill:player-status -w @ministrosfc/cms` (also runnable on Fly) to calculate statuses after the migration; see the deployment guide.
-- A player can now play in several positions. The position is recorded per game appearance: it starts with the player's default position, admins and editors can change it in any game status (also while adding the player), and the `apariciones.csv` "Posicion" column loads historical positions (the file prevails over the default; an empty cell keeps the stored value).
-- Roster, player page and statistics show a player's current position (the latest played one). The player page lists the groups played (arquero, defensor, mediocampista, delantero) with their games, each opening to the specific positions, and shows goals conceded and clean sheets for anyone who has kept goal.
-- `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST /api/v1/games/:gameId/participants/:participantId`.
-- Reusable `requireEditorAccess` / `requireAdminAccess` guards that verify the token and the role in one middleware.
 
 ### Changed
 
 - The CSV import puts every imported player on Auto and ignores the status column (it only seeds a placeholder); the statuses are calculated once after the import.
 - `PATCH /api/v1/players/:id/status` accepts `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }`; the previous `{ status }` body still works and pins the status. Guests cannot be set to Auto (422).
-- The roster position filter and ordering use the current position. Wing-backs (RWB, LWB) now appear in the Mediocampo section of the roster; RB and LB stay in Defensa.
-- Existing appearances take the player's default position through a migration, so history starts filled and later changes of the default do not rewrite it.
 
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Minor release: the club's real logo replaces the "M" placeholder crest, gets its own favicon, and appears as a faded watermark on the home match ticket.
+
+### Changed
+
+- The club crest in the header and the match ticket is the real club logo image instead of a black circle with a white "M".
+
+### Added
+
+- Favicon (`public/favicon.jpeg`), a separate copy of the logo so the tab icon can be replaced independently.
+- Home match ticket: a faded logo watermark centered on the right edge, showing only its left half.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Minor release (spec 026): a player can play in several positions. The position is recorded for each game, players show their latest position, and the player page lists the positions they have played and their record as goalkeeper.
+
+### Changed
+
+- Roster, player page and statistics show a player's current position (latest played game); the roster filter and order use it.
+- Wing-backs (RWB, LWB) are listed under Mediocampo on the roster; RB and LB stay under Defensa.
+- Existing appearances take the player's default position through a migration, so history starts filled and later changes of the default do not rewrite it.
+- In local development the browser no longer reuses API responses for five minutes; production keeps its cache windows.
+
+### Added
+
+- Position per game appearance: seeded from the player's default, editable by admins and editors in any game status, and selectable when adding a player to a game.
+- `apariciones.csv` import and the `seed-import` script load the `Posicion` column (the file prevails over the default, an empty cell keeps the stored value, unknown values warn).
+- Player page: positions played grouped by line with their games, each opening to the specific positions, plus a goalkeeper record (games, goals conceded, clean sheets) for anyone who has kept goal.
+- `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST …/participants/:participantId`.
+- Reusable `requireEditorAccess` / `requireAdminAccess` guards, and shared `PositionGroup` and position-history types.
+
+### Fixed
+
+- The all-players statistics table no longer keeps a stale position (or a deleted player) after a position change.
 
 ---
 

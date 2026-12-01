@@ -16,6 +16,30 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - `SettingsService` and `GET /api/v1/settings`, `PATCH /api/v1/settings/:key` (Admin only) with the registry in `@ministrosfc/shared`; a failed recalculation rolls the saved value back.
 - `hideStatusMode` middleware: `statusMode` is removed from every JSON response unless the caller is an EDITOR or ADMIN, and responses vary on `Authorization`.
 - `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`, compiled into the image).
+
+### Changed
+
+- `PATCH /players/:id/status` body and the multipart create/update fields accept `statusMode`; guests are forced to MANUAL at every creation site.
+- CSV import writes `statusMode = AUTO` and runs one recalculation after the appearances.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.20.0 release (club logo, favicon and ticket watermark). Version bump only; see the root changelog for the full release.
+
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
+### Added
+
 - `GameParticipant.position` (migration `participant_position`, backfilled from `Player.position`), `PATCH …/participants/:participantId/position`, optional `position` when adding a participant, and `GET /statistics/players/:id/positions` (grouped counts and goalkeeper record).
 - `currentPosition` on player reads and statistics tables, derived from the latest played appearance; the `position` filter of `GET /players` applies to it.
 - `apariciones.csv` import reads the `Posicion` column (accented header accepted): the file prevails, an empty cell keeps the stored position, unknown values add a warning.
@@ -24,14 +48,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The all-players statistics table is cleared when a position changes, so it no longer shows a stale position (or a deleted player) for up to five minutes.
 - In local development the browser no longer reuses API responses for five minutes: public GET routes answer `no-cache` (revalidated through the ETag) when `NODE_ENV=development`, so edits show without a manual reload. Production and tests keep the existing cache windows.
 
 ### Changed
 
-- `PATCH /players/:id/status` body and the multipart create/update fields accept `statusMode`; guests are forced to MANUAL at every creation site.
-- CSV import writes `statusMode = AUTO` and runs one recalculation after the appearances.
 - Player list cache version bumped to `v5` (adds `currentPosition`).
-
 
 ---
 
