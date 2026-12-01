@@ -1,6 +1,7 @@
 import { prisma } from "../config/database";
 import { logger } from "../utils/logger";
 import { GameStatus } from "@ministrosfc/shared";
+import { PlayerStatusService } from "../services/PlayerStatusService";
 
 /**
  * Background job that auto-transitions game statuses:
@@ -34,6 +35,11 @@ export async function runGameStatusTransitions(): Promise<void> {
         { toInProgress: toInProgress.count, toCompleted: toCompleted.count },
         "GameStatusTransitionJob: transitions applied",
       );
+    }
+
+    // Spec 025: one recalculation per batch, not per game.
+    if (toCompleted.count > 0) {
+      await PlayerStatusService.recalculateSafely("game-transition-job");
     }
   } catch (err) {
     logger.error({ err }, "GameStatusTransitionJob: error during transitions");

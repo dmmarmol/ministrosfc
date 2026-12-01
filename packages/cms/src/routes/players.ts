@@ -17,6 +17,12 @@ import { z } from "zod";
 import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
 import type { PlayerCreateDTO } from "@ministrosfc/shared";
 import { PlayerType, PlayerStatus } from "@prisma/client";
+import {
+  playerStatusChangeSchema,
+  playerStatusFormFields,
+  requireStatusForManualMode,
+} from "../types/players";
+import type { PlayerStatusChange } from "../types/players";
 import { logger } from "../utils/logger";
 import { setCacheControl } from "../utils/http-cache";
 
@@ -26,7 +32,8 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-const playerCreateSchema = z.object({
+const playerBaseSchema = z.object({
+  ...playerStatusFormFields,
   firstName: z.string().min(1).max(255),
   lastName: z.string().min(1).max(255),
   nickname: z.string().max(100).optional(),
@@ -64,11 +71,10 @@ const playerCreateSchema = z.object({
   "contact.emergencyContact": z.string().optional(),
 });
 
-const playerUpdateSchema = playerCreateSchema.partial();
-
-const playerStatusSchema = z.object({
-  status: z.enum(PlayerStatus),
-});
+const playerCreateSchema = playerBaseSchema.superRefine(requireStatusForManualMode);
+const playerUpdateSchema = playerBaseSchema
+  .partial()
+  .superRefine(requireStatusForManualMode);
 
 const playerExtendSchema = z.preprocess(
   (value) => {
@@ -230,11 +236,11 @@ router.patch(
   authenticate,
   requireRole("DT"),
   validate(uuidSchema, "params"),
-  validate(playerStatusSchema),
+  validate(playerStatusChangeSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const role = req.user!.role;
-      const { status } = req.body as { status: PlayerStatus };
+      const change = req.body as PlayerStatusChange;
 
       // T045: DT can only set status on GUEST players
       if (role === "DT") {
@@ -249,13 +255,18 @@ router.patch(
         }
       }
 
-      const player =
-        status === PlayerStatus.INACTIVE
-          ? await PlayerService.deactivatePlayer(req.params.id!)
-          : await PlayerService.reactivatePlayer(req.params.id!);
+      const player = await PlayerService.setStatusSelection(
+        req.params.id!,
+        change,
+      );
 
       logger.info(
-        { playerId: player.id, status, adminId: req.user?.userId },
+        {
+          playerId: player.id,
+          statusMode: player.statusMode,
+          status: player.status,
+          adminId: req.user?.userId,
+        },
         "Player status changed",
       );
       res.json({ data: player });

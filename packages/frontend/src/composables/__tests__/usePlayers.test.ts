@@ -124,4 +124,51 @@ describe("usePlayers", () => {
       }),
     );
   });
+
+  describe("updatePlayerStatusSelection", () => {
+    it("pins a status with PATCH /players/:id/status", async () => {
+      mocks.fetch.mockResolvedValue({
+        data: { ...player(), status: PlayerStatus.INACTIVE, statusMode: "MANUAL" },
+      });
+      const { updatePlayerStatusSelection } = usePlayers();
+
+      const updated = await updatePlayerStatusSelection(
+        "player-1",
+        PlayerStatus.INACTIVE,
+      );
+
+      expect(mocks.fetch).toHaveBeenCalledWith(
+        "https://cms.test/api/v1/players/player-1/status",
+        expect.objectContaining({
+          method: "PATCH",
+          headers: { Authorization: "Bearer test-access-token" },
+          body: { statusMode: "MANUAL", status: "INACTIVE" },
+        }),
+      );
+      expect(updated.status).toBe(PlayerStatus.INACTIVE);
+    });
+
+    it("hands the status to the calculation with Auto", async () => {
+      mocks.fetch.mockResolvedValue({
+        data: { ...player(), statusMode: "AUTO" },
+      });
+      const { updatePlayerStatusSelection } = usePlayers();
+
+      await updatePlayerStatusSelection("player-1", "AUTO");
+
+      expect(mocks.fetch).toHaveBeenCalledWith(
+        "https://cms.test/api/v1/players/player-1/status",
+        expect.objectContaining({ body: { statusMode: "AUTO" } }),
+      );
+    });
+
+    it("surfaces the server error (for example Auto on a guest)", async () => {
+      mocks.fetch.mockRejectedValue(new Error("422"));
+      const { updatePlayerStatusSelection } = usePlayers();
+
+      await expect(
+        updatePlayerStatusSelection("guest-1", "AUTO"),
+      ).rejects.toThrow("422");
+    });
+  });
 });

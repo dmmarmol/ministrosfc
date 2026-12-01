@@ -11,6 +11,19 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- `PlayerStatusMode`, `PlayerStatusSelection`, `PlayerStatusChangePayload`, `PLAYER_STATUS_SELECTION_AUTO` and an optional `Player.statusMode` (admin responses only).
+- `settings.ts`: `AppSettingKey`, `APP_SETTING_DEFINITIONS` registry, `findAppSettingDefinition`, `PLAYER_STATUS_WINDOW_GAMES` and the `AppSettingDTO` / `UpdateAppSettingResponse` contracts.
+
+---
+
 ## [0.20.1] - 2026-12-01
 
 ### Summary

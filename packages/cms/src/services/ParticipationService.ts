@@ -1,6 +1,7 @@
 import { prisma } from "../config/database";
 import { GameParticipantModel } from "../models/GameParticipant";
 import { PlayerModel } from "../models/Player";
+import { PlayerStatusService } from "./PlayerStatusService";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
 import { type ConfirmationStatus, type Role, GameStatus } from "@prisma/client";
@@ -186,7 +187,21 @@ const ParticipationService = {
     );
     if (!existing)
       throw createError("No se encontró el participante.", 404, ErrorCode.NOT_FOUND);
-    return GameParticipantModel.updateStatus(gameId, playerId, status);
+    const updated = await GameParticipantModel.updateStatus(
+      gameId,
+      playerId,
+      status,
+    );
+
+    // Spec 025: attendance of a COMPLETED game changed
+    const game = await prisma.game.findUnique({
+      where: { id: gameId },
+      select: { status: true },
+    });
+    if (game?.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
+    return updated;
   },
 
   /** T018: Return signup page DTO (authenticated view, full guest lastName) */
@@ -355,6 +370,7 @@ const ParticipationService = {
             lastName: dto.lastName,
             playerType: "GUEST",
             status: "ACTIVE",
+            statusMode: "MANUAL",
             invitedById: requestingPlayerId,
             position: (dto.position as any) ?? null,
           },
@@ -464,6 +480,11 @@ const ParticipationService = {
     }
 
     await prisma.gameParticipant.delete({ where: { id: participantId } });
+
+    // Spec 025: attendance of a COMPLETED game changed
+    if (game.status === GameStatus.COMPLETED) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
   },
 
   /** T065: Player self-unregisters from a SCHEDULED game (idempotent) */

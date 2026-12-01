@@ -11,6 +11,26 @@ export enum PlayerStatus {
 }
 
 /**
+ * Who owns `Player.status` (spec 025). AUTO: recalculated from the team's recent games.
+ * MANUAL: pinned by an admin. Only the admin panel ever sees this value.
+ */
+export enum PlayerStatusMode {
+  AUTO = "AUTO",
+  MANUAL = "MANUAL",
+}
+
+/** Value of the admin status dropdown: a pinned status, or `AUTO`. */
+export const PLAYER_STATUS_SELECTION_AUTO = "AUTO" as const;
+export type PlayerStatusSelection =
+  | PlayerStatus
+  | typeof PLAYER_STATUS_SELECTION_AUTO;
+
+/** Body of `PATCH /players/:id/status`. */
+export type PlayerStatusChangePayload =
+  | { statusMode: PlayerStatusMode.AUTO; status?: undefined }
+  | { statusMode: PlayerStatusMode.MANUAL; status: PlayerStatus };
+
+/**
  * Player position codes following Pro Evolution Soccer (PES) naming.
  * GK=Portero, CB=Defensa Central, RB/LB=Lateral, RWB/LWB=Carrilero,
  * DMF=Mediocampista Defensivo, CMF=Central, AMF=Ofensivo, RMF/LMF=Lateral medio,
@@ -180,6 +200,8 @@ export interface Player {
   address: string | null;
   playerType: PlayerType;
   status: PlayerStatus;
+  /** Admin/editor responses only; never present on public payloads. */
+  statusMode?: PlayerStatusMode;
   invitedById: string | null;
   invitedByName?: string | null;
   /** Default position (seeds new appearances; fallback for currentPosition). */
@@ -233,6 +255,7 @@ export interface PlayerCreateDTO {
 
 export interface PlayerUpdateDTO extends Partial<PlayerCreateDTO> {
   status?: PlayerStatus;
+  statusMode?: PlayerStatusMode;
 }
 
 export interface PlayerListQuery {

@@ -1,6 +1,7 @@
 import { runGameStatusTransitions } from "../../src/jobs/GameStatusTransitionJob";
 import { prisma } from "../../src/config/database";
 import { GameStatus } from "@ministrosfc/shared";
+import { PlayerStatusService } from "../../src/services/PlayerStatusService";
 
 jest.mock("../../src/config/database", () => ({
   prisma: {
@@ -8,6 +9,10 @@ jest.mock("../../src/config/database", () => ({
       updateMany: jest.fn(),
     },
   },
+}));
+
+jest.mock("../../src/services/PlayerStatusService", () => ({
+  PlayerStatusService: { recalculateSafely: jest.fn().mockResolvedValue(null) },
 }));
 
 jest.mock("../../src/utils/logger", () => ({
@@ -57,5 +62,35 @@ describe("GameStatusTransitionJob – runGameStatusTransitions", () => {
   it("does not propagate prisma errors (catches and logs)", async () => {
     mockUpdateMany.mockRejectedValue(new Error("DB error"));
     await expect(runGameStatusTransitions()).resolves.toBeUndefined();
+  });
+
+  describe("player status recalculation (spec 025)", () => {
+    const recalc = PlayerStatusService.recalculateSafely as jest.Mock;
+    beforeEach(() => recalc.mockClear());
+
+    it("recalculates exactly once when several games complete in one run", async () => {
+      mockUpdateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 3 });
+      await runGameStatusTransitions();
+      expect(recalc).toHaveBeenCalledTimes(1);
+      expect(recalc).toHaveBeenCalledWith("game-transition-job");
+    });
+
+    it("does not recalculate when no game completed", async () => {
+      mockUpdateMany
+        .mockResolvedValueOnce({ count: 2 })
+        .mockResolvedValueOnce({ count: 0 });
+      await runGameStatusTransitions();
+      expect(recalc).not.toHaveBeenCalled();
+    });
+
+    it("does not throw when the recalculation fails", async () => {
+      mockUpdateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 1 });
+      recalc.mockRejectedValueOnce(new Error("boom"));
+      await expect(runGameStatusTransitions()).resolves.toBeUndefined();
+    });
   });
 });

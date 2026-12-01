@@ -16,6 +16,7 @@ export {
 } from "./game-participant";
 export * from "./opponent-team";
 export * from "./tournament";
+export * from "./settings";
 export * from "./statistics";
 export * from "./player-positions";
 export * from "./api";

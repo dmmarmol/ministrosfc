@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { Position, PlayerType, PlayerStatus } from "@prisma/client";
+import { Position, PlayerType, PlayerStatus, PlayerStatusMode } from "@prisma/client";
 import type { ParsedJugadorRow } from "../parsers/parseJugadores";
 import type { IdMap } from "../types";
 
@@ -72,6 +72,7 @@ interface PlayerData {
   photoUrl: string;
   playerType: PlayerType;
   status: PlayerStatus;
+  statusMode: PlayerStatusMode;
   invitedById: null;
 }
 
@@ -119,6 +120,10 @@ export function buildPlayers(rows: ParsedJugadorRow[]): BuildPlayersResult {
         ? PlayerType.GUEST
         : PlayerType.REGISTERED,
       status: PlayerStatus.ACTIVE,
+      // Registered players follow the calculation; guests are always pinned (spec 025)
+      statusMode: isGuest(row.firstName, row.lastName, nickname)
+        ? PlayerStatusMode.MANUAL
+        : PlayerStatusMode.AUTO,
       invitedById: null,
     });
 

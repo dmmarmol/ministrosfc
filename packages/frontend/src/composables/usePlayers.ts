@@ -5,9 +5,11 @@ import type {
   Player,
   PlayerCreateDTO,
   PlayerListQuery,
+  PlayerStatusSelection,
   PlayerUpdateDTO,
 } from "@ministrosfc/shared";
 import { useAuthStore } from "~/stores/auth";
+import { fromStatusSelection } from "~/utils/player-status";
 
 export function usePlayers() {
   const { t } = useI18n();
@@ -73,6 +75,22 @@ export function usePlayers() {
     return response.data;
   }
 
+  /**
+   * Pins Activo/Inactivo or hands the status to the calculation (Auto).
+   * The one place the admin UI changes a player's status.
+   */
+  async function updatePlayerStatusSelection(
+    id: string,
+    selection: PlayerStatusSelection,
+  ): Promise<Player> {
+    const response = await $fetch<{ data: Player }>(`${baseUrl}/${id}/status`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: fromStatusSelection(selection),
+    });
+    return response.data;
+  }
+
   async function deletePlayer(id: string): Promise<void> {
     await $fetch(`${baseUrl}/${id}`, {
       method: "DELETE",
@@ -88,6 +106,7 @@ export function usePlayers() {
     fetchPlayerById,
     createPlayer,
     updatePlayer,
+    updatePlayerStatusSelection,
     deletePlayer,
   };
 }

@@ -1,5 +1,5 @@
 import { prisma } from "../../config/database";
-import { Foot, PlayerType } from "@prisma/client";
+import { Foot, PlayerStatusMode, PlayerType } from "@prisma/client";
 import type { CsvImportResultDTO } from "@ministrosfc/shared";
 import {
   parseCsv,
@@ -94,6 +94,9 @@ export async function importJugadores(
       nationalId: row[JugadoresCols.dni]?.trim() || null,
       photoUrl: row[JugadoresCols.imagenUrl]?.trim() || null,
       playerType: PlayerType.REGISTERED,
+      // Spec 025: every imported player is automatic. The CSV status only seeds a
+      // placeholder; the calculation after the import decides the real value.
+      statusMode: PlayerStatusMode.AUTO,
       status: mapPlayerStatus(row[JugadoresCols.status] ?? ""),
     };
 

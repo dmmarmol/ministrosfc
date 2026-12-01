@@ -10,6 +10,7 @@ import PlayersTable, {
 import { createTruthyObject } from "~/utils/object.js";
 import { defineUrlFilter } from "~/composables/useUrlFilter";
 import { useUrlFilters } from "~/composables/useUrlFilters";
+import { usePlayers } from "~/composables/usePlayers";
 
 definePageMeta({
   layout: "admin",
@@ -21,6 +22,7 @@ definePageMeta({
 useHead({ title: "Jugadores – Administración" });
 
 const { $api } = useNuxtApp();
+const { updatePlayerStatusSelection } = usePlayers();
 const playerToDelete = ref<{
   id: string;
   firstName: string;
@@ -106,10 +108,8 @@ async function toggleStatus() {
     player.status === PlayerStatus.ACTIVE
       ? PlayerStatus.INACTIVE
       : PlayerStatus.ACTIVE;
-  await $api(`/api/v1/players/${player.id}/status`, {
-    method: "PATCH",
-    body: { status: newStatus },
-  });
+  // The quick toggle pins the status (MANUAL); Auto is chosen from the player form
+  await updatePlayerStatusSelection(player.id, newStatus);
   toggleStatusModalOpen.value = false;
   playerToToggleStatus.value = null;
   await refresh();

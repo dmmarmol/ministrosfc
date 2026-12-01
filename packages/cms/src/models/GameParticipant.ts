@@ -111,6 +111,7 @@ const GameParticipantModel = {
         lastName,
         playerType: "GUEST",
         status: "ACTIVE",
+        statusMode: "MANUAL",
         invitedById,
       },
     });

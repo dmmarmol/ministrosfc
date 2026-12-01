@@ -11,6 +11,27 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- `Player.statusMode` (`AUTO | MANUAL`) and the `AppSetting` table (migration `player_status_mode_app_settings`; existing players become AUTO, guests MANUAL).
+- `PlayerStatusService`: pure rule (`isActiveByAppearances`, `selectWindowGames`), `recalculate(reason, tx?)` and `recalculateSafely(reason)`, hooked into game completion (`GameService.updateGame`, `GameStatusTransitionJob` once per batch), participant changes on COMPLETED games, the CSV import, the settings save and the switch to Auto.
+- `SettingsService` and `GET /api/v1/settings`, `PATCH /api/v1/settings/:key` (Admin only) with the registry in `@ministrosfc/shared`; a failed recalculation rolls the saved value back.
+- `hideStatusMode` middleware: `statusMode` is removed from every JSON response unless the caller is an EDITOR or ADMIN, and responses vary on `Authorization`.
+- `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`, compiled into the image).
+
+### Changed
+
+- `PATCH /players/:id/status` body and the multipart create/update fields accept `statusMode`; guests are forced to MANUAL at every creation site.
+- CSV import writes `statusMode = AUTO` and runs one recalculation after the appearances.
+
+---
+
 ## [0.20.1] - 2026-12-01
 
 ### Summary

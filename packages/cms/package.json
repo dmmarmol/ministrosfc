@@ -1,6 +1,6 @@
 {
     "name": "@ministrosfc/cms",
-    "version": "0.20.1",
+    "version": "0.21.0",
     "description": "Ministros FC CMS Backend API",
     "main": "dist/main.js",
     "scripts": {
@@ -19,13 +19,14 @@
         "prisma:studio": "prisma studio",
         "db:reset": "prisma migrate reset --force --skip-seed && ts-node --project tsconfig.json src/public/scripts/seed-admin.ts",
         "seed": "ts-node src/scripts/seed-db.ts",
+        "backfill:player-status": "ts-node --project tsconfig.json -r dotenv/config src/jobs/backfill-player-status.ts",
         "seed:import": "ts-node --project tsconfig.json -r dotenv/config src/scripts/seed-import.ts"
     },
     "prisma": {
         "seed": "ts-node src/scripts/seed-db.ts"
     },
     "dependencies": {
-        "@ministrosfc/shared": "^0.20.1",
+        "@ministrosfc/shared": "^0.21.0",
         "@nestjs/common": "^10.3.0",
         "@nestjs/core": "^10.3.0",
         "@nestjs/platform-express": "^10.3.0",

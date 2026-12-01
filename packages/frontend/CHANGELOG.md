@@ -13,6 +13,24 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ---
 
+## [0.21.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.21.0 release (automatic player status). See the root [CHANGELOG.md](../../CHANGELOG.md) for the full picture.
+
+### Added
+
+- Admin player status control with Activo, Inactivo and Auto (`PlayerStatusSelectionSelect`), including the resulting status badge while Auto is selected; `usePlayers().updatePlayerStatusSelection` and the mappers in `utils/player-status.ts` are the one place the payload is built.
+- Admin settings page `/admin/settings` (Admin only) with `SettingsList`, `SettingNumberField` and `useAppSettings`, plus the "Configuración" sidebar link for Admin.
+
+### Changed
+
+- The admin player form sends `statusMode` (and `status` only when pinned); the edit page passes the current mode so editing other fields never changes it.
+- The quick Activar/Desactivar toggle in the admin player list goes through the composable.
+
+---
+
 ## [0.20.1] - 2026-12-01
 
 ### Summary
