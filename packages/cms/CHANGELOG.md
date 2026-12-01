@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Part of the 0.19.0 release (per-game positions, spec 026). See the root changelog for the full release.
+
 ### Added
 
 - `GameParticipant.position` (migration `participant_position`, backfilled from `Player.position`), `PATCH …/participants/:participantId/position`, optional `position` when adding a participant, and `GET /statistics/players/:id/positions` (grouped counts and goalkeeper record).
@@ -19,12 +27,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The all-players statistics table is cleared when a position changes, so it no longer shows a stale position (or a deleted player) for up to five minutes.
 - In local development the browser no longer reuses API responses for five minutes: public GET routes answer `no-cache` (revalidated through the ETag) when `NODE_ENV=development`, so edits show without a manual reload. Production and tests keep the existing cache windows.
 
 ### Changed
 
 - Player list cache version bumped to `v5` (adds `currentPosition`).
-
 
 ---
 

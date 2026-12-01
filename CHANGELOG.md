@@ -15,18 +15,32 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Added
+---
 
-- A player can now play in several positions. The position is recorded per game appearance: it starts with the player's default position, admins and editors can change it in any game status (also while adding the player), and the `apariciones.csv` "Posicion" column loads historical positions (the file prevails over the default; an empty cell keeps the stored value).
-- Roster, player page and statistics show a player's current position (the latest played one). The player page lists the groups played (arquero, defensor, mediocampista, delantero) with their games, each opening to the specific positions, and shows goals conceded and clean sheets for anyone who has kept goal.
-- `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST /api/v1/games/:gameId/participants/:participantId`.
-- Reusable `requireEditorAccess` / `requireAdminAccess` guards that verify the token and the role in one middleware.
+## [0.19.0] - 2026-12-01
+
+### Summary
+
+Minor release (spec 026): a player can play in several positions. The position is recorded for each game, players show their latest position, and the player page lists the positions they have played and their record as goalkeeper.
 
 ### Changed
 
-- The roster position filter and ordering use the current position. Wing-backs (RWB, LWB) now appear in the Mediocampo section of the roster; RB and LB stay in Defensa.
+- Roster, player page and statistics show a player's current position (latest played game); the roster filter and order use it.
+- Wing-backs (RWB, LWB) are listed under Mediocampo on the roster; RB and LB stay under Defensa.
 - Existing appearances take the player's default position through a migration, so history starts filled and later changes of the default do not rewrite it.
+- In local development the browser no longer reuses API responses for five minutes; production keeps its cache windows.
 
+### Added
+
+- Position per game appearance: seeded from the player's default, editable by admins and editors in any game status, and selectable when adding a player to a game.
+- `apariciones.csv` import and the `seed-import` script load the `Posicion` column (the file prevails over the default, an empty cell keeps the stored value, unknown values warn).
+- Player page: positions played grouped by line with their games, each opening to the specific positions, plus a goalkeeper record (games, goals conceded, clean sheets) for anyone who has kept goal.
+- `PATCH /api/v1/games/:gameId/participants/:participantId/position`, `GET /api/v1/statistics/players/:id/positions` and an optional `position` on `POST …/participants/:participantId`.
+- Reusable `requireEditorAccess` / `requireAdminAccess` guards, and shared `PositionGroup` and position-history types.
+
+### Fixed
+
+- The all-players statistics table no longer keeps a stale position (or a deleted player) after a position change.
 
 ---
 
