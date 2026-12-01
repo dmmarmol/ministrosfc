@@ -37,6 +37,19 @@ Minor release (spec 025): a player's Activo/Inactivo status is now calculated fr
 
 ---
 
+## [0.20.1] - 2026-12-01
+
+### Summary
+
+Patch release: the CSV import no longer dies when Fly.io autostops an idle machine mid-run, and request logs no longer leak auth credentials.
+
+### Fixed
+
+- CSV import jobs survive Fly autostop: while a job runs, the machine pings its own public health URL every 10 seconds so the proxy keeps seeing traffic (previously the job ended as `JOB_INTERRUPTED`).
+- Request logs no longer include the `authorization` and `cookie` request headers or the `set-cookie` response header.
+
+---
+
 ## [0.20.0] - 2026-12-01
 
 ### Summary
