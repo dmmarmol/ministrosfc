@@ -61,7 +61,9 @@ function onYearChange(newYear: string) {
   yearFilter.value = newYear === OPTION_FILTER_ALL ? "" : newYear;
 }
 
-const appUrl = useRuntimeConfig().public.appUrl as string;
+// Absolute share URLs need the public origin; fall back to the request's own when unconfigured.
+const appUrl =
+  (useRuntimeConfig().public.appUrl as string | undefined) || useRequestURL().origin;
 
 const shareMeta = computed(() => {
   const p = player.value;
