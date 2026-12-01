@@ -58,6 +58,11 @@ describe("ParticipantPositionCell", () => {
     expect((wrapper.get("select").element as HTMLSelectElement).value).toBe("CB");
   });
 
+  it("fills the whole width of its table column", () => {
+    const { wrapper } = mountCell("CF");
+    expect(wrapper.get("select").classes()).toContain("w-full");
+  });
+
   it("saves the chosen position once and shows the refreshed game's value", async () => {
     const refreshed = { id: "g1", participants: [{ id: "gp1", position: "GK" }] };
     updateGameParticipantPosition.mockResolvedValue(refreshed);

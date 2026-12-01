@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useAttrs } from "vue";
 import type { SelectItem } from "#ui/types";
 import {
   Position,
@@ -9,6 +10,9 @@ import { resolveSelectedValue } from "~/utils/object";
 import Label from "./Label.vue";
 
 const { t } = useI18n();
+const attrs = useAttrs();
+// `size` falls through to the menu; the label in the closed field follows it.
+const labelSize = computed(() => (attrs.size === "sm" ? "sm" : "md"));
 
 const props = withDefaults(
   defineProps<{
@@ -121,6 +125,12 @@ function handleUpdate(value: unknown) {
 
   emit("update:modelValue", props.includeAll ? OPTION_FILTER_ALL : undefined);
 }
+const selectedPosition = computed<Position | null>(() => {
+  if (!props.modelValue || props.modelValue === OPTION_FILTER_ALL) {
+    return null;
+  }
+  return isPositionValue(props.modelValue) ? props.modelValue : null;
+});
 const selectedLabel = computed(() => {
   if (!props.modelValue || props.modelValue === OPTION_FILTER_ALL) {
     return undefined;
@@ -143,8 +153,15 @@ const selectedLabel = computed(() => {
     :search-input="false"
     :placeholder="placeholder"
     :label="selectedLabel"
-    :ui="{ content: 'min-w-fit', base: 'justify-between' }"
+    :ui="{ content: 'min-w-fit sheet-portal', base: 'justify-between', item: 'items-center' }"
   >
+    <template #default>
+      <span v-if="selectedPosition" class="flex min-w-0 items-center gap-2">
+        <Label :position="selectedPosition" :size="labelSize" />
+        <span class="truncate">{{ selectedLabel }}</span>
+      </span>
+      <span v-else class="truncate text-dimmed">{{ placeholder }}</span>
+    </template>
     <template #item-leading="{ item }">
       <div
         v-if="!isAllItem(item) && getItemPosition(item)"
@@ -154,7 +171,7 @@ const selectedLabel = computed(() => {
       </div>
     </template>
     <template #item-label="{ item }">
-      <div class="flex items-center py-1">
+      <div class="flex items-center">
         <span class="truncate">{{ getItemLabel(item) }}</span>
       </div>
     </template>
