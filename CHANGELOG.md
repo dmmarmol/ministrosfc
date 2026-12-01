@@ -15,13 +15,22 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Fixed
+---
 
-- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+## [1.0.0] - 2026-12-01
+
+### Summary
+
+Major release: promotes everything built since the first production release to `main` (versions 0.15.0 to 1.0.0), including the sheet redesign, URL-synced filters, multi-position players, automatic player status and the "Invitado por" player dropdown fix.
 
 ### Changed
 
 - `UiPlayerSelect` loads its own players when no list is passed and accepts `excludeIds`; the game page no longer fetches players itself.
+
+### Fixed
+
+- The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+- The public roster no longer reuses cached data from a different status filter: roster data is keyed by the selected status.
 
 ---
 
