@@ -17,6 +17,25 @@ Per-package history is maintained in each package's own changelog:
 
 ---
 
+## [1.2.1] - 2026-12-02
+
+### Summary
+
+Patch release: the top-scorers filter no longer snaps back to "Activos", the top-scorers API only lists players with goals, and player names read consistently across the home page, ranked lists and roster cards.
+
+### Changed
+
+- Home page lineup names read `Nombre "Apodo" Apellido`; the nickname and last name are left out when missing.
+- Ranked lists (top scorers, tournament scorers) and the roster card show the first name in place of a missing last name, with the nickname next to the position. A name field that is blank or "-" counts as missing.
+- `GET /api/v1/statistics/top-scorers` no longer returns players with 0 goals, and the limit counts only players who scored.
+- Roster cards fill their grid cell and line up the Position + Nickname row at the bottom of the card.
+
+### Fixed
+
+- Choosing "Todos" in the player-status filter on `/statistics/top-scorers` no longer fires a second request that resets it to "Activos".
+
+---
+
 ## [1.2.0] - 2026-12-02
 
 ### Summary
