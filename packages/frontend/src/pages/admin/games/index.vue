@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gameScoreText } from "~/utils/gameScore";
 import { ref, computed, watch, nextTick } from "vue";
 import { useNuxtApp, useAsyncData, useHead } from "nuxt/app";
 import type { AdminGame } from "@ministrosfc/shared";
@@ -309,11 +310,7 @@ function getResultTone(game: AdminGame): string {
             <td
               class="px-4 py-3 text-center text-gray-700 hidden sm:table-cell"
             >
-              {{
-                game.status === GameStatus.COMPLETED
-                  ? `${game.homeTeamScore ?? 0} – ${game.awayTeamScore ?? 0}`
-                  : "—"
-              }}
+              {{ gameScoreText(game) ?? "—" }}
             </td>
             <!-- Fecha -->
             <td class="px-4 py-3 text-gray-600 hidden sm:table-cell">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gameScoreText } from "~/utils/gameScore";
 import PositionLabel from "~/components/ui/Position/Label.vue";
 import { ref, computed } from "vue";
 import { useNuxtApp, useRoute, useAsyncData, useHead } from "nuxt/app";
@@ -115,11 +116,8 @@ async function copySignupLink() {
         <div class="flex items-center justify-between gap-4">
           <span class="text-xl font-bold">Ministros FC</span>
           <div class="text-center">
-            <p
-              v-if="game.status === GameStatus.COMPLETED"
-              class="text-3xl font-bold"
-            >
-              {{ game.homeTeamScore ?? 0 }} – {{ game.awayTeamScore ?? 0 }}
+            <p v-if="gameScoreText(game)" class="text-3xl font-bold">
+              {{ gameScoreText(game) }}
             </p>
             <p v-else class="text-lg text-gray-400">vs</p>
             <span
