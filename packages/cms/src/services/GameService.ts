@@ -10,11 +10,14 @@ import { StatisticsService } from "./StatisticsService";
 import { PlayerService } from "./PlayerService";
 import { PlayerStatusService } from "./PlayerStatusService";
 import {
+  GameLineupIssue,
   GameParticipant,
   GameResult,
+  validateGameLineup,
   type GameCreatePayload,
   type GameUpdatePayload,
 } from "@ministrosfc/shared";
+import type { ParsedGameParticipantInput } from "../types/games";
 
 /** Elapsed milliseconds for one game (100 minutes). */
 const GAME_DURATION_MS = 100 * 60 * 1000;
@@ -26,6 +29,11 @@ const NON_ADMIN_ALLOWED_FIELDS = new Set([
   "tournamentId",
   "playgroundId",
   "lineup",
+  "participants",
+  // Spec 029: anyone who can create or edit a game can record its goals.
+  // `status` stays admin-only.
+  "homeTeamScore",
+  "awayTeamScore",
 ]);
 
 interface SearchOptions {
@@ -73,8 +81,128 @@ function serializeGameParticipants(game: any): any {
   };
 }
 
+
+const LINEUP_ISSUE_MESSAGES: Record<GameLineupIssue, string> = {
+  [GameLineupIssue.DUPLICATE_PLAYER]:
+    "Hay un jugador repetido en la lista de participantes.",
+  [GameLineupIssue.OVER_CAP]:
+    "Hay más participantes que el cupo máximo del partido.",
+  [GameLineupIssue.GOALS_REQUIRE_TEAM_SCORE]:
+    "Si hay goles de jugadores, tenés que indicar los goles de Ministros.",
+  [GameLineupIssue.PLAYER_GOALS_EXCEED_TEAM_SCORE]:
+    "Los goles de los jugadores superan los goles de Ministros.",
+};
+
+/** Rejects (400) a lineup that breaks the shared consistency rules. */
+function assertValidLineup(
+  participants: ParsedGameParticipantInput[],
+  maxPlayers: number | null | undefined,
+  homeTeamScore: number | null | undefined,
+  options: { goals: boolean },
+) {
+  const issues = validateGameLineup(
+    { participants, maxPlayers, homeTeamScore },
+    options,
+  );
+  if (issues.length) {
+    throw createError(
+      issues.map((issue) => LINEUP_ISSUE_MESSAGES[issue]).join(" "),
+      400,
+      ErrorCode.VALIDATION_ERROR,
+    );
+  }
+}
+
+/** Default position of each player; rejects (400) when a player does not exist. */
+async function resolveDefaultPositions(
+  playerIds: string[],
+): Promise<Map<string, Position | null>> {
+  if (!playerIds.length) return new Map();
+  const players = await prisma.player.findMany({
+    where: { id: { in: playerIds } },
+    select: { id: true, position: true },
+  });
+  const found = new Map(players.map((p) => [p.id, p.position ?? null]));
+  const missing = playerIds.filter((id) => !found.has(id));
+  if (missing.length) {
+    throw createError(
+      "No se encontró a uno de los jugadores elegidos.",
+      400,
+      ErrorCode.PLAYER_NOT_FOUND,
+    );
+  }
+  return found;
+}
+
+function newParticipantData(
+  input: ParsedGameParticipantInput,
+  defaults: Map<string, Position | null>,
+) {
+  return {
+    playerId: input.playerId,
+    position: input.position ?? defaults.get(input.playerId) ?? null,
+    goalsScored: input.goalsScored,
+    assists: input.assists,
+    yellowCards: input.yellowCards,
+    redCards: input.redCards,
+    confirmationStatus: "CONFIRMED" as const,
+    confirmedAt: new Date(),
+  };
+}
+
+/**
+ * Nested write that makes the stored lineup equal to the desired one:
+ * delete the missing, create the new, update the kept (spec 029). Applied in
+ * the same write as the game fields, so it is atomic. Undefined = no change.
+ */
+async function buildLineupWrites(
+  current: { id: string; playerId: string }[],
+  desired: ParsedGameParticipantInput[],
+) {
+  const desiredIds = new Set(desired.map((p) => p.playerId));
+  const currentByPlayer = new Map(current.map((p) => [p.playerId, p]));
+
+  const toDelete = current.filter((p) => !desiredIds.has(p.playerId));
+  const toCreate = desired.filter((p) => !currentByPlayer.has(p.playerId));
+  const toUpdate = desired.filter((p) => currentByPlayer.has(p.playerId));
+
+  const defaults = await resolveDefaultPositions(
+    toCreate.map((p) => p.playerId),
+  );
+
+  const writes: Record<string, unknown> = {};
+  if (toDelete.length) {
+    writes.deleteMany = { id: { in: toDelete.map((p) => p.id) } };
+  }
+  if (toCreate.length) {
+    writes.create = toCreate.map((p) => newParticipantData(p, defaults));
+  }
+  if (toUpdate.length) {
+    writes.update = toUpdate.map((p) => ({
+      where: { id: currentByPlayer.get(p.playerId)!.id },
+      data: {
+        // Omitted position key = unchanged; an explicit null clears it.
+        ...("position" in p ? { position: p.position ?? null } : {}),
+        goalsScored: p.goalsScored,
+        assists: p.assists,
+        yellowCards: p.yellowCards,
+        redCards: p.redCards,
+      },
+    }));
+  }
+  return Object.keys(writes).length ? writes : undefined;
+}
+
 const GameService = {
   async createGame(dto: GameCreatePayload) {
+    const participants = (dto.participants ?? []) as ParsedGameParticipantInput[];
+    assertValidLineup(participants, dto.maxPlayers, dto.homeTeamScore, {
+      goals: true,
+    });
+    const positionDefaults = await resolveDefaultPositions(
+      participants.map((p) => p.playerId),
+    );
+
     const gameDate = new Date(dto.date);
     const endDate = new Date(gameDate.getTime() + GAME_DURATION_MS);
 
@@ -111,6 +239,13 @@ const GameService = {
     }
     if (dto.maxPlayers !== undefined) data.maxPlayers = dto.maxPlayers;
     if (dto.lineup !== undefined) data.lineup = dto.lineup;
+    if (dto.homeTeamScore !== undefined) data.homeTeamScore = dto.homeTeamScore;
+    if (dto.awayTeamScore !== undefined) data.awayTeamScore = dto.awayTeamScore;
+    if (participants.length) {
+      data.participants = {
+        create: participants.map((p) => newParticipantData(p, positionDefaults)),
+      };
+    }
 
     const game = await GameModel.create(data);
     await GameService.invalidateCache();
@@ -163,6 +298,34 @@ const GameService = {
       }
     }
 
+    // Spec 029: the lineup travels with the game and is written in the same
+    // write. Absent = untouched; the array is the full desired lineup.
+    const effectiveHomeScore =
+      dto.homeTeamScore !== undefined
+        ? dto.homeTeamScore
+        : currentGame.homeTeamScore;
+    let lineupWrites: Record<string, unknown> | undefined;
+    if (dto.participants !== undefined) {
+      const desired = dto.participants as ParsedGameParticipantInput[];
+      const maxPlayers =
+        dto.maxPlayers !== undefined ? dto.maxPlayers : currentGame.maxPlayers;
+      assertValidLineup(desired, maxPlayers, effectiveHomeScore, {
+        goals: true,
+      });
+      lineupWrites = await buildLineupWrites(
+        currentGame.participants ?? [],
+        desired,
+      );
+    } else if (dto.homeTeamScore !== undefined) {
+      // Only the team score changes: the stored player goals must still fit.
+      assertValidLineup(
+        (currentGame.participants ?? []) as ParsedGameParticipantInput[],
+        null,
+        effectiveHomeScore,
+        { goals: true },
+      );
+    }
+
     const data: any = {};
     if (dto.date) {
       const newDate = new Date(dto.date);
@@ -182,6 +345,7 @@ const GameService = {
               date: newDate,
               endDate: new Date(newDate.getTime() + GAME_DURATION_MS),
               status: GameStatus.SCHEDULED,
+              ...(lineupWrites ? { participants: lineupWrites } : {}),
             },
           });
         });
@@ -207,6 +371,7 @@ const GameService = {
     }
     if (dto.maxPlayers !== undefined) data.maxPlayers = dto.maxPlayers;
     if ("lineup" in dto) data.lineup = dto.lineup;
+    if (lineupWrites) data.participants = lineupWrites;
 
     const updated = await GameModel.update(id, data);
 
@@ -226,7 +391,12 @@ const GameService = {
       updated.status === GameStatus.COMPLETED
     ) {
       await PlayerStatusService.recalculateSafely("game-completed");
+    } else if (lineupWrites && updated.status === GameStatus.COMPLETED) {
+      // Same trigger as the per-player endpoints (attendance changed).
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
     }
+
+    if (lineupWrites) await PlayerService.invalidateCache();
 
     await GameService.invalidateCache();
     return GameService.getGameById(updated.id);
