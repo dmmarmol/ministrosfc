@@ -21,6 +21,7 @@ Per-package history is maintained in each package's own changelog:
 
 ### Changed
 
+- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029 (`029-fix-game-create-form`).
 - `NuxtLink` now prefetches a page's payload only on hover or focus (`experimental.defaults.nuxtLink.prefetchOn`), not for every link that scrolls into view, so the roster no longer fires a `_payload.json` request per visible player card.
 
 ### Fixed
