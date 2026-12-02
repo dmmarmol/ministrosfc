@@ -8,6 +8,7 @@ import PlayerStatsByRival from "~/components/pages/player/PlayerStatsByRival.vue
 import PlayerPositions from "~/components/pages/player/PlayerPositions.vue";
 import PlayerGoalkeeperStats from "~/components/pages/player/PlayerGoalkeeperStats.vue";
 import { useAuthStore } from "~/stores/auth";
+import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
 import { useUrlFilter } from "~/composables/useUrlFilter";
 import { OPTION_FILTER_ALL, PositionDisplayName } from "@ministrosfc/shared";
 import { buildPlayerShareMeta, resolveSsrFailureStatus } from "~/utils/playerShare";
@@ -31,6 +32,7 @@ const { player, pending, error: playerError, refresh: refreshPlayer } = await us
 const { stats, availableYears, error: statsError, refresh: refreshStats } = await useGetPlayerStatsById(id, { year });
 const { groups: positionGroups, goalkeeper } = await useGetPlayerPositionsById(id);
 const authStore = useAuthStore();
+const { canViewFullStatistics } = useStatisticsAccess();
 
 // Inactive players are only for signed-in visitors. The server cannot know who is signed in
 // (the session lives in browser storage), so this runs on the client once auth is restored;
@@ -158,7 +160,7 @@ useSeoMeta({
         <PlayerPositions :groups="positionGroups" class="mt-10" />
         <PlayerGoalkeeperStats :goalkeeper="goalkeeper" class="mt-10" />
 
-        <div v-if="authStore.isAuthenticated" class="mt-10">
+        <div v-if="canViewFullStatistics" class="mt-10">
           <PlayerStatsByRival :player-id="id">
             <template #header>
               <h2 class="sheet-display text-3xl">

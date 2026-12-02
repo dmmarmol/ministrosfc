@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
-import { AppSettingKey, type AppSettingDTO } from "@ministrosfc/shared";
+import {
+  AppSettingKey,
+  SettingSection,
+  type AppSettingDTO,
+} from "@ministrosfc/shared";
 
 const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
@@ -30,10 +34,21 @@ import SettingsList from "../SettingsList.vue";
 const minGames: AppSettingDTO = {
   key: AppSettingKey.PLAYERS_MIN_ACTIVE_GAMES,
   type: "integer",
+  section: SettingSection.PLAYERS,
   value: 2,
   default: 2,
   min: 1,
   max: 4,
+  isDefault: true,
+  updatedAt: null,
+};
+
+const statisticsFlag: AppSettingDTO = {
+  key: AppSettingKey.FEATURE_STATISTICS_PUBLIC,
+  type: "boolean",
+  section: SettingSection.FEATURE_FLAGS,
+  value: true,
+  default: true,
   isDefault: true,
   updatedAt: null,
 };
@@ -95,5 +110,61 @@ describe("SettingsList", () => {
 
     expect(wrapper.text()).toContain("No se pudo cargar la configuración.");
     expect(wrapper.findAll("form")).toHaveLength(0);
+  });
+
+  describe("sections", () => {
+    beforeEach(() => {
+      settings.value = [minGames, statisticsFlag];
+    });
+
+    it("groups settings under the Jugadores and Feature flags headings", async () => {
+      const wrapper = mount(SettingsList);
+      await flushPromises();
+
+      const headings = wrapper.findAll("h3").map((h) => h.text());
+      expect(headings).toEqual(["Jugadores", "Feature flags"]);
+    });
+
+    it("renders the flag as a toggle and the minimum as the number field", async () => {
+      const wrapper = mount(SettingsList);
+      await flushPromises();
+
+      expect(wrapper.findAll('[role="switch"]')).toHaveLength(1);
+      expect(wrapper.findAll('input[type="number"]')).toHaveLength(1);
+    });
+
+    it("saves the flag as a boolean and shows the success toast without the recalculation note", async () => {
+      mocks.save.mockResolvedValue({});
+      const wrapper = mount(SettingsList);
+      await flushPromises();
+
+      await wrapper.get('[role="switch"]').trigger("click");
+      await flushPromises();
+
+      expect(mocks.save).toHaveBeenCalledWith(AppSettingKey.FEATURE_STATISTICS_PUBLIC, false);
+      expect(mocks.toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Configuración guardada",
+          description: undefined,
+          color: "success",
+        }),
+      );
+    });
+
+    it("keeps the sections in the same order even when the API returns the flag first", async () => {
+      settings.value = [statisticsFlag, minGames];
+      const wrapper = mount(SettingsList);
+      await flushPromises();
+
+      expect(wrapper.findAll("h3").map((h) => h.text())).toEqual(["Jugadores", "Feature flags"]);
+    });
+
+    it("omits a section heading when it has no settings", async () => {
+      settings.value = [statisticsFlag];
+      const wrapper = mount(SettingsList);
+      await flushPromises();
+
+      expect(wrapper.findAll("h3").map((h) => h.text())).toEqual(["Feature flags"]);
+    });
   });
 });

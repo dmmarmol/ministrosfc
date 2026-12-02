@@ -9,6 +9,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Feature flags: a `boolean` setting type, `features.statisticsPublic` ("Hacer públicas las estadísticas", default on), `SettingsService.isEnabled`, `AppSettingModel.getBooleanOrDefault` and the `requireAuthUnlessFeature` guard (`middleware/feature-access.ts`) with `featureCacheControl`.
+
+### Changed
+
+- `GET /api/v1/settings` returns every setting to admins and only `public` settings to everyone else (anonymous or not), with `Vary: Authorization`; `PATCH /settings/:key` stays admin only and validates booleans strictly.
+- `GET /statistics/team/summary`, `/team/by-year`, `/team/by-tournament`, `/team/by-rival`, `/team/rivals/:rivalId` and `/players/:id/rivals` follow the statistics flag: public (cached publicly) while on, 401 without a token while off. No mutating route changed.
+
 ---
 
 ## [0.21.0] - 2026-12-01

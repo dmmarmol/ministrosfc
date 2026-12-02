@@ -80,6 +80,8 @@ npx prisma studio      # Prisma Studio GUI
 Follow `.claude/skills/web-coder/SKILL.md`, plus:
 
 - Before creating a helper or formatter in a component, look for an existing one in `packages/frontend/src/utils` or a nearby shared file and reuse it. Do not duplicate date/format/transform logic; share helpers used in more than one place.
+- Visitor preferences (dismissed notices and similar per-browser choices) live in ONE typed JSON cookie, `mfc-settings`, accessed only through `useSettingsCookies()` (`get`, `set`, `remove`; keys are the `SettingsCookieKey` enum). Do not create other preference cookies or use `document.cookie`/`useCookie` for them. See `docs/guides/SETTINGS_COOKIE.md`.
+- Ask whether the visitor may see full statistics with `useStatisticsAccess()`, and read settings or flags with `usePublicSettings()`; do not branch on `authStore.isAuthenticated` for statistics content. Pages that are public only while a flag is on declare `publicWhenFlag` in `definePageMeta` (see `docs/guides/FEATURE_FLAGS.md`).
 - Every user-visible string (public and admin) MUST go through `t()` from `useI18n()`. Do not hardcode labels, validation messages, notifications, button copy, headings, empty states, or helper text. Only machine identifiers, technical constants, and enum values not shown to users may stay raw.
   - Messages live in `packages/frontend/i18n/locales/es.json` (single locale, no URL prefix). Add the key there, then call `t("scope.key")`; shared words go under `common.*`, errors under `errors.*`, lowercase stat units under `units.*`.
   - Declare `const { t } = useI18n();` in `<script setup>` and composables (called from setup). Do not name a variable, parameter or `v-for` item `t` in a file that calls `t()`. Prop defaults are hoisted, so they cannot call `t()`: leave the prop undefined and fall back in a `computed`.
@@ -106,6 +108,7 @@ Prioritize CSS variables defined in `theme.css`. For architecture questions, con
 - **Guest players**: `playerType=GUEST`, linked to the inviting player via `invitedById`.
 - **Registration**: new users stay `PENDING_APPROVAL` until an Admin/Editor approves (spec 019).
 - **CSV import**: durable import jobs; order is jugadores → canchas → historial → apariciones.
+- **Feature flags**: a flag is a `boolean` entry in the settings registry (`@ministrosfc/shared`, `SettingSection.FEATURE_FLAGS`), toggled by admins at runtime in `/admin/settings`; it is not a separate mechanism. `features.statisticsPublic` ("Hacer públicas las estadísticas") defaults to **on**: the team/rival statistics GETs and the statistics pages are public while on and need sign-in while off. `GET /api/v1/settings` returns every setting to admins and only `public: true` ones to everyone else. A flag may only open read-only (GET) routes, never a mutating one; the API enforces it (`requireAuthUnlessFeature`), the frontend only decides what to show. Read `docs/guides/FEATURE_FLAGS.md` before adding or gating anything with a flag.
 
 ## CMS API
 

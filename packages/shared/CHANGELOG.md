@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Boolean settings (feature flags): `BooleanSettingDefinition`, `SettingSection` (`PLAYERS`, `FEATURE_FLAGS`), `AppSettingKey.FEATURE_STATISTICS_PUBLIC` (default `true`), a `public` visibility field on every setting definition, and `isBooleanSettingDefinition` / `isIntegerSettingDefinition` guards.
+
+### Changed
+
+- `AppSettingDTO` is now a union of integer and boolean settings (with `section`); `UpdateAppSettingResponse.data.value` is `number | boolean`.
+
 ---
 
 ## [0.21.0] - 2026-12-01

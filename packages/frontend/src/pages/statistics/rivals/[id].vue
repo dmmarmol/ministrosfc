@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import StatsField from "~/components/pages/statistics/StatsField.vue";
+import { AppSettingKey } from "@ministrosfc/shared";
 import type { ApiResponse, TeamStatPeriodDTO } from "@ministrosfc/shared";
 import StatsTitle from "~/components/pages/statistics/StatsTitle.vue";
 import YearSelect from "~/components/pages/statistics/StatsFilters/YearSelect.vue";
@@ -11,7 +12,10 @@ import { useStatsFilters } from "~/composables/useStatsFilters";
 const { t } = useI18n();
 definePageMeta({
   layout: "statistics",
-  public: true,
+  middleware: "auth",
+  requiresAuth: true,
+  // Public while the "Hacer públicas las estadísticas" flag is on (docs/guides/FEATURE_FLAGS.md)
+  publicWhenFlag: AppSettingKey.FEATURE_STATISTICS_PUBLIC,
 });
 
 const route = useRoute();

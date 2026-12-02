@@ -20,9 +20,10 @@ vi.stubGlobal("useHead", vi.fn());
 vi.stubGlobal("useNuxtApp", () => ({ $api: vi.fn(async () => ({ data: [] })) }));
 
 const statusFilter = ref("ACTIVE");
+const signedIn = { value: false };
 
 vi.mock("../../src/stores/auth", () => ({
-  useAuthStore: () => ({ isAuthenticated: false }),
+  useAuthStore: () => ({ get isAuthenticated() { return signedIn.value; } }),
 }));
 vi.mock("../../src/composables/useUrlFilters", () => ({
   useUrlFilters: () => ({
@@ -50,5 +51,27 @@ describe("roster page useAsyncData key", () => {
 
     expect(keys).toContain("roster-INACTIVE");
     expect(keys).not.toContain("roster");
+  });
+});
+
+describe("roster page active-player notice (spec 028)", () => {
+  async function mountRoster() {
+    const Roster = (await import("../../src/pages/roster.vue")).default;
+    const Wrapper = defineComponent({
+      render: () => h(Suspense, null, { default: () => h(Roster as any) }),
+    });
+    const wrapper = mount(Wrapper);
+    await flushPromises();
+    return wrapper;
+  }
+
+  it.each([false, true])("shows the notice directly above the filters when signed in is %s", async (isSignedIn) => {
+    signedIn.value = isSignedIn;
+    const wrapper = await mountRoster();
+    const html = wrapper.html();
+
+    expect(wrapper.findAll('[data-testid="active-rule-notice"]')).toHaveLength(1);
+    expect(html.indexOf("active-rule-notice")).toBeGreaterThan(-1);
+    expect(html.indexOf("active-rule-notice")).toBeLessThan(html.indexOf('role="search"'));
   });
 });

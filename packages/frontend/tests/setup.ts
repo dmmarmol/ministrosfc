@@ -335,6 +335,84 @@ const UInputStub = defineComponent({
   },
 });
 
+/** Mirrors the contract of Nuxt UI USwitch: v-model boolean, label, description, disabled. */
+const USwitchStub = defineComponent({
+  name: "USwitch",
+  inheritAttrs: false,
+  props: {
+    modelValue: { type: Boolean, default: false },
+    label: { type: String, default: "" },
+    description: { type: String, default: "" },
+    disabled: { type: Boolean, default: false },
+  },
+  emits: ["update:modelValue"],
+  setup(props, { attrs, emit }) {
+    return () =>
+      h("div", [
+        h("button", {
+          ...attrs,
+          type: "button",
+          role: "switch",
+          "aria-checked": String(props.modelValue),
+          disabled: props.disabled,
+          onClick: () => emit("update:modelValue", !props.modelValue),
+        }),
+        props.label ? h("span", { "data-slot": "label" }, props.label) : null,
+        props.description
+          ? h("span", { "data-slot": "description" }, props.description)
+          : null,
+      ]);
+  },
+});
+
+/**
+ * Mirrors Nuxt UI 4 UAlert: renders the title/description, a close button when
+ * `close` is set that emits `update:open` with false, and does NOT hide itself
+ * (the parent decides, like the real component).
+ */
+const UAlertStub = defineComponent({
+  name: "UAlert",
+  inheritAttrs: false,
+  props: {
+    title: { type: String, default: "" },
+    description: { type: String, default: "" },
+    variant: { type: String, default: "solid" },
+    color: { type: String, default: "primary" },
+    close: { type: [Boolean, Object], default: false },
+  },
+  emits: ["update:open"],
+  setup(props, { attrs, emit }) {
+    return () =>
+      h(
+        "div",
+        {
+          ...attrs,
+          role: "alert",
+          "data-variant": props.variant,
+          "data-color": props.color,
+        },
+        [
+          props.title ? h("p", { "data-slot": "title" }, props.title) : null,
+          props.description
+            ? h("p", { "data-slot": "description" }, props.description)
+            : null,
+          props.close
+            ? h(
+                "button",
+                {
+                  type: "button",
+                  "data-slot": "close",
+                  "aria-label": "Cerrar",
+                  onClick: () => emit("update:open", false),
+                },
+                "×",
+              )
+            : null,
+        ],
+      );
+  },
+});
+
 const UiUserRoleSelectStub = defineComponent({
   name: "UiUserRoleSelect",
   props: {
@@ -364,11 +442,20 @@ const UiUserRoleSelectStub = defineComponent({
   },
 });
 
+/** The real notice is tested on its own; pages only need to know it is placed. */
+const UiPlayerActiveRuleNoticeStub = defineComponent({
+  name: "UiPlayerActiveRuleNotice",
+  setup: () => () => h("div", { "data-testid": "active-rule-notice" }),
+});
+
 config.global.components = {
   UTable: UTableStub,
   USelectMenu: USelectMenuStub,
   UButton: UButtonStub,
   UInput: UInputStub,
+  USwitch: USwitchStub,
+  UAlert: UAlertStub,
+  UiPlayerActiveRuleNotice: UiPlayerActiveRuleNoticeStub,
   UiUserRoleSelect: UiUserRoleSelectStub,
   UiPositionLabel: UiPositionLabelStub,
   UiSheetBand,
