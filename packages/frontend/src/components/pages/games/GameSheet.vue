@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPlayerDisplayName } from "~/utils/playerName";
 import { appearancePosition } from "~/utils/participant-position";
 import { computed } from "vue";
 import {
@@ -71,7 +72,7 @@ const scorers = computed(() =>
     .filter((p) => (p.goalsScored ?? 0) > 0)
     .sort((a, b) => b.goalsScored - a.goalsScored)
     .map((p) => ({
-      name: `${p.player.nickname || p.player.firstName} ${p.player.lastName}`,
+      name: formatPlayerDisplayName(p.player),
       n: p.goalsScored,
     })),
 );
@@ -306,8 +307,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
                   'line-through decoration-[var(--sheet-blue)] decoration-[3px]'
                 "
               >
-                {{ p.player.nickname || p.player.firstName }}
-                {{ p.player.lastName }}
+                {{ formatPlayerDisplayName(p.player) }}
               </span>
               <span
                 v-if="detail && isCompleted"

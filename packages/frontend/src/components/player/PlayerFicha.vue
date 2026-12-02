@@ -2,6 +2,7 @@
 import { computed, ref, resolveComponent, watch } from "vue";
 import { PositionDisplayName, type Position } from "@ministrosfc/shared";
 import PositionLabel from "~/components/ui/Position/Label.vue";
+import { playerNameValue } from "~/utils/playerName";
 
 const { t } = useI18n();
 
@@ -76,6 +77,16 @@ const photo = computed(() => {
 const dorsal = computed(() =>
   props.player.jerseyNumber ? String(props.player.jerseyNumber) : null,
 );
+// Without a last name the first name takes its place and the nickname is the
+// only extra, next to the position. A "-" counts as no value.
+const names = computed(() => {
+  const firstName = playerNameValue(props.player.firstName);
+  const lastName = playerNameValue(props.player.lastName);
+  const nickname = playerNameValue(props.player.nickname);
+  return lastName
+    ? { title: lastName, subtitle: firstName, nickname, fullName: `${firstName} ${lastName}`.trim() }
+    : { title: firstName, subtitle: "", nickname, fullName: firstName };
+});
 const initials = computed(
   () =>
     [props.player.firstName, props.player.lastName]
@@ -96,7 +107,7 @@ const positionName = computed(() =>
 );
 const label = computed(() =>
   [
-    `${props.player.firstName} ${props.player.lastName}`,
+    names.value.fullName,
     positionName.value,
     dorsal.value ? `camiseta ${dorsal.value}` : null,
   ]
@@ -117,7 +128,7 @@ const split = computed(() => large.value && !!photo.value && !!dorsal.value);
     :is="root"
     v-bind="asLink ? { to: `/players/${player.id}` } : {}"
     :aria-label="asLink ? label : undefined"
-    class="ficha group flex h-full flex-col border-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)] no-underline"
+    class="ficha group flex h-full w-full flex-col border-[3px] border-[var(--sheet-ink)] bg-[var(--sheet-paper)] no-underline"
   >
     <!-- Large + photo + dorsal: split picture, photo and the number plate side by side -->
     <div
@@ -126,7 +137,7 @@ const split = computed(() => large.value && !!photo.value && !!dorsal.value);
     >
       <img
         :src="photo!"
-        :alt="`${player.firstName} ${player.lastName}`"
+        :alt="names.fullName"
         class="min-w-0 grow basis-0 object-cover grayscale contrast-110 transition-[filter] duration-300 group-hover:grayscale-0"
         @error="photoFailed = true"
       />
@@ -149,7 +160,7 @@ const split = computed(() => large.value && !!photo.value && !!dorsal.value);
       <img
         v-if="photo"
         :src="photo"
-        :alt="asLink ? '' : `${player.firstName} ${player.lastName}`"
+        :alt="asLink ? '' : names.fullName"
         loading="lazy"
         class="size-full object-cover grayscale contrast-110 transition-[filter] duration-300 group-hover:grayscale-0 group-focus-visible:grayscale-0"
         @error="photoFailed = true"
@@ -188,26 +199,33 @@ const split = computed(() => large.value && !!photo.value && !!dorsal.value);
       >
     </div>
 
-    <div class="px-2.5 pb-2.5 pt-2" :class="large && 'px-4 pb-4 pt-3'">
+    <div
+      class="flex flex-1 flex-col px-2.5 pb-2.5 pt-2"
+      :class="large && 'px-4 pb-4 pt-3'"
+    >
       <p
         class="sheet-display break-words"
         :class="large ? 'text-4xl' : 'text-[1.625rem]'"
       >
-        {{ player.lastName }}
+        {{ names.title }}
       </p>
-      <p class="mt-0.5 break-words text-sm" :class="large && 'text-base'">
-        {{ player.firstName }}
+      <p
+        v-if="names.subtitle"
+        class="mt-0.5 break-words text-sm"
+        :class="large && 'text-base'"
+      >
+        {{ names.subtitle }}
       </p>
       <p v-if="statusLabel" class="sheet-label mt-2">{{ statusLabel }}</p>
       <p
-        v-if="shownPosition || player.nickname"
-        class="mt-2 flex items-center justify-between gap-2"
+        v-if="shownPosition || names.nickname"
+        class="mt-auto flex items-center justify-between gap-2 pt-2"
       >
         <PositionLabel v-if="shownPosition" :position="shownPosition" size="sm" />
         <span
-          v-if="player.nickname"
+          v-if="names.nickname"
           class="min-w-0 truncate text-sm font-bold text-[var(--sheet-ink-soft)]"
-          >“{{ player.nickname }}”</span
+          >“{{ names.nickname }}”</span
         >
       </p>
     </div>

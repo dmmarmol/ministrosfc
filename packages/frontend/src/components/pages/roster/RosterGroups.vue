@@ -31,7 +31,7 @@ defineProps<{
     <UiSheetHeading :id="`line-${g.title}`" size="lg" :count="g.items.length" class="mb-3">{{ g.title }}</UiSheetHeading>
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       <li v-for="p in g.items" :key="p.id" class="flex">
-        <div class="w-full">
+        <div class="flex w-full">
           <PlayerFicha
             :player="p"
             :stats="statsById.get(p.id) ?? null"

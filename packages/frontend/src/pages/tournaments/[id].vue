@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rankedPlayerLabels } from "~/utils/playerName";
 import type {
   ApiResponse,
   Game,
@@ -81,8 +82,7 @@ const scorers = computed<RankedItem[]>(() =>
     .filter((s) => s.player && (s.goalsScored > 0 || s.assists > 0))
     .map((s) => ({
       id: s.player!.id,
-      title: s.player!.lastName,
-      subtitle: s.player!.firstName,
+      ...rankedPlayerLabels(s.player!),
       to: `/players/${s.player!.id}`,
       linkLabel: `Ver ficha de ${s.player!.firstName}`,
       cards: { yellow: s.yellowCards, red: s.redCards },
