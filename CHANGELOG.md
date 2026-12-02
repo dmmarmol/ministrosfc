@@ -15,35 +15,28 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Fixed
-
-- Admin game form (`admin/games/create` and edit): picking a player now adds them to the participants table (it did nothing on a new game), the lineup, its positions and match stats are saved together with the game by the single "Guardá el partido" button instead of one request per player, and leaving without saving creates nothing.
-- Goals: the game form has "Goles de Ministros" and "Goles del rival" inputs for anyone who can create or edit a game; the goals typed per player can never add up to more than the Ministros goals, and goals need a team total.
-
-### Changed
-
-- The "Guardá el partido" button sits at the far right of the "Programar Partido" / "Editar Partido" title line with "Cancelar" to its left; the position selector above the player dropdown is gone (a participant's position is chosen in the table, whose placeholder now reads e.g. "CF Posición habitual"); a game cannot be saved with more players than its cap.
-
 ---
 
 ## [1.2.0] - 2026-12-02
 
 ### Summary
 
-Minor release: the home page gets a full-width team photo behind the next-game section on larger screens, signed-out visitors can open any player's page, and links no longer prefetch a page for every card on screen. It also records spec 029, the plan to fix the admin game creation form.
+Minor release: the admin game form is fixed (picking a player works, and the game, its lineup and the goals are saved with one button), the home page gets a full-width team photo behind the next-game section on larger screens, signed-out visitors can open any player's page, and links no longer prefetch a page for every card on screen.
 
 ### Changed
 
+- The "Guardá el partido" button sits at the far right of the "Programar Partido" / "Editar Partido" title line with "Cancelar" to its left; the position selector above the player dropdown is gone (a participant's position is chosen in the table, whose placeholder now reads e.g. "CB Posición habitual"); a game cannot be saved with more players than its cap.
 - Links prefetch a page's payload only on hover or focus, so the roster no longer fires a `_payload.json` request per visible player card.
-- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029.
+- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029 (`029-fix-game-create-form`).
 
 ### Added
 
 - Home page photo backdrop: from 768px up, the club photo sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes. Mobile keeps the plain layout and never downloads the image.
-- Spec 029 (`029-fix-game-create-form`): specification, clarifications, plan and tasks for fixing the admin game creation form (players added to the list on pick, one save for the game and its participants, a rival goals input).
+- Goals on the game form: "Goles de Ministros" and "Goles del rival" inputs for anyone who can create or edit a game; the goals typed per player can never add up to more than the Ministros goals, and goals need a team total. A game side with no score shows a dash in the games list and the game detail.
 
 ### Fixed
 
+- Admin game form (`admin/games/create` and edit): picking a player now adds them to the participants table (it did nothing on a new game), the lineup, its positions and match stats are saved together with the game by the single "Guardá el partido" button instead of one request per player, and leaving without saving creates nothing.
 - Signed-out visitors can open the detail page of any player, active or inactive; it no longer redirects them to `/roster`. The roster and its filters are unchanged.
 
 ---
