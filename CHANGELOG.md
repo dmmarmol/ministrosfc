@@ -15,6 +15,15 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin game form (`admin/games/create` and edit): picking a player now adds them to the participants table (it did nothing on a new game), the lineup, its positions and match stats are saved together with the game by the single "Guardá el partido" button instead of one request per player, and leaving without saving creates nothing.
+- Goals: the game form has "Goles de Ministros" and "Goles del rival" inputs for anyone who can create or edit a game; the goals typed per player can never add up to more than the Ministros goals, and goals need a team total.
+
+### Changed
+
+- The "Guardá el partido" button sits at the far right of the "Programar Partido" / "Editar Partido" title line with "Cancelar" to its left; the position selector above the player dropdown is gone (a participant's position is chosen in the table, whose placeholder now reads e.g. "CF Posición habitual"); a game cannot be saved with more players than its cap.
+
 ---
 
 ## [1.2.0] - 2026-12-02
