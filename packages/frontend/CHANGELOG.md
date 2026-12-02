@@ -11,6 +11,16 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ## [Unreleased]
 
+### Added
+
+- "Feature flags" section and toggle in `/admin/settings` (`SettingBooleanField`); settings grouped by section.
+- `UiPlayerActiveRuleNotice`: dismissible soft/info `UAlert` above the roster, statistics players and top-scorers lists, text from the admin minimum-games setting.
+- `useSettingsCookies()` (`get`, `set`, `remove`) over the typed `mfc-settings` JSON cookie (`utils/settingsCookie.ts`); `usePublicSettings()` and `useStatisticsAccess()`; page meta `publicWhenFlag`.
+
+### Changed
+
+- Statistics pages (players, rivals and rival detail, years, tournaments) are public while "Hacer públicas las estadísticas" is on; the sub-navigation, overview header, top-scorers filters, player rival block and main-nav link follow it. The `statistics-private` layout was removed.
+
 ### Fixed
 
 - Opening a player URL directly (new tab, pasted link) no longer shows "Jugador no encontrado": the player and stats composables now await their data during SSR, failed or missing loads answer 503/404 so the public page cache never stores them, the browser retries after hydrating, and the inactive-player redirect for signed-out visitors runs on the client instead of during SSR.
