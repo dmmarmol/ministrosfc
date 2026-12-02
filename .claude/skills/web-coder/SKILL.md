@@ -516,6 +516,13 @@ app.use((req, res, next) => {
 });
 ```
 
+## Project Conventions (Ministros FC)
+
+Before writing frontend or CMS code in this repository, also read the project guides:
+
+- [Feature flags](../../../docs/guides/FEATURE_FLAGS.md): admin-toggled boolean settings, visibility rules, how a flag gates a read-only route and a page (`publicWhenFlag`), and the checklist for adding one.
+- [Visitor preferences cookie](../../../docs/guides/SETTINGS_COOKIE.md): the typed `mfc-settings` JSON cookie and `useSettingsCookies()`; use it instead of new cookies or `document.cookie`.
+
 ## Reference Files
 
 This skill includes 15 comprehensive reference files covering all aspects of web development:
