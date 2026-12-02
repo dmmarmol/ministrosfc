@@ -19,6 +19,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Changed
 
+- `NuxtLink` now prefetches a page's payload only on hover or focus (`experimental.defaults.nuxtLink.prefetchOn`), not for every link that scrolls into view, so the roster no longer fires a `_payload.json` request per visible player card.
 - Statistics pages (players, rivals and rival detail, years, tournaments) are public while "Hacer públicas las estadísticas" is on; the sub-navigation, overview header, top-scorers filters, player rival block and main-nav link follow it. The `statistics-private` layout was removed.
 
 ### Fixed

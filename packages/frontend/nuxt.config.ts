@@ -101,6 +101,13 @@ export default defineNuxtConfig({
 
   experimental: {
     appManifest: false,
+    defaults: {
+      // Prefetch a page's payload only when the visitor hovers or focuses the link, not for every
+      // link that scrolls into view (each roster card would otherwise fire its own request).
+      nuxtLink: {
+        prefetchOn: { visibility: false, interaction: true },
+      },
+    },
   },
 
 });
