@@ -15,6 +15,12 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Changed
+
+- "Reset CMS Database" can now wipe production as well as development. Production needs the typed confirmation `RESET_PRODUCTION_DB`, runs only from `main` and follows the `production` environment's protection rules; the script refuses a `CMS_APP_NAME` that does not match the chosen environment.
+- `CMS_APP_NAME` and `CMS_ADMIN_EMAIL` are read from GitHub environment **variables** instead of secrets (create them as variables in the `development` and `production` environments before running the seed or reset workflows).
+- Every workflow writes a table to its job summary (environment, branch, commit, result); Deploy adds a run overview with the apps deployed and the smoke-test settings, and each app's table shows its URL.
+
 ---
 
 ## [1.0.0] - 2026-12-01
