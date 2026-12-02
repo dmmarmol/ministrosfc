@@ -15,18 +15,27 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Added
+---
 
-- Home page photo backdrop: from 768px up, the club photo (`assets/images/home-hero.webp`, "Ministros FC bajo las luces", supplied by the club) sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes (`--sheet-photo-ink`). Mobile keeps the plain layout and never downloads the image; the sections below are unchanged.
+## [1.2.0] - 2026-12-02
+
+### Summary
+
+Minor release: the home page gets a full-width team photo behind the next-game section on larger screens, signed-out visitors can open any player's page, and links no longer prefetch a page for every card on screen. It also records spec 029, the plan to fix the admin game creation form.
 
 ### Changed
 
-- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029 (`029-fix-game-create-form`).
-- `NuxtLink` now prefetches a page's payload only on hover or focus (`experimental.defaults.nuxtLink.prefetchOn`), not for every link that scrolls into view, so the roster no longer fires a `_payload.json` request per visible player card.
+- Links prefetch a page's payload only on hover or focus, so the roster no longer fires a `_payload.json` request per visible player card.
+- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029.
+
+### Added
+
+- Home page photo backdrop: from 768px up, the club photo sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes. Mobile keeps the plain layout and never downloads the image.
+- Spec 029 (`029-fix-game-create-form`): specification, clarifications, plan and tasks for fixing the admin game creation form (players added to the list on pick, one save for the game and its participants, a rival goals input).
 
 ### Fixed
 
-- Signed-out visitors can open the detail page of any player, active or inactive; the page no longer redirects them to `/roster`. The roster and its filters are unchanged.
+- Signed-out visitors can open the detail page of any player, active or inactive; it no longer redirects them to `/roster`. The roster and its filters are unchanged.
 
 ---
 
