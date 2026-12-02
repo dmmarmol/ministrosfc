@@ -8,6 +8,16 @@
 
 **Input**: User description: "Create new spec 029. Push existing 029 into 036. This new spec should address a bug during the admin/games/create creation process. We're missing an input for Away team goals. New Player dropdown is not adding the selected player onSelect to the list of game participants. Remove the PositionSelect above the PlayerSelect dropdown since each player position can be changed from the game participant table. Update how the game participants are saved in a game: instead of saving each game participant after a user selects them using the player select, save them together with the existing 'Guardá el partido' submit button. Such submit button should be used to save the game info as well as the game participants in one single click (potentially firing two request, one for game/{id} and the other for game/{id}/participants if such endpoint exist). Move this submit button from the actual ui position into the far right of the same line where 'Programar Partido' title lives."
 
+## Clarifications
+
+### Session 2026-12-02
+
+- Q: Should staged participants (pick/remove, then one save) also apply when editing an existing game, or only when creating? → A: Both screens: on create and edit, picked or removed players are held until "Guardá el partido" saves everything.
+- Q: On the edit screen of a played game, should per-player stats (goals, assists, cards) also wait for the save? → A: Yes. Stats are saved together with the game and the lineup when the admin presses "Guardá el partido"; nothing saves earlier.
+- Q: How should Ministros FC's own goals be set when the admin enters the rival's goals? → A: Manual: a "Ministros goals" input next to the rival's, both optional and editable. The goals typed per player must never add up to more than the Ministros goals value, because the admin may know the result without knowing who scored (player goals can be fewer than the Ministros goals, never more).
+- Q: If some players have goals but the Ministros goals input is empty, block saving or save with it empty? → A: Block. If any participant has goals, the Ministros goals value is required and must be at least the sum of the players' goals.
+- Q: If the maximum players is lowered below the number of players already picked, block saving or save anyway? → A: Block saving with a clear message until the number of picked players is at most the cap (raise the cap or remove players).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Picking a player adds them to the participants list (Priority: P1)
@@ -25,6 +35,7 @@ An admin or editor opens the "Programar Partido" screen to schedule a new game. 
 3. **Given** the maximum number of players is set and already reached, **When** the admin views the control, **Then** it is disabled with the existing "cupo máximo" message and no more players can be added.
 4. **Given** a player was added by mistake, **When** the admin removes the row, **Then** the player leaves the table, the count goes down, and the player is offered again in the dropdown.
 5. **Given** players were picked and the admin leaves the screen without saving, **When** they check the games list, **Then** no game and no participants were created.
+6. **Given** more players are picked than the maximum players value (for example the cap was lowered afterwards), **When** the admin tries to save, **Then** saving is blocked with a clear message until the admin raises the cap or removes players.
 
 ---
 
@@ -47,20 +58,24 @@ The "Guardá el partido" button saves the game information and the whole list of
 
 ---
 
-### User Story 3 - Record the rival's goals when creating a game (Priority: P2)
+### User Story 3 - Record the full score when creating a game (Priority: P2)
 
-The game form has an input for the goals scored by the rival ("Away team goals"). The admin can leave it empty for a game that has not been played, or enter a number for a game already played (for example when loading a past result). The value is saved with the game and shown wherever the game's score is shown.
+The game form has two inputs next to the other game details: the goals scored by Ministros FC and the goals scored by the rival ("Away team goals"). Both are optional: the admin leaves them empty for a game that has not been played, or enters numbers for a game already played (for example when loading a past result). The goals entered per player in the participants table can never add up to more than the Ministros goals, but they can add up to less, because the admin may know the result without knowing who scored. The values are saved with the game and shown wherever the game's score is shown.
 
-**Why this priority**: Without it the rival's score cannot be recorded during creation, so past games are created with an incomplete result. It is independent of the participants work.
+**Why this priority**: Without these inputs the result cannot be recorded during creation, so past games are created with an incomplete result. It is independent of the participants work, except for the consistency check between player goals and the team total.
 
-**Independent Test**: Create a game entering a rival goals value of 3 and confirm the saved game shows 3 as the rival's goals; create another leaving it empty and confirm it saves with no rival score.
+**Independent Test**: Create a game with Ministros goals 3 and rival goals 1, give two players 1 goal each, and confirm it saves and shows 3–1; then try to give the players 4 goals in total and confirm saving is blocked.
 
 **Acceptance Scenarios**:
 
-1. **Given** the new-game form, **When** the admin looks at it, **Then** there is a clearly labeled input for the rival's goals next to the other game details.
-2. **Given** the input is left empty, **When** the game is saved, **Then** the game is created without a rival score.
-3. **Given** the admin enters a whole number from 0 up, **When** the game is saved, **Then** the game shows that rival score.
+1. **Given** the new-game form, **When** the admin looks at it, **Then** there are two clearly labeled inputs, one for Ministros goals and one for the rival's goals, next to the other game details.
+2. **Given** both inputs are left empty, **When** the game is saved, **Then** the game is created without a score.
+3. **Given** the admin enters whole numbers from 0 up in both inputs, **When** the game is saved, **Then** the game shows that score.
 4. **Given** the admin enters a negative number, a decimal, or text, **When** they try to save, **Then** the input is rejected with a clear message and nothing is saved.
+5. **Given** Ministros goals is 3 and the participants' goals add up to 2, **When** the admin saves, **Then** the game is saved (the scorers of one goal are simply unknown).
+6. **Given** Ministros goals is 2 and the participants' goals add up to 3, **When** the admin tries to save, **Then** saving is blocked with a message saying the player goals exceed the team goals, and nothing is saved.
+7. **Given** some participant has goals and the Ministros goals input is empty, **When** the admin tries to save, **Then** saving is blocked with a message asking for the team total.
+8. **Given** the participants' goals add up to more than the Ministros goals value, **When** the admin raises the Ministros goals or lowers a player's goals, **Then** the message disappears as soon as the player goals no longer exceed the team total.
 
 ---
 
@@ -83,40 +98,45 @@ The position selector above the player dropdown in "Anotar jugador" is gone. The
 ### Edge Cases
 
 - The admin picks the same player twice quickly: only one row exists.
-- The maximum number of players is lowered below the number of rows already picked: the admin sees the cap message and must remove rows (or raise the cap) before saving, or saving is blocked with a clear message.
+- The maximum number of players is lowered below the number of rows already picked: the cap message is shown and saving is blocked until the admin raises the cap or removes rows (FR-021).
 - The admin presses the button with an incomplete form (required rival, date, place, type or tournament missing): the existing validation messages appear and nothing is saved.
 - Creating a team mid-form (the existing "create team" detour) and returning: the picked participants and the rival goals value are still there, as the rest of the draft is today.
+- Participants' goals add up to more than the Ministros goals: saving is blocked and the message points at the mismatch; either value can be corrected.
+- The Ministros goals input is cleared (or left empty) after player goals were entered: saving is blocked with a message asking for the team total (FR-020).
 - The admin refreshes the page: unsaved picks are lost, the same as any unsaved form.
 - Two admins edit the same game: the existing conflict protection on saving keeps working.
-- A game created with participants from the edit screen: see Assumptions about the edit screen.
+- On the edit screen the admin removes a saved participant and then leaves without saving: the participant is still on the game, because removals are held until save.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Picking a player in "Anotar jugador" on the new-game screen MUST add that player to the participants table immediately, without storing anything.
+- **FR-001**: Picking a player in "Anotar jugador" (on the new-game and the edit-game screens) MUST add that player to the participants table immediately, without storing anything.
 - **FR-002**: The participants count MUST reflect the rows currently in the table, including rows not yet saved.
 - **FR-003**: A player already in the table MUST NOT be offered again in the dropdown, and MUST be offered again once removed from the table.
 - **FR-004**: The maximum-players limit MUST keep working: when the table is full the control is disabled and the existing message is shown.
 - **FR-005**: An admin MUST be able to remove an added participant before saving.
 - **FR-006**: The "Anotar jugador" block MUST NOT contain a position selector; position is set per participant in the participants table.
 - **FR-007**: A participant's position chosen in the table before saving MUST be saved with the game; a participant without a chosen position MUST fall back to the player's default position.
-- **FR-008**: Adding or removing participants, or changing their position, MUST NOT create or change anything in the system until the admin presses "Guardá el partido".
+- **FR-008**: On both the new-game and the edit-game screens, adding or removing participants, changing their position, or changing their match stats (goals, assists, yellow and red cards), MUST NOT create or change anything in the system until the admin presses "Guardá el partido".
 - **FR-009**: "Guardá el partido" MUST save the game details and the full participants list as a single admin action (one click), whether the system does it in one step or in two.
 - **FR-010**: While saving, the button MUST show a saving state and MUST NOT allow a second save.
 - **FR-011**: If saving the game fails, the form MUST keep everything the admin entered and picked, show the error, and leave no half-created game behind.
 - **FR-012**: If the game is saved but its participants cannot be, the admin MUST be told clearly that the game exists and the participants were not saved, and MUST be able to finish from the game's edit screen.
 - **FR-013**: After a successful save the admin MUST be taken to the return destination used today (games list by default).
 - **FR-014**: The "Guardá el partido" button MUST be placed at the far right of the same line as the "Programar Partido" title and MUST no longer appear inside the form card.
-- **FR-015**: The game form MUST include an input for the rival's goals ("Away team goals"), optional, accepting whole numbers from 0 up.
-- **FR-016**: The rival's goals value MUST be saved with the game and shown wherever the game's score is shown today; an empty value MUST save as "no score".
-- **FR-017**: Invalid rival goals values (negative, decimal, non-numeric) MUST be rejected with a clear message before anything is saved.
+- **FR-015**: The game form MUST include two inputs, one for the goals scored by Ministros FC and one for the goals scored by the rival ("Away team goals"), both optional, accepting whole numbers from 0 up.
+- **FR-016**: Both goals values MUST be saved with the game and shown wherever the game's score is shown today; an empty value MUST save as "no score" for that side.
+- **FR-017**: Invalid goals values (negative, decimal, non-numeric) in either input MUST be rejected with a clear message before anything is saved.
 - **FR-018**: Existing behavior MUST be preserved for the "create team" detour (draft kept, including picked participants), the return destination, the status/score fields available on the edit screen for admins, and the signed-in role restrictions.
+- **FR-019**: The sum of goals entered per participant MUST NOT be greater than the Ministros goals value; when it is, the form MUST show a clear message and block saving before anything is stored. A sum lower than the Ministros goals value MUST be accepted.
+- **FR-020**: When any participant has one or more goals, the Ministros goals value MUST be provided; if it is empty, the form MUST show a clear message and block saving before anything is stored. When no participant has goals, an empty Ministros goals value is allowed.
+- **FR-021**: The form MUST NOT save while the number of picked participants is greater than the maximum players value; it MUST show a clear message and block saving before anything is stored.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Game**: a scheduled or played match of Ministros FC against a rival; has date, place, type, tournament, maximum players, and a score made of Ministros' goals and the rival's goals (both may be empty until played).
-- **Game participant**: a player attached to one game, with the position they play in that game (defaults to the player's own position) and, later, per-game stats.
+- **Game participant**: a player attached to one game, with the position they play in that game (defaults to the player's own position) and, once the game is played, per-game stats (goals, assists, yellow and red cards).
 - **Pending participant list**: the unsaved set of players the admin has picked for the game on screen; it only becomes real participants when the game is saved.
 
 ## Success Criteria *(mandatory)*
@@ -128,13 +148,14 @@ The position selector above the player dropdown in "Anotar jugador" is gone. The
 - **SC-003**: After one press of "Guardá el partido", the saved game contains exactly the players shown in the table, with the positions shown, in every tested case (0, 1, and a full lineup).
 - **SC-004**: Leaving the screen without saving leaves zero new games and zero new participants in the system.
 - **SC-005**: The save button is visible on the title line without scrolling on desktop and phone widths.
-- **SC-006**: A game created with a rival goals value shows that value in the games list and game detail in 100% of tested cases; a game created with the input empty shows no rival score.
+- **SC-006**: A game created with Ministros and rival goals values shows both values in the games list and game detail in 100% of tested cases; a side left empty shows no score for that side.
+- **SC-007**: In 100% of tested cases where the participants' goals add up to more than the Ministros goals, saving is blocked before anything is stored; in 100% of cases where they add up to the same or fewer, saving is allowed.
 
 ## Assumptions
 
-- The same game form is used to create and to edit games. The changes (staged participants saved with one button, no position selector above the dropdown, button on the title line, rival goals input) apply to the shared form, so they also apply to the edit screen. Existing per-row actions on already-saved participants in the edit screen (stats, positions on saved games) keep working as they do today.
-- "Away team goals" means the goals scored by the rival; Ministros' own goals keep following the existing rule and are not changed by this spec.
-- The rival goals input is optional so that a game not yet played can still be scheduled.
+- The same game form is used to create and to edit games, so the changes (staged participants saved with one button, no position selector above the dropdown, button on the title line, rival goals input) apply to both screens. On the edit screen, adding or removing a participant is also held until "Guardá el partido" saves everything; nothing changes on the game until then.
+- "Away team goals" means the goals scored by the rival and "Ministros goals" the goals scored by Ministros FC, matching how the game's score is already stored.
+- Both goals inputs are optional so that a game not yet played can still be scheduled.
 - The game and its participants may be stored through one request or two, as long as the admin experience is one click; if the game saves and the participants do not, the game is kept and the admin is told (FR-012).
 - Only admins and editors reach this screen; permissions are unchanged.
 - The maximum players cap still applies to the number of rows in the table.

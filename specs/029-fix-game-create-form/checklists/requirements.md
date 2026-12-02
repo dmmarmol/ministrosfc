@@ -32,4 +32,4 @@
 ## Notes
 
 - The user's mention of two possible requests ("game/{id}" and "game/{id}/participants") is kept out of the requirements; FR-009 and the Assumptions allow one or two requests as long as the admin acts once. Whether a participants endpoint accepts a batch is a planning question.
-- Open planning question (not a spec blocker): the shared form is also used by the edit screen, so the plan must decide how staged participants behave there (recorded in Assumptions).
+- Clarified 2026-12-02: staged participants and stats apply to both create and edit screens; Ministros and rival goals are two manual inputs with a player-goals check; the participants cap blocks saving.
