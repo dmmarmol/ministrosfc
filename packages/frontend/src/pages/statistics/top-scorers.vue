@@ -7,7 +7,7 @@ import StatsTitle from "~/components/pages/statistics/StatsTitle.vue";
 import StatsFilterBar from "~/components/pages/statistics/StatsFilterBar.vue";
 import YearSelect from "~/components/pages/statistics/StatsFilters/YearSelect.vue";
 import TournamentSelect from "~/components/pages/statistics/StatsFilters/TournamentSelect.vue";
-import { useAuthStore } from "~/stores/auth";
+import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
 import { useStatsFilters } from "~/composables/useStatsFilters";
 
 
@@ -16,7 +16,7 @@ definePageMeta({ layout: "statistics", public: true });
 useHead({ title: t("common.goleadores") });
 
 const { $api } = useNuxtApp();
-const authStore = useAuthStore();
+const { canViewFullStatistics } = useStatisticsAccess();
 const {
   playerStatus: playerStatusFilter,
   tournament: tournamentFilter,
@@ -119,6 +119,8 @@ const items = computed<RankedItem[]>(() =>
 <template>
   <div>
     <StatsTitle>{{ t("common.goleadores") }}</StatsTitle>
+    <!-- Only where the status filter is offered to the visitor -->
+    <UiPlayerActiveRuleNotice v-if="canViewFullStatistics" class="mt-4" />
     <StatsFilterBar>
       <label class="col-span-full block lg:col-span-1">
         <span class="sheet-label">{{ t("statisticsTopscorers.buscarJugador") }}</span>
@@ -131,8 +133,8 @@ const items = computed<RankedItem[]>(() =>
         />
       </label>
       <StatsField :label="t('common.ano')"><YearSelect v-model="yearFilter" /></StatsField>
-      <StatsField :label="t('common.torneo')" v-if="authStore.isAuthenticated"><TournamentSelect v-model="tournamentFilter" /></StatsField>
-      <StatsField :label="t('common.estado')" v-if="authStore.isAuthenticated"><UiPlayerStatusSelect
+      <StatsField :label="t('common.torneo')" v-if="canViewFullStatistics"><TournamentSelect v-model="tournamentFilter" /></StatsField>
+      <StatsField :label="t('common.estado')" v-if="canViewFullStatistics"><UiPlayerStatusSelect
         include-all
         v-model="topScorersStatusFilter"
       /></StatsField>

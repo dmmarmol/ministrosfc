@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import StatsField from "~/components/pages/statistics/StatsField.vue";
 import StatsFilterBar from "~/components/pages/statistics/StatsFilterBar.vue";
+import { AppSettingKey } from "@ministrosfc/shared";
 import type { TeamStatPeriodDTO } from "@ministrosfc/shared";
 import StatsTableByYear from "../../components/pages/statistics/StatsTableByYear.vue";
 import YearSelect from "~/components/pages/statistics/StatsFilters/YearSelect.vue";
@@ -10,9 +11,11 @@ import { useStatsFilters } from "~/composables/useStatsFilters";
 
 const { t } = useI18n();
 definePageMeta({
-  layout: "statistics-private",
+  layout: "statistics",
   middleware: "auth",
   requiresAuth: true,
+  // Public while the "Hacer públicas las estadísticas" flag is on (docs/guides/FEATURE_FLAGS.md)
+  publicWhenFlag: AppSettingKey.FEATURE_STATISTICS_PUBLIC,
 });
 useHead({ title: t("statisticsYears.estadisticasPorAno") });
 

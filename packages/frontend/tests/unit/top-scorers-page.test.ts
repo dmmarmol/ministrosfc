@@ -4,8 +4,9 @@
  * Covers:
  * - filteredScorers: client-side text search across player names
  * - tableRows: rank assignment, name concatenation, goalRate calculation
- * - Auth-gated filter components: TournamentSelect + PlayerStatusSelect only shown when authenticated
- * - YearSelect always rendered regardless of auth state
+ * - Filter components: TournamentSelect + PlayerStatusSelect shown while full statistics are
+ *   available (signed in, or statistics public: spec 028), hidden otherwise
+ * - YearSelect always rendered regardless of access
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
@@ -29,6 +30,12 @@ vi.stubGlobal("resolveComponent", resolveComponent);
 
 // ── Auth store mock ───────────────────────────────────────────────────────────
 const authStoreMock = { isAuthenticated: false };
+
+// ── Full-statistics access (signed in, or statistics public) ───────────────────
+const fullAccess = ref(true);
+vi.mock("../../src/composables/useStatisticsAccess", () => ({
+  useStatisticsAccess: () => ({ canViewFullStatistics: computed(() => fullAccess.value) }),
+}));
 
 vi.mock("../../src/stores/auth", () => ({
   useAuthStore: () => authStoreMock,
@@ -142,53 +149,54 @@ async function mountPage() {
   return wrapper;
 }
 
-describe("top-scorers page — auth-gated filter visibility", () => {
+describe("top-scorers page — filter visibility follows full-statistics access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockScorers = [];
     yearFilter.value = "";
     tournamentFilter.value = "";
     playerStatusFilter.value = "ACTIVE";
+    fullAccess.value = true;
   });
 
-  it("YearSelect is always rendered when user is NOT authenticated", async () => {
-    authStoreMock.isAuthenticated = false;
+  it("YearSelect is always rendered when full statistics are NOT available", async () => {
+    fullAccess.value = false;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="year-filter"]').exists()).toBe(true);
   });
 
-  it("YearSelect is always rendered when user IS authenticated", async () => {
-    authStoreMock.isAuthenticated = true;
+  it("YearSelect is always rendered when full statistics are available", async () => {
+    fullAccess.value = true;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="year-filter"]').exists()).toBe(true);
   });
 
-  it("TournamentSelect is hidden when NOT authenticated", async () => {
-    authStoreMock.isAuthenticated = false;
+  it("TournamentSelect is hidden when full statistics are NOT available", async () => {
+    fullAccess.value = false;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="tournament-filter"]').exists()).toBe(
       false,
     );
   });
 
-  it("TournamentSelect is visible when authenticated", async () => {
-    authStoreMock.isAuthenticated = true;
+  it("TournamentSelect is visible when full statistics are available", async () => {
+    fullAccess.value = true;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="tournament-filter"]').exists()).toBe(
       true,
     );
   });
 
-  it("PlayerStatusSelect is hidden when NOT authenticated", async () => {
-    authStoreMock.isAuthenticated = false;
+  it("PlayerStatusSelect is hidden when full statistics are NOT available", async () => {
+    fullAccess.value = false;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="player-status-filter"]').exists()).toBe(
       false,
     );
   });
 
-  it("PlayerStatusSelect is visible when authenticated", async () => {
-    authStoreMock.isAuthenticated = true;
+  it("PlayerStatusSelect is visible when full statistics are available", async () => {
+    fullAccess.value = true;
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="player-status-filter"]').exists()).toBe(
       true,

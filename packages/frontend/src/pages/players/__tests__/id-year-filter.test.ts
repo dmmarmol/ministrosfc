@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, onMounted, ref, Suspense, watch } from "vue";
 
-const { route, replaceSpy, statsSpy, positionsState } = await vi.hoisted(async () => {
+const { route, replaceSpy, statsSpy, positionsState, access } = await vi.hoisted(async () => {
   const { reactive, ref } = await import("vue");
   return {
+    access: ref(true),
     route: reactive({ query: {} as Record<string, string>, params: { id: "p1" } }),
     replaceSpy: vi.fn(),
     statsSpy: vi.fn(),
@@ -40,6 +41,9 @@ vi.mock("~/composables/useGetPlayerPositionsById", () => ({
   }),
 }));
 vi.mock("~/stores/auth", () => ({ useAuthStore: () => ({ isAuthenticated: true }) }));
+vi.mock("~/composables/useStatisticsAccess", () => ({
+  useStatisticsAccess: () => ({ canViewFullStatistics: access }),
+}));
 
 vi.stubGlobal("computed", computed);
 vi.stubGlobal("watch", watch);
@@ -78,6 +82,7 @@ beforeEach(() => {
   route.query = {};
   positionsState.groups.value = [];
   positionsState.goalkeeper.value = null;
+  access.value = true;
 });
 afterEach(() => wrappers.splice(0).forEach((w) => w.unmount()));
 
@@ -124,5 +129,19 @@ describe("player page positions (spec 026)", () => {
     const w = await mountPage();
     expect(w.text()).toContain("Como arquero");
     expect(w.text()).toContain("Vallas invictas");
+  });
+});
+
+describe("player page rival statistics (spec 028)", () => {
+  it("shows the per-rival statistics block whenever full statistics are available", async () => {
+    access.value = true;
+    const w = await mountPage();
+    expect(w.html()).toContain("player-stats-by-rival-stub");
+  });
+
+  it("hides the per-rival statistics block when statistics are restricted", async () => {
+    access.value = false;
+    const w = await mountPage();
+    expect(w.html()).not.toContain("player-stats-by-rival-stub");
   });
 });

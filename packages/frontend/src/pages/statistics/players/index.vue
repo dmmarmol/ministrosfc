@@ -2,6 +2,7 @@
 import StatsField from "~/components/pages/statistics/StatsField.vue";
 import StatsFilterBar from "~/components/pages/statistics/StatsFilterBar.vue";
 import {
+  AppSettingKey,
   OPTION_FILTER_ALL,
   type PlayerStatus,
   type AllPlayersStatsRow,
@@ -17,9 +18,11 @@ import { createTruthyObject } from "~/utils/object.js";
 
 const { t } = useI18n();
 definePageMeta({
-  layout: "statistics-private",
+  layout: "statistics",
   middleware: "auth",
   requiresAuth: true,
+  // Public while the "Hacer públicas las estadísticas" flag is on (docs/guides/FEATURE_FLAGS.md)
+  publicWhenFlag: AppSettingKey.FEATURE_STATISTICS_PUBLIC,
 });
 useHead({ title: t("statisticsPlayers.estadisticasDeJugadores") });
 
@@ -64,6 +67,7 @@ watch(
 <template>
   <div>
     <StatsTitle>{{ t("common.jugadores") }}</StatsTitle>
+    <UiPlayerActiveRuleNotice class="mt-4" />
     <StatsFilterBar>
       <StatsField :label="t('common.ano')"><YearSelect v-model="yearFilter" /></StatsField>
       <StatsField :label="t('common.estado')"><UiPlayerStatusSelect
