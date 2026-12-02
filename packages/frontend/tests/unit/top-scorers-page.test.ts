@@ -50,10 +50,12 @@ const yearFilter = ref("");
 const tournamentFilter = ref("");
 const playerStatusFilter = ref("ACTIVE");
 
-vi.stubGlobal("useStatsFilters", () => ({
-  year: yearFilter,
-  tournament: tournamentFilter,
-  playerStatus: playerStatusFilter,
+vi.mock("../../src/composables/useStatsFilters", () => ({
+  useStatsFilters: () => ({
+    year: yearFilter,
+    tournament: tournamentFilter,
+    playerStatus: playerStatusFilter,
+  }),
 }));
 
 // ── Data mock returned by useAsyncData ────────────────────────────────────────
@@ -201,6 +203,17 @@ describe("top-scorers page — filter visibility follows full-statistics access"
     expect(wrapper.find('[data-testid="player-status-filter"]').exists()).toBe(
       true,
     );
+  });
+
+  it("keeps the chosen status ALL instead of resetting it to ACTIVE", async () => {
+    fullAccess.value = true;
+    playerStatusFilter.value = "ACTIVE";
+    const wrapper = await mountPage();
+    wrapper
+      .findComponent({ name: "UiPlayerStatusSelect" })
+      .vm.$emit("update:modelValue", "ALL");
+    await flushPromises();
+    expect(playerStatusFilter.value).toBe("ALL");
   });
 });
 

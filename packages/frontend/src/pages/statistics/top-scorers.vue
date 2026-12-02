@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import StatsField from "~/components/pages/statistics/StatsField.vue";
-import { OPTION_FILTER_ALL, PlayerStatus } from "@ministrosfc/shared";
 import type { TopScorerDTO, Position, ApiResponse } from "@ministrosfc/shared";
 import StatsRanked, { type RankedItem, type RankedMetric } from "~/components/pages/statistics/StatsRanked.vue";
 import StatsTitle from "~/components/pages/statistics/StatsTitle.vue";
@@ -8,6 +7,7 @@ import StatsFilterBar from "~/components/pages/statistics/StatsFilterBar.vue";
 import YearSelect from "~/components/pages/statistics/StatsFilters/YearSelect.vue";
 import TournamentSelect from "~/components/pages/statistics/StatsFilters/TournamentSelect.vue";
 import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
+import { rankedPlayerLabels } from "~/utils/playerName";
 import { useStatsFilters } from "~/composables/useStatsFilters";
 
 
@@ -23,27 +23,6 @@ const {
   year: yearFilter,
 } = useStatsFilters();
 
-const topScorersStatusFilter = ref<PlayerStatus>(PlayerStatus.ACTIVE);
-
-function onTopScorersStatusUpdate(
-  value: PlayerStatus | typeof OPTION_FILTER_ALL,
-) {
-  topScorersStatusFilter.value =
-    value && value !== OPTION_FILTER_ALL ? value : PlayerStatus.ACTIVE;
-}
-
-watchEffect(() => {
-  const value = playerStatusFilter.value;
-  topScorersStatusFilter.value =
-    value && value !== OPTION_FILTER_ALL
-      ? (value as PlayerStatus)
-      : PlayerStatus.ACTIVE;
-});
-
-watch(topScorersStatusFilter, (value) => {
-  playerStatusFilter.value = value;
-});
-
 const playerSearch = ref("");
 
 const { data, status, refresh } = await useAsyncData(
@@ -56,7 +35,7 @@ const { data, status, refresh } = await useAsyncData(
         ...(tournamentFilter.value
           ? { tournamentName: tournamentFilter.value }
           : {}),
-        status: topScorersStatusFilter.value,
+        status: playerStatusFilter.value,
       },
     }),
   { server: false },
@@ -78,7 +57,7 @@ const filteredScorers = computed(() => {
 });
 
 watch(tournamentFilter, () => refresh());
-watch(topScorersStatusFilter, () => refresh());
+watch(playerStatusFilter, () => refresh());
 watch(yearFilter, () => refresh());
 
 const metrics: RankedMetric[] = [
@@ -95,12 +74,16 @@ const metrics: RankedMetric[] = [
 
 const items = computed<RankedItem[]>(() =>
   filteredScorers.value.map((e, i) => {
-    const name = `${e.player?.firstName ?? ""} ${e.player?.lastName ?? ""}`.trim();
+    const { title, subtitle } = rankedPlayerLabels({
+      firstName: e.player?.firstName ?? "",
+      lastName: e.player?.lastName,
+      nickname: e.player?.nickname,
+    });
     const rate = e.appearances > 0 ? e.goalsScored / e.appearances : 0;
     return {
       id: e.player?.id ?? `row-${i}`,
-      title: e.player?.lastName || name,
-      subtitle: e.player?.firstName,
+      title,
+      subtitle,
       position: e.player?.position ?? null,
       to: e.player?.id ? `/players/${e.player.id}` : undefined,
       linkLabel: `Ver ficha de ${e.player?.firstName ?? "jugador"}`,
@@ -136,7 +119,7 @@ const items = computed<RankedItem[]>(() =>
       <StatsField :label="t('common.torneo')" v-if="canViewFullStatistics"><TournamentSelect v-model="tournamentFilter" /></StatsField>
       <StatsField :label="t('common.estado')" v-if="canViewFullStatistics"><UiPlayerStatusSelect
         include-all
-        v-model="topScorersStatusFilter"
+        v-model="playerStatusFilter"
       /></StatsField>
     </StatsFilterBar>
     <StatsRanked :items="items" :metrics="metrics" :loading="loading" />
