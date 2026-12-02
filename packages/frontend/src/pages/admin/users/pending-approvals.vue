@@ -203,8 +203,10 @@ await fetchQueue();
 
     <p
       v-if="loading"
-      class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700"
+      role="status"
+      class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700"
     >
+      <UiSpinner :size="16" />
       Cargando...
     </p>
     <p

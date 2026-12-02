@@ -23,7 +23,7 @@ useHead(() => ({
 
 <template>
   <div>
-    <p v-if="pending" class="mx-auto max-w-3xl px-4 py-8">{{ t("gamesDetail.cargandoPartido") }}</p>
+    <UiSheetMessage v-if="pending" class="mx-auto max-w-3xl px-4 py-8">{{ t("gamesDetail.cargandoPartido") }}</UiSheetMessage>
     <GameSheet
       v-else-if="game"
       :game="game"

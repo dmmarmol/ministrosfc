@@ -12,13 +12,13 @@ export interface PlayerStats {
   totalMinutes: number;
 }
 
-export function useGetPlayerStatsById(
+export async function useGetPlayerStatsById(
   id: string,
   options: { year?: MaybeRefOrGetter<string | undefined> } = {},
 ) {
   const { $api } = useNuxtApp();
 
-  const { data, pending, error, refresh } = useAsyncData(
+  const { data, pending, error, refresh } = await useAsyncData(
     `player-stats-${id}`,
     () => {
       const year = toValue(options.year);

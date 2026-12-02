@@ -13,7 +13,13 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Fixed
 
+- Opening a player URL directly (new tab, pasted link) no longer shows "Jugador no encontrado": the player and stats composables now await their data during SSR, failed or missing loads answer 503/404 so the public page cache never stores them, the browser retries after hydrating, and the inactive-player redirect for signed-out visitors runs on the client instead of during SSR.
+- Sharing a player link (WhatsApp, etc.) now shows the player's name, position, jersey number, stats and photo through Open Graph / Twitter meta tags and a canonical URL (`runtimeConfig.public.appUrl`, from `NUXT_PUBLIC_APP_URL`).
 - The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
+
+### Added
+
+- `UiSpinner` loading spinner (`sheet-spinner` in `sheet.css`, sheet tokens, slower under reduced motion). The loading tone of `UiSheetMessage` now shows it, which covers every public page that loads data (home, roster, schedule, tournaments, statistics, player, rival, profile); the game page, `PageLoading` and the pending-approvals page use it too.
 
 ### Changed
 
