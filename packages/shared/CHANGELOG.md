@@ -11,10 +11,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `GameParticipantInput`, and `validateGameLineup` with `GameLineupIssue` (duplicate player, over the cap, goals without a team score, player goals above the team score) shared by the admin form and the CMS.
 - Boolean settings (feature flags): `BooleanSettingDefinition`, `SettingSection` (`PLAYERS`, `FEATURE_FLAGS`), `AppSettingKey.FEATURE_STATISTICS_PUBLIC` (default `true`), a `public` visibility field on every setting definition, and `isBooleanSettingDefinition` / `isIntegerSettingDefinition` guards.
 
 ### Changed
 
+- `GameCreatePayload.participants` is now `GameParticipantInput[]` (it was the read model), and `GameCreatePayload`/`GameUpdatePayload` carry `homeTeamScore` and `awayTeamScore` as `number | null`; `GameUpdatePayload` gains `participants`.
 - `AppSettingDTO` is now a union of integer and boolean settings (with `section`); `UpdateAppSettingResponse.data.value` is `number | boolean`.
 
 ---
