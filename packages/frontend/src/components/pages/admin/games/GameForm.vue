@@ -1,40 +1,44 @@
 <script setup lang="ts">
-import { reactive } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import {
   CompetitionType,
   DEFAULT_MAX_PLAYERS,
+  GameLineupIssue,
   formatDateInput,
   formatTimeInput,
+  validateGameLineup,
   type Game,
   type GameCreatePayload,
   type GameUpdatePayload,
 } from "@ministrosfc/shared";
 import GameFormFields from "./GameFormFields.vue";
+import GameScoreFields from "./GameScoreFields.vue";
 import GameParticipantsFields from "./GameParticipantsFields.vue";
 import GameAddParticipant from "./GameAddParticipant.vue";
 import { useOpponentTeams } from "~/composables/useOpponentTeams";
 import { useTournaments } from "~/composables/useTournaments";
+import {
+  lineupRowsFromParticipants,
+  provideGameLineup,
+  useGameLineup,
+  type LineupRow,
+} from "~/composables/useGameLineup";
 import type { GameCreationDraft } from "~/utils/gameCreationDraft";
 
 export type GameFormData = GameCreatePayload &
   GameUpdatePayload & {
     expectedUpdatedAt: string;
-    draftParticipantIds: string[];
   };
 
 const props = withDefaults(
   defineProps<{
     game?: Game | null;
-    submitLabel?: string;
-    cancelTo?: string;
     loading?: boolean;
     error?: string;
     initialDraft?: GameCreationDraft | null;
   }>(),
   {
     game: null,
-    submitLabel: "Guardá el partido",
-    cancelTo: "/admin/games",
     loading: false,
     error: "",
     initialDraft: null,
@@ -42,10 +46,12 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
   (e: "submit", payload: GameFormData): void;
-  (e: "create-team", payload: GameFormData): void;
+  (e: "create-team", payload: GameFormData, rows: LineupRow[]): void;
 }>();
 
-const form = reactive<GameFormData>({
+const { t } = useI18n();
+
+const form = reactive<Omit<GameFormData, "participants">>({
   opponentTeamId: "",
   date: "",
   time: "",
@@ -54,9 +60,13 @@ const form = reactive<GameFormData>({
   competitionType: CompetitionType.FRIENDLY as CompetitionType,
   tournamentId: "",
   expectedUpdatedAt: "",
-  participants: [],
-  draftParticipantIds: [],
+  homeTeamScore: null as number | null,
+  awayTeamScore: null as number | null,
 });
+
+// The players picked for this game. Saved together with the game, never before.
+const lineup = useGameLineup();
+provideGameLineup(lineup);
 
 watch(
   () => props.game,
@@ -69,8 +79,9 @@ watch(
       form.maxPlayers = DEFAULT_MAX_PLAYERS;
       form.competitionType = CompetitionType.FRIENDLY;
       form.tournamentId = "";
-      form.participants = [];
-      form.draftParticipantIds = [];
+      form.homeTeamScore = null;
+      form.awayTeamScore = null;
+      lineup.reset([]);
       return;
     }
 
@@ -81,11 +92,10 @@ watch(
     form.maxPlayers = game.maxPlayers ?? DEFAULT_MAX_PLAYERS;
     form.competitionType = game.competitionType;
     form.tournamentId = game.tournamentId ?? "";
-    form.participants = game.participants;
-    form.draftParticipantIds = game.participants.map(
-      (participant) => participant.playerId,
-    );
+    form.homeTeamScore = game.homeTeamScore ?? null;
+    form.awayTeamScore = game.awayTeamScore ?? null;
     form.expectedUpdatedAt = game.updatedAt ?? "";
+    lineup.reset(lineupRowsFromParticipants(game.participants ?? []));
   },
   { immediate: true },
 );
@@ -101,7 +111,9 @@ watch(
     form.maxPlayers = draft.maxPlayers;
     form.competitionType = draft.competitionType;
     form.tournamentId = draft.tournamentId;
-    form.draftParticipantIds = [...draft.participantIds];
+    form.homeTeamScore = draft.homeTeamScore ?? null;
+    form.awayTeamScore = draft.awayTeamScore ?? null;
+    lineup.reset(draft.participants ?? []);
   },
   { immediate: true },
 );
@@ -114,14 +126,69 @@ const [teamsData, tournamentData] = await Promise.all([
   fetchTournaments(),
 ]);
 
-const participantCount = computed(() => form.participants?.length);
+const maxPlayers = computed(() =>
+  typeof form.maxPlayers === "number" && Number.isFinite(form.maxPlayers)
+    ? form.maxPlayers
+    : null,
+);
+
+const lineupIssues = ref<GameLineupIssue[]>([]);
+
+const lineupMessages = computed(() =>
+  lineupIssues.value.map((issue) => {
+    switch (issue) {
+      case GameLineupIssue.DUPLICATE_PLAYER:
+        return t("adminGameForm.errores.duplicatePlayer");
+      case GameLineupIssue.OVER_CAP:
+        return t("adminGameForm.errores.overCap", {
+          count: lineup.count.value,
+          max: maxPlayers.value ?? 0,
+        });
+      case GameLineupIssue.GOALS_REQUIRE_TEAM_SCORE:
+        return t("adminGameForm.errores.goalsRequireTeamScore");
+      case GameLineupIssue.PLAYER_GOALS_EXCEED_TEAM_SCORE:
+        return t("adminGameForm.errores.playerGoalsExceedTeamScore", {
+          players: lineup.goalsTotal.value,
+          team: form.homeTeamScore ?? 0,
+        });
+    }
+  }),
+);
+
+// The messages clear as soon as the values are consistent again.
+watch(
+  [() => lineup.rows.value, maxPlayers, () => form.homeTeamScore],
+  () => {
+    if (lineupIssues.value.length) lineupIssues.value = currentIssues();
+  },
+  { deep: true },
+);
+
+// A goals input holding something that is not a whole number from 0 up (NaN).
+const scoreInvalid = computed(
+  () => Number.isNaN(form.homeTeamScore) || Number.isNaN(form.awayTeamScore),
+);
+
+function currentIssues(): GameLineupIssue[] {
+  return validateGameLineup({
+    participants: lineup.toPayload(),
+    maxPlayers: maxPlayers.value,
+    homeTeamScore: Number.isNaN(form.homeTeamScore) ? null : form.homeTeamScore,
+  });
+}
+
+function payload(): GameFormData {
+  return { ...form, participants: lineup.toPayload() };
+}
 
 function handleSubmit() {
-  emit("submit", form);
+  lineupIssues.value = currentIssues();
+  if (scoreInvalid.value || lineupIssues.value.length) return;
+  emit("submit", payload());
 }
 </script>
 <template>
-  <form @submit.prevent="handleSubmit">
+  <form id="game-form" @submit.prevent="handleSubmit">
     <div class="grid grid-cols-1 max-w-full xl:grid-cols-6 gap-4">
       <div class="xl:col-span-2">
         <div
@@ -133,32 +200,27 @@ function handleSubmit() {
           >
             {{ error }}
           </p>
+          <ul
+            v-if="lineupMessages.length"
+            class="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 space-y-1"
+            role="alert"
+          >
+            <li v-for="message in lineupMessages" :key="message">
+              {{ message }}
+            </li>
+          </ul>
           <div class="flex flex-col gap-y-4">
             <GameFormFields
               :form="form"
               :teamsData="teamsData"
               :tournament-data="tournamentData"
-              @create-team="emit('create-team', form)"
+              @create-team="emit('create-team', payload(), lineup.rows.value)"
             />
-            <div class="flex gap-3 pt-2 justify-end">
-              <div class="flex gap-3 pt-2 justify-end">
-                <UButton
-                  type="submit"
-                  color="primary"
-                  variant="solid"
-                  size="md"
-                  :disabled="loading"
-                  class="font-semibold"
-                >
-                  {{ loading ? "Guardando…" : "Guardá el partido" }}
-                </UButton>
-                <UButton to="/admin/games" variant="outline">Cancelar</UButton>
-              </div>
-            </div>
+            <GameScoreFields :form="form" />
           </div>
           <hr class="border-gray-300" />
           <div>
-            <GameAddParticipant :game="props.game" />
+            <GameAddParticipant :max-players="maxPlayers" />
           </div>
         </div>
       </div>
@@ -168,13 +230,10 @@ function handleSubmit() {
         >
           <div class="mb-4">
             <h3 class="text-md font-semibold text-gray-800">
-              Participantes ({{ participantCount }})
+              {{ t("adminGameForm.participantes", { count: lineup.count.value }) }}
             </h3>
           </div>
-          <GameParticipantsFields
-            :form="form"
-            :game-id="props.game?.id ?? null"
-          />
+          <GameParticipantsFields />
         </div>
       </div>
     </div>

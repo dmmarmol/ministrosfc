@@ -1,92 +1,84 @@
 <script setup lang="ts">
-import type { Game } from "@ministrosfc/shared";
-import type { Position } from "@ministrosfc/shared";
+import { computed, ref } from "vue";
+import { useToast } from "@nuxt/ui/composables";
 import UiPlayerSelect from "~/components/ui/Player/Select.vue";
-import UiPositionSelect from "~/components/ui/Position/Select.vue";
-import { useAdminGamesStore } from "~/stores/admin-games";
-import { useGames } from "~/composables/useGames";
+import { usePlayers } from "~/composables/usePlayers";
+import { useInjectedGameLineup } from "~/composables/useGameLineup";
 
-type Props = {
-  game: Game | null;
-};
+/**
+ * "Anotar jugador": picking a player adds a row to the game's staged lineup.
+ * Nothing is stored here; the lineup is saved with the game (spec 029).
+ */
+const props = withDefaults(
+  defineProps<{
+    /** The game's maximum number of players; null = no cap */
+    maxPlayers?: number | null;
+  }>(),
+  { maxPlayers: null },
+);
 
-const props = withDefaults(defineProps<Props>(), {
-  game: null,
-});
+const { t } = useI18n();
+const toast = useToast();
+const lineup = useInjectedGameLineup();
+const { fetchPlayerById } = usePlayers();
 
 const modelValue = ref<string | null>(null);
-// Optional: position played in this game. Empty = the player's own default.
-const chosenPosition = ref<Position | undefined>(undefined);
-const { t } = useI18n();
+const picking = ref(false);
 
-// Players already in the game are not offered again.
-const participantIds = computed(() =>
-  (props.game?.participants ?? []).map((participant) => participant.playerId),
+const isFull = computed(
+  () =>
+    typeof props.maxPlayers === "number" &&
+    lineup.count.value >= props.maxPlayers,
 );
 
-const { addGameParticipant } = useGames();
-const store = useAdminGamesStore();
+async function handleSelectPlayer(playerId: string | null) {
+  modelValue.value = null;
+  if (!playerId || isFull.value || picking.value) return;
 
-watch(
-  () => store.selectedParticipantId,
-  () => {
-    modelValue.value = null;
-  },
-);
-
-// Handle the updated model value here
-async function handleSelectPlayer(participantId: string | null) {
-  if (!participantId || !props.game?.id) {
-    store.setSelectedParticipantId(null);
-    return;
+  picking.value = true;
+  try {
+    const player = await fetchPlayerById(playerId);
+    lineup.add({
+      id: player.id,
+      firstName: player.firstName,
+      lastName: player.lastName,
+      nickname: player.nickname,
+      jerseyNumber: player.jerseyNumber,
+      playerType: player.playerType,
+      invitedByName: player.invitedByName ?? null,
+      position: player.currentPosition ?? player.position,
+    });
+  } catch {
+    toast.add({ description: t("adminGameForm.errorCargarJugador"), color: "error" });
+  } finally {
+    picking.value = false;
   }
-
-  if (store.isGameParticipantsFull) {
-    store.setSelectedParticipantId(null);
-    return;
-  }
-
-  store.setSelectedParticipantId(participantId);
-  const refreshedGame = await addGameParticipant(
-    props.game.id,
-    participantId,
-    chosenPosition.value ?? null,
-  );
-  chosenPosition.value = undefined;
-  // Refresh the game data after adding the participant
-  store.setSelectedGame(refreshedGame);
 }
 </script>
+
 <template>
   <div class="mb-4">
-    <h3 class="text-md font-semibold text-gray-800">Anotar jugador</h3>
-  </div>
-  <div class="mb-3">
-    <UiPositionSelect
-      v-model="chosenPosition"
-      :include-all="false"
-      :placeholder="t('adminGameParticipants.posicionHabitual')"
-      :aria-label="t('adminGameParticipants.posicionEnPartido')"
-      class="w-full"
-    />
+    <h3 class="text-md font-semibold text-gray-800">
+      {{ t("adminGameForm.anotarJugador") }}
+    </h3>
   </div>
   <div>
     <UiPlayerSelect
       id="player-select"
-      :disabled="store.isGameParticipantsFull"
+      :disabled="isFull || picking"
       :title="
-        store.isGameParticipantsFull
-          ? 'Se alcanzó el cupo máximo'
-          : 'Elegí un jugador'
+        isFull
+          ? t('adminGameForm.cupoAlcanzadoTitulo')
+          : t('adminGameForm.elegirJugador')
       "
       :model-value="modelValue"
-      :exclude-ids="participantIds"
+      :exclude-ids="lineup.excludedIds.value"
       class="w-full"
       @update:model-value="handleSelectPlayer"
     />
   </div>
   <div
-    v-if="store.isGameParticipantsFull"
+    v-if="isFull"
     class="text-sm text-warning-900 bg-warning-200 border border-warning-300 mt-4 p-4 rounded-sm"
   >
     <UIcon
@@ -94,10 +86,7 @@ async function handleSelectPlayer(participantId: string | null) {
       size="24"
       class="inline-block mr-2 text-inherit"
     />
-    <p class="mb-2">Se ha alcanzado el número máximo de participantes.</p>
-    <p>
-      Remueve a un jugador si deseas agregar uno nuevo o incrementa el cupo
-      máximo.
-    </p>
+    <p class="mb-2">{{ t("adminGameForm.cupoAlcanzado") }}</p>
+    <p>{{ t("adminGameForm.cupoAlcanzadoAyuda") }}</p>
   </div>
 </template>

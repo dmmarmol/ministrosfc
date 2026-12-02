@@ -1,70 +1,42 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed } from "vue";
 import type { Position } from "@ministrosfc/shared";
-import { useToast } from "@nuxt/ui/composables";
 import UiPositionSelect from "~/components/ui/Position/Select.vue";
-import { useGames } from "~/composables/useGames";
-import { useAdminGamesStore } from "~/stores/admin-games";
+import { useInjectedGameLineup } from "~/composables/useGameLineup";
 
 /**
- * Editable position of one participant in one game (admin game page).
- * Saves on change, in any game status, and puts the previous value back with
- * an error notification when the save fails.
+ * Editable position of one participant in the game being created or edited.
+ * It changes the staged lineup row only; it is saved with the game (spec 029).
  */
 const props = defineProps<{
-  gameId: string;
-  participantId: string;
+  playerId: string;
   position: Position | null;
+  /** The player's own default position, shown before the placeholder text */
+  defaultPosition?: Position | null;
 }>();
 
 const { t } = useI18n();
-const toast = useToast();
-const store = useAdminGamesStore();
-const { updateGameParticipantPosition } = useGames();
+const lineup = useInjectedGameLineup();
 
-const current = ref<Position | null>(props.position);
-const saving = ref(false);
-
-watch(
-  () => props.position,
-  (value) => {
-    current.value = value;
-  },
+const placeholder = computed(() =>
+  props.defaultPosition
+    ? t("adminGameParticipants.posicionHabitualCon", {
+        position: props.defaultPosition,
+      })
+    : t("adminGameParticipants.posicionHabitual"),
 );
 
-async function onChange(next: unknown) {
-  const value = (next as Position | undefined | null) ?? null;
-  if (value === current.value || saving.value) return;
-
-  const previous = current.value;
-  current.value = value;
-  saving.value = true;
-  try {
-    const refreshedGame = await updateGameParticipantPosition(
-      props.gameId,
-      props.participantId,
-      value,
-    );
-    store.setSelectedGame(refreshedGame);
-  } catch {
-    current.value = previous;
-    toast.add({
-      description: t("adminGameParticipants.errorGuardarPosicion"),
-      color: "error",
-    });
-  } finally {
-    saving.value = false;
-  }
+function onChange(next: unknown) {
+  lineup.setPosition(props.playerId, (next as Position | undefined | null) ?? null);
 }
 </script>
 
 <template>
   <UiPositionSelect
-    :model-value="current ?? undefined"
+    :model-value="position ?? undefined"
     :include-all="false"
-    :placeholder="t('adminGameParticipants.posicionHabitual')"
+    :placeholder="placeholder"
     :aria-label="t('adminGameParticipants.posicionEnPartido')"
-    :disabled="saving"
     size="sm"
     class="w-full"
     @update:model-value="onChange"

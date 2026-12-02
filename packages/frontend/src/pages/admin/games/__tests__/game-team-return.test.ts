@@ -10,7 +10,16 @@ describe("game draft return from team creation", () => {
     sessionStorage.clear();
   });
 
-  it("restores game fields and participant identifiers and consumes the draft once", () => {
+  it("restores game fields, the staged lineup rows and the goals, and consumes the draft once", () => {
+    const row = {
+      playerId: "player-1",
+      position: "CB",
+      goalsScored: 1,
+      assists: 0,
+      yellowCards: 0,
+      redCards: 0,
+      player: { id: "player-1", firstName: "Ana", lastName: "G", nickname: null, jerseyNumber: 4, playerType: "REGISTERED" },
+    };
     saveGameCreationDraft({
       opponentTeamId: "old-team",
       date: "2026-11-15",
@@ -19,7 +28,9 @@ describe("game draft return from team creation", () => {
       maxPlayers: 18,
       competitionType: "FRIENDLY",
       tournamentId: "tournament-1",
-      participantIds: ["player-1", "player-2"],
+      participants: [row] as never,
+      homeTeamScore: 2,
+      awayTeamScore: 1,
       returnUrl: "/admin/tournaments",
     });
     attachCreatedTeamToGameDraft("new-team");
@@ -32,11 +43,33 @@ describe("game draft return from team creation", () => {
       maxPlayers: 18,
       competitionType: "FRIENDLY",
       tournamentId: "tournament-1",
-      participantIds: ["player-1", "player-2"],
+      participantIds: ["player-1"],
+      participants: [row],
+      homeTeamScore: 2,
+      awayTeamScore: 1,
       newOpponentTeamId: "new-team",
       returnUrl: "/admin/tournaments",
     });
     expect(consumeGameCreationDraft()).toBeNull();
+  });
+
+  it("still reads a draft saved before the lineup was staged (participant ids only)", () => {
+    sessionStorage.setItem(
+      "admin-game-creation-draft",
+      JSON.stringify({
+        opponentTeamId: "t",
+        date: "2026-11-15",
+        time: "",
+        playgroundId: null,
+        maxPlayers: null,
+        competitionType: "FRIENDLY",
+        tournamentId: "",
+        participantIds: ["player-1"],
+      }),
+    );
+    const draft = consumeGameCreationDraft();
+    expect(draft?.participantIds).toEqual(["player-1"]);
+    expect(draft?.participants).toBeUndefined();
   });
 
   it("ignores and clears malformed session drafts", () => {

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { h } from "vue";
-import {
-  type GameParticipant,
-  PlayerType,
-  type Position,
-} from "@ministrosfc/shared";
-import type { GameFormData } from "./GameForm.vue";
+import { PlayerType, type Position } from "@ministrosfc/shared";
 import type { ColumnDef, ColumnSort } from "~/types/table.js";
 import {
   cellButton,
@@ -13,44 +8,47 @@ import {
   cellJerseyNumber,
   cellLink,
   cellName,
-  cellPosition,
   sortByPositionEnumOrder,
   sortableHeader,
 } from "~/components/ui/Table/table-utils.js";
-import { useAdminGamesStore } from "~/stores/admin-games";
-import { useGames } from "~/composables/useGames";
+import {
+  useInjectedGameLineup,
+  type LineupStatKey,
+} from "~/composables/useGameLineup";
 import ParticipantPositionCell from "./ParticipantPositionCell.vue";
 
-export type GameParticipantsFormData = Partial<GameFormData>;
-type GameParticipantRow = Pick<
-  GameParticipant,
-  "id" | "goalsScored" | "assists" | "yellowCards" | "redCards" | "player"
-> & {
+/**
+ * Participants table of the game form. It renders the staged lineup: removing
+ * a row and editing position or stats change the lineup only; everything is
+ * saved with the game (spec 029).
+ */
+type GameParticipantRow = {
+  id: string;
+  goalsScored: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+  playerId: string;
   jerseyNumber: number | null;
   position: string;
+  defaultPosition: Position | null;
   playerName: string;
   playerNickname: string;
   playerType: PlayerType;
   invitedByName: string;
 };
 
-const props = withDefaults(
-  defineProps<{
-    form: GameParticipantsFormData | null;
-    gameId?: string | null;
-    loading?: boolean;
-    error?: string;
-  }>(),
-  {
-    form: null,
-    gameId: null,
-    loading: false,
-    error: "",
-  },
-);
+const lineup = useInjectedGameLineup();
 
-const store = useAdminGamesStore();
-const { updateGameParticipantStats } = useGames();
+function statCell(key: LineupStatKey, row: GameParticipantRow, empty = "0") {
+  const value: number = row[key];
+  const children = cellName(value ? value.toString() : empty);
+  return cellClickeableInput(children, (nextValue) => {
+    const numericValue = Number(nextValue);
+    if (nextValue.trim() === "" || Number.isNaN(numericValue)) return;
+    lineup.setStat(row.playerId, key, numericValue);
+  });
+}
 
 const columns: ColumnDef<GameParticipantRow>[] = [
   {
@@ -72,10 +70,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
         color: "neutral",
         icon: "mdi:trash-can-outline",
         title: "Eliminar jugador",
-        onClick: (event: Event) => {
-          const participantId: string = row.original.id;
-          store.askRemoveParticipant(participantId);
-        },
+        onClick: () => lineup.remove(row.original.playerId),
       });
     },
   },
@@ -95,7 +90,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
       const invitedByLabel: string = invitedByName
         ? `Invitado por: ${invitedByName}`
         : "";
-      const playerId: string = row.original.player.id;
+      const playerId: string = row.original.playerId;
 
       return h("div", {}, [
         cellLink(playerName, `/admin/players/${playerId}/edit`),
@@ -138,12 +133,11 @@ const columns: ColumnDef<GameParticipantRow>[] = [
     sortingFn: sortByPositionEnumOrder,
     cell: ({ row }) => {
       const position = (row.getValue("position") || null) as Position | null;
-      // The position played in THIS game; editable in every game status.
-      if (!props.gameId) return cellPosition(position as Position);
+      // The position played in THIS game, staged in the lineup until the game is saved.
       return h(ParticipantPositionCell, {
-        gameId: props.gameId,
-        participantId: row.original.id,
+        playerId: row.original.playerId,
         position,
+        defaultPosition: row.original.defaultPosition,
       });
     },
   },
@@ -158,29 +152,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
         td: "text-center",
       },
     },
-    cell: ({ row }) => {
-      const participantId: string = row.original.id;
-      const value: number = row.getValue("goalsScored");
-      const children = cellName(value.toString());
-
-      async function onInputClick(nextValue: string) {
-        if (!props.gameId) return;
-
-        const numericValue = Number(nextValue);
-        if (Number.isNaN(numericValue)) return;
-
-        const refreshedGame = await updateGameParticipantStats(
-          props.gameId,
-          participantId,
-          {
-            goalsScored: numericValue,
-          },
-        );
-        store.setSelectedGame(refreshedGame);
-      }
-
-      return cellClickeableInput(children, onInputClick);
-    },
+    cell: ({ row }) => statCell("goalsScored", row.original),
   },
   {
     accessorKey: "assists",
@@ -193,27 +165,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
         td: "text-center",
       },
     },
-    cell: ({ row }) => {
-      const participantId: string = row.original.id;
-      const value: number = row.getValue("assists");
-      const children = cellName(value ? value?.toString() : "-");
-
-      return cellClickeableInput(children, async (nextValue) => {
-        if (!props.gameId) return;
-
-        const numericValue = Number(nextValue);
-        if (Number.isNaN(numericValue)) return;
-
-        const refreshedGame = await updateGameParticipantStats(
-          props.gameId,
-          participantId,
-          {
-            assists: numericValue,
-          },
-        );
-        store.setSelectedGame(refreshedGame);
-      });
-    },
+    cell: ({ row }) => statCell("assists", row.original, "-"),
   },
   {
     accessorKey: "yellowCards",
@@ -226,27 +178,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
         td: "text-center",
       },
     },
-    cell: ({ row }) => {
-      const participantId: string = row.original.id;
-      const value: number = row.getValue("yellowCards");
-      const children = cellName(value.toString());
-
-      return cellClickeableInput(children, async (nextValue) => {
-        if (!props.gameId) return;
-
-        const numericValue = Number(nextValue);
-        if (Number.isNaN(numericValue)) return;
-
-        const refreshedGame = await updateGameParticipantStats(
-          props.gameId,
-          participantId,
-          {
-            yellowCards: numericValue,
-          },
-        );
-        store.setSelectedGame(refreshedGame);
-      });
-    },
+    cell: ({ row }) => statCell("yellowCards", row.original),
   },
   {
     accessorKey: "redCards",
@@ -259,27 +191,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
         td: "text-center",
       },
     },
-    cell: ({ row }) => {
-      const participantId: string = row.original.id;
-      const value: number = row.getValue("redCards");
-      const children = cellName(value.toString());
-
-      return cellClickeableInput(children, async (nextValue) => {
-        if (!props.gameId) return;
-
-        const numericValue = Number(nextValue);
-        if (Number.isNaN(numericValue)) return;
-
-        const refreshedGame = await updateGameParticipantStats(
-          props.gameId,
-          participantId,
-          {
-            redCards: numericValue,
-          },
-        );
-        store.setSelectedGame(refreshedGame);
-      });
-    },
+    cell: ({ row }) => statCell("redCards", row.original),
   },
   {
     accessorKey: "jerseyNumber",
@@ -313,22 +225,23 @@ const columnSorting = ref<ColumnSort<keyof GameParticipantRow>[]>([
   { id: "position", desc: false },
 ]);
 
-const tableRows = computed((): GameParticipantRow[] => {
-  return (props.form?.participants ?? []).map((t) => ({
-    id: t.id,
-    player: t.player,
-    goalsScored: t.goalsScored,
-    assists: t.assists,
-    yellowCards: t.yellowCards,
-    redCards: t.redCards,
-    jerseyNumber: t.player?.jerseyNumber ?? null,
-    position: t.position ?? "",
-    playerName: `${t.player?.firstName ?? ""} ${t.player?.lastName ?? ""}`,
-    playerNickname: t.player?.nickname ?? "",
-    playerType: t.player?.playerType ?? PlayerType.GUEST,
-    invitedByName: t.player?.invitedByName ?? "",
-  }));
-});
+const tableRows = computed((): GameParticipantRow[] =>
+  lineup.rows.value.map((row) => ({
+    id: row.savedParticipantId ?? row.playerId,
+    playerId: row.playerId,
+    goalsScored: row.goalsScored,
+    assists: row.assists,
+    yellowCards: row.yellowCards,
+    redCards: row.redCards,
+    jerseyNumber: row.player.jerseyNumber,
+    position: row.position ?? "",
+    defaultPosition: row.player.position ?? null,
+    playerName: `${row.player.firstName} ${row.player.lastName}`.trim(),
+    playerNickname: row.player.nickname ?? "",
+    playerType: row.player.playerType ?? PlayerType.GUEST,
+    invitedByName: row.player.invitedByName ?? "",
+  })),
+);
 </script>
 <template>
   <UTable

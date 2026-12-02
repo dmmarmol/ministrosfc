@@ -8,8 +8,8 @@ import {
 } from "@ministrosfc/shared";
 import type { GameFormData } from "../../../../components/pages/admin/games/GameForm.vue";
 import GameForm from "../../../../components/pages/admin/games/GameForm.vue";
+import GameFormHeader from "../../../../components/pages/admin/games/GameFormHeader.vue";
 import PageLoading from "../../../../components/ui/PageLoading.vue";
-import GameParticipantRemoveModal from "../../../../components/pages/admin/games/GameParticipantRemoveModal.vue";
 import { useAdminGamesStore } from "../../../../stores/admin-games.js";
 import { useGames } from "~/composables/useGames";
 import { useAuthStore } from "~/stores/auth";
@@ -30,9 +30,13 @@ const queryParams = useQueryParams();
 const store = useAdminGamesStore();
 const authStore = useAuthStore();
 const gameId = route.params.id as string;
+// `loading` is the initial fetch; `saving` is the save in flight. The form stays
+// mounted while saving so a failed save keeps everything the admin picked.
 const loading = ref(true);
+const saving = ref(false);
 const error = ref("");
 
+const { t } = useI18n();
 const { updateGame, fetchGameById } = useGames();
 
 onMounted(async () => {
@@ -48,11 +52,16 @@ useHead(() => ({
 
 /** Form */
 async function handleSubmit(payload: GameFormData) {
-  loading.value = true;
+  if (saving.value) return;
+  saving.value = true;
+  error.value = "";
 
   try {
+    // One request: the game fields and the full lineup (spec 029).
     const body: GameUpdatePayload = {
-      ...payload,
+      opponentTeamId: payload.opponentTeamId,
+      competitionType: payload.competitionType,
+      tournamentId: payload.tournamentId,
       date: payload.time
         ? toISOWithOffset(payload.date, payload.time)
         : payload.date,
@@ -60,12 +69,12 @@ async function handleSubmit(payload: GameFormData) {
       playgroundId: payload.playgroundId ?? null,
       maxPlayers: payload.maxPlayers ?? null,
       lineup: payload.lineup ?? DEFAULT_LINEUP,
+      participants: payload.participants,
+      // Anyone who can edit a game can record its goals; the status stays admin-only.
+      homeTeamScore: payload.homeTeamScore ?? null,
+      awayTeamScore: payload.awayTeamScore ?? null,
     };
-    if (authStore.isAdmin) {
-      body.homeTeamScore = payload.homeTeamScore;
-      body.awayTeamScore = payload.awayTeamScore;
-      body.status = payload.status;
-    }
+    if (authStore.isAdmin) body.status = payload.status;
 
     await updateGame(gameId, body);
 
@@ -73,9 +82,9 @@ async function handleSubmit(payload: GameFormData) {
       resolveReturnUrl(queryParams.get("returnUrl"), "/admin/games"),
     );
   } catch (e: any) {
-    error.value = e?.message ?? "No se pudo actualizar el partido.";
+    error.value = e?.message ?? t("adminGameForm.errorGuardar");
   } finally {
-    loading.value = false;
+    saving.value = false;
   }
 }
 </script>
@@ -86,7 +95,12 @@ async function handleSubmit(payload: GameFormData) {
       <UiBackButton to="/admin/games" label="Volvé a partidos" />
     </header>
 
-    <h2 class="text-lg font-bold text-gray-900 mb-6">Editar Partido</h2>
+    <GameFormHeader
+      :title="t('adminGameForm.tituloEditar')"
+      :submit-label="t('adminGameForm.guardarCambios')"
+      :loading="saving"
+      :disabled="loading"
+    />
 
     <PageLoading
       v-if="loading"
@@ -96,18 +110,11 @@ async function handleSubmit(payload: GameFormData) {
       emptyMessage="No se encontró el partido solicitado."
     />
     <div v-else>
-      <GameParticipantRemoveModal
-        v-if="store.selectedGame"
-        :open="store.confirmationModalOpen"
-        :game-id="store.selectedGame.id"
-      />
-
       <GameForm
-        submitLabel="Guardá los cambios"
         :game="store.selectedGame"
         @submit="handleSubmit"
         :error="error"
-        :loading="loading"
+        :loading="saving"
       />
     </div>
   </div>

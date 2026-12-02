@@ -1,4 +1,5 @@
 import type { CompetitionType } from "@ministrosfc/shared";
+import type { LineupRow } from "~/composables/useGameLineup";
 
 const STORAGE_KEY = "admin-game-creation-draft";
 
@@ -10,7 +11,12 @@ export interface GameCreationDraft {
   maxPlayers: number | null;
   competitionType: CompetitionType;
   tournamentId: string;
+  /** Player ids; kept for drafts saved before the lineup rows were staged */
   participantIds: string[];
+  /** The staged lineup (player snapshot, position, stats) */
+  participants?: LineupRow[];
+  homeTeamScore?: number | null;
+  awayTeamScore?: number | null;
   newOpponentTeamId?: string;
   returnUrl?: string;
 }
@@ -24,7 +30,9 @@ interface GameCreationDraftInput {
   competitionType?: CompetitionType;
   tournamentId?: string;
   participantIds?: readonly string[];
-  participants?: readonly { playerId: string }[];
+  participants?: readonly LineupRow[];
+  homeTeamScore?: number | null;
+  awayTeamScore?: number | null;
   returnUrl?: string;
 }
 
@@ -52,6 +60,9 @@ export function saveGameCreationDraft(input: GameCreationDraftInput): void {
     participantIds:
       input.participantIds?.slice() ??
       (input.participants ?? []).map((participant) => participant.playerId),
+    participants: input.participants?.map((row) => ({ ...row })),
+    homeTeamScore: input.homeTeamScore ?? null,
+    awayTeamScore: input.awayTeamScore ?? null,
     returnUrl: input.returnUrl,
   };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));

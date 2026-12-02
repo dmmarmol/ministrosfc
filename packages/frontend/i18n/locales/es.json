@@ -538,9 +538,34 @@
     "administrador": "Administrador",
     "directorTecnico": "Director Técnico"
   },
+  "adminGameForm": {
+    "tituloProgramar": "Programar Partido",
+    "tituloEditar": "Editar Partido",
+    "guardar": "Guardá el partido",
+    "guardarCambios": "Guardá los cambios",
+    "guardando": "Guardando…",
+    "errorGuardar": "No se pudo guardar el partido. Revisá los datos e intentá de nuevo.",
+    "participantes": "Participantes ({count})",
+    "anotarJugador": "Anotar jugador",
+    "elegirJugador": "Elegí un jugador",
+    "cupoAlcanzadoTitulo": "Se alcanzó el cupo máximo",
+    "cupoAlcanzado": "Se ha alcanzado el número máximo de participantes.",
+    "cupoAlcanzadoAyuda": "Sacá a un jugador si querés agregar otro, o subí el cupo máximo.",
+    "errorCargarJugador": "No se pudo cargar al jugador. Intentá de nuevo.",
+    "golesMinistros": "Goles de Ministros",
+    "golesRival": "Goles del rival",
+    "golesInvalidos": "Ingresá un número entero de 0 o más.",
+    "errores": {
+      "duplicatePlayer": "Hay un jugador repetido en la lista de participantes.",
+      "overCap": "Hay {count} jugadores y el cupo máximo es {max}. Sacá jugadores o subí el cupo.",
+      "goalsRequireTeamScore": "Cargaste goles de jugadores: indicá también los goles de Ministros.",
+      "playerGoalsExceedTeamScore": "Los goles de los jugadores ({players}) superan los goles de Ministros ({team})."
+    }
+  },
   "adminGameParticipants": {
     "posicionEnPartido": "Posición en este partido",
-    "posicionHabitual": "Posición habitual del jugador",
+    "posicionHabitual": "Posición habitual",
+    "posicionHabitualCon": "{position} Posición habitual",
     "errorGuardarPosicion": "No se pudo guardar la posición. Intentá de nuevo."
   },
   "playerPositions": {

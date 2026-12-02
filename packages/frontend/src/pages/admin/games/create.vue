@@ -3,6 +3,8 @@ import { useHead, useRouter } from "nuxt/app";
 import { onMounted, ref } from "vue";
 import type { GameFormData } from "../../../components/pages/admin/games/GameForm.vue";
 import GameForm from "../../../components/pages/admin/games/GameForm.vue";
+import GameFormHeader from "../../../components/pages/admin/games/GameFormHeader.vue";
+import type { LineupRow } from "~/composables/useGameLineup";
 import { toISOWithOffset, type GameCreatePayload } from "@ministrosfc/shared";
 import { useGames } from "~/composables/useGames";
 import { useQueryParams } from "~/composables/useQueryParams";
@@ -22,6 +24,7 @@ definePageMeta({
 });
 useHead({ title: "Programar partido – Administración" });
 
+const { t } = useI18n();
 const { createGame } = useGames();
 const router = useRouter();
 const queryParams = useQueryParams();
@@ -33,10 +36,10 @@ onMounted(() => {
   initialDraft.value = consumeGameCreationDraft();
 });
 
-async function handleCreateTeam(payload: GameFormData) {
+async function handleCreateTeam(payload: GameFormData, rows: LineupRow[]) {
   saveGameCreationDraft({
     ...payload,
-    participantIds: payload.draftParticipantIds,
+    participants: rows,
     returnUrl: initialDraft.value?.returnUrl ?? queryParams.get("returnUrl"),
   });
   await router.push(
@@ -45,7 +48,9 @@ async function handleCreateTeam(payload: GameFormData) {
 }
 
 async function handleSubmit(payload: GameFormData) {
+  if (loading.value) return;
   loading.value = true;
+  error.value = "";
 
   try {
     const body: GameCreatePayload = {
@@ -57,6 +62,8 @@ async function handleSubmit(payload: GameFormData) {
         ? null
         : (payload.maxPlayers ?? null),
       participants: payload.participants,
+      homeTeamScore: payload.homeTeamScore ?? null,
+      awayTeamScore: payload.awayTeamScore ?? null,
     };
     if (payload.tournamentId) body.tournamentId = payload.tournamentId;
 
@@ -69,7 +76,7 @@ async function handleSubmit(payload: GameFormData) {
       ),
     );
   } catch (e: any) {
-    error.value = e?.message ?? "No se pudo crear el partido.";
+    error.value = e?.message ?? t("adminGameForm.errorGuardar");
   } finally {
     loading.value = false;
   }
@@ -81,13 +88,14 @@ async function handleSubmit(payload: GameFormData) {
     <header class="mb-4">
       <UiBackButton to="/admin/games" label="Volvé a partidos" />
     </header>
-    <div class="mb-4">
-      <h2 class="text-lg font-bold text-gray-900 mb-6">Programar Partido</h2>
-    </div>
+    <GameFormHeader
+      :title="t('adminGameForm.tituloProgramar')"
+      :submit-label="t('adminGameForm.guardar')"
+      :loading="loading"
+    />
 
     <GameForm
       :initial-draft="initialDraft"
-      submitLabel="Crear Partido"
       @submit="handleSubmit"
       @create-team="handleCreateTeam"
       :error="error"
