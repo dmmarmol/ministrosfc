@@ -1,9 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.11.0 → 1.12.0 (MINOR — URL query management expanded for URL-synced filters, spec 024)
+Version change: 1.12.0 → 1.13.0 (MINOR — Page Meta Declaration gains a "Public when flag" access category, spec 028)
 Ratified: 2026-03-17
-Last Amended: 2026-11-28
+Last Amended: 2026-12-02
+
+Amendment (v1.13.0): Principle V Page Meta Declaration now lists the access category
+"Public when flag": a page that needs sign-in while a feature flag is off and is public while
+it is on. It declares `middleware: "auth"`, `requiresAuth: true` and `publicWhenFlag:
+<AppSettingKey>`; the auth middleware waits for the flag and lets anonymous visitors through
+only while it is on. Feature flags are boolean settings (docs/guides/FEATURE_FLAGS.md) and may
+only open read-only routes. Modified sections: Principle V Page Meta Declaration (table and
+examples).
+
+Prior amendment (v1.12.0, 2026-11-28):
 
 Amendment (v1.12.0): `useQueryParams` now exposes `get`, `set(key, value, { replace })`,
 `setMany(patch, { replace })`, `remove` and `reset`. Every filter read and write in
@@ -54,7 +64,7 @@ Follow-up TODOs:
 
 # Ministros FC Constitution
 
-**Version**: 1.12.0 | **Ratified**: 2026-03-17 | **Last Amended**: 2026-11-28
+**Version**: 1.13.0 | **Ratified**: 2026-03-17 | **Last Amended**: 2026-12-02
 
 This constitution establishes the architectural principles, development workflows, and governance rules for the Ministros FC platform—an amateur football team management system. It serves as the authoritative source of truth for all engineering decisions.
 
@@ -196,11 +206,17 @@ page-decomposition gate in plan-template.md Constitution Check
   | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
   | **Public** (no sign-in needed)                                      | `definePageMeta({ public: true })`                                                                    |
   | **Authenticated** (any signed-in user)                              | `definePageMeta({ middleware: "auth", requiresAuth: true })`                                          |
+  | **Public when flag** (sign-in while a feature flag is off)          | `definePageMeta({ middleware: "auth", requiresAuth: true, publicWhenFlag: AppSettingKey.<FLAG> })`    |
   | **Editor+** (EDITOR or ADMIN)                                       | `definePageMeta({ layout: "admin", middleware: "auth", requiresAuth: true, requiresRole: "editor" })` |
   | **Admin only**                                                      | `definePageMeta({ layout: "admin", middleware: "auth", requiresAuth: true, requiresRole: "admin" })`  |
   | **Auth pages** (login/register — redirect if already authenticated) | `definePageMeta({ layout: false, middleware: "auth", authPage: true })`                               |
   | **Onboarding page**                                                 | `definePageMeta({ middleware: "auth", requiresAuth: true, onboardingPage: true })`                    |
 
+- A **Public when flag** page behaves as Authenticated while its feature flag is off and as
+  Public while it is on. The flag MUST be a boolean `AppSettingKey` (never a string literal),
+  the data behind the page MUST be guarded by the same flag on the server
+  (`requireAuthUnlessFeature`), and a flag MUST only ever open read-only routes. See
+  `docs/guides/FEATURE_FLAGS.md`.
 - `public: true` pages bypass the auth redirect but MUST still declare `definePageMeta`
   so intent is explicit and searchable. Omitting it entirely is forbidden even for public
   pages — "no declaration" and "explicitly public" are not the same thing.
@@ -217,6 +233,7 @@ surface of the application.
 
 - ✅ Good: `pages/schedule.vue` — `definePageMeta({ public: true })` at the top of `<script setup>`
 - ✅ Good: `pages/admin/dashboard.vue` — `definePageMeta({ layout: "admin", middleware: "auth", requiresAuth: true, requiresRole: "editor" })`
+- ✅ Good: `pages/statistics/players/index.vue` — `definePageMeta({ layout: "statistics", middleware: "auth", requiresAuth: true, publicWhenFlag: AppSettingKey.FEATURE_STATISTICS_PUBLIC })`
 - ❌ Bad: `pages/roster.vue` with no `definePageMeta` call at all
 - ❌ Bad: Setting `title` inside `definePageMeta` instead of `useHead`
 
