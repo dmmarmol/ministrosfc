@@ -15,6 +15,10 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Fixed
+
+- Signed-out visitors can open the detail page of any player, active or inactive; the page no longer redirects them to `/roster`. The roster and its filters are unchanged.
+
 ---
 
 ## [1.1.0] - 2026-12-02

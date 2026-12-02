@@ -23,6 +23,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Fixed
 
+- Signed-out visitors can open the detail page of any player, active or inactive; the page no longer redirects them to `/roster`. The roster and its filters are unchanged.
 - Opening a player URL directly (new tab, pasted link) no longer shows "Jugador no encontrado": the player and stats composables now await their data during SSR, failed or missing loads answer 503/404 so the public page cache never stores them, the browser retries after hydrating, and the inactive-player redirect for signed-out visitors runs on the client instead of during SSR.
 - Sharing a player link (WhatsApp, etc.) now shows the player's name, position, jersey number, stats and photo through Open Graph / Twitter meta tags and a canonical URL (`runtimeConfig.public.appUrl`, from `NUXT_PUBLIC_APP_URL`).
 - The "Invitado por" field of the player form (create and edit) listed no players; it now uses the shared player dropdown with every player and their status, hides the player being edited, and can be cleared (spec 027).
