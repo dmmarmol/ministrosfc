@@ -13,6 +13,7 @@ import {
   APP_SETTING_DEFINITIONS,
   AppSettingKey,
   findAppSettingDefinition,
+  isBooleanSettingDefinition,
   type AppSettingDTO,
   type AppSettingDefinition,
 } from "@ministrosfc/shared";
@@ -38,10 +39,23 @@ function toDto(
   definition: AppSettingDefinition,
   row: { value: unknown; updatedAt: Date } | null | undefined,
 ): AppSettingDTO {
+  if (isBooleanSettingDefinition(definition)) {
+    const stored = typeof row?.value === "boolean" ? row.value : null;
+    return {
+      key: definition.key,
+      type: "boolean",
+      section: definition.section,
+      value: stored ?? definition.default,
+      default: definition.default,
+      isDefault: stored === null,
+      updatedAt: stored === null || !row ? null : row.updatedAt.toISOString(),
+    };
+  }
   const stored = typeof row?.value === "number" ? row.value : null;
   return {
     key: definition.key,
-    type: definition.type,
+    type: "integer",
+    section: definition.section,
     value: stored ?? definition.default,
     default: definition.default,
     min: definition.min,
@@ -52,12 +66,26 @@ function toDto(
 }
 
 export const SettingsService = {
-  async list(): Promise<AppSettingDTO[]> {
+  /**
+   * Every setting for an admin view; only the definitions marked `public`
+   * otherwise. A setting is admin-only unless `public: true` is set in the
+   * registry.
+   */
+  async list(options: { adminView: boolean }): Promise<AppSettingDTO[]> {
     const rows = await AppSettingModel.findAll();
     const byKey = new Map(rows.map((row) => [row.key, row]));
-    return APP_SETTING_DEFINITIONS.map((definition) =>
-      toDto(definition, byKey.get(definition.key)),
-    );
+    return APP_SETTING_DEFINITIONS.filter(
+      (definition) => options.adminView || definition.public,
+    ).map((definition) => toDto(definition, byKey.get(definition.key)));
+  },
+
+  /**
+   * Whether a boolean setting (feature flag) is on: the stored value, or the
+   * registry default when no row exists. Throws for a key that is not a
+   * boolean setting.
+   */
+  async isEnabled(key: AppSettingKey): Promise<boolean> {
+    return AppSettingModel.getBooleanOrDefault(key);
   },
 
   /** Validates against the registry and stores the value (no side effects). */

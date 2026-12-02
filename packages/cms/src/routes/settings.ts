@@ -1,20 +1,32 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { requireAdminAccess } from "../middleware/access-guards";
+import { optionalAuthenticate } from "../middleware/auth";
+import { setCacheControl } from "../utils/http-cache";
 import { SettingsService } from "../services/SettingsService";
 import { updateSettingBodySchema } from "../types/settings";
 import { validate } from "../middleware/validation";
 import { logger } from "../utils/logger";
-import type { UpdateAppSettingResponse } from "@ministrosfc/shared";
+import { UserRole, type UpdateAppSettingResponse } from "@ministrosfc/shared";
 
 const router = Router();
 
-// GET /api/v1/settings - Admin only: every setting with its stored value or default
+// GET /api/v1/settings - Admins get every setting; anonymous and non-admin callers
+// only the settings marked `public` in the registry (same response shape).
+// The response depends on who asks, so it varies on Authorization and is only
+// publicly cacheable for anonymous callers.
 router.get(
   "/",
-  ...requireAdminAccess,
-  async (_req: Request, res: Response, next: NextFunction) => {
+  optionalAuthenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.json({ data: await SettingsService.list() });
+      const adminView = req.user?.role === UserRole.ADMIN;
+      res.vary("Authorization");
+      if (req.headers.authorization) {
+        setCacheControl(res, "private, max-age=0");
+      } else {
+        setCacheControl(res, "public, max-age=60");
+      }
+      res.json({ data: await SettingsService.list({ adminView }) });
     } catch (err) {
       next(err);
     }

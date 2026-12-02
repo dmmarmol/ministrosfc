@@ -1,9 +1,11 @@
 import { SettingsService } from "../../src/services/SettingsService";
 import { AppSettingModel } from "../../src/models/AppSetting";
 import { prisma } from "../../src/config/database";
+import { PlayerStatusService } from "../../src/services/PlayerStatusService";
 import { AppSettingKey } from "@ministrosfc/shared";
 
 const KEY = AppSettingKey.PLAYERS_MIN_ACTIVE_GAMES;
+const FLAG = AppSettingKey.FEATURE_STATISTICS_PUBLIC;
 
 describe("AppSettingModel.getValueOrDefault", () => {
   beforeEach(async () => {
@@ -52,9 +54,68 @@ describe("SettingsService.set validation", () => {
   });
 
   it("lists every registry entry with isDefault true when nothing is stored", async () => {
-    const list = await SettingsService.list();
+    const list = await SettingsService.list({ adminView: true });
     expect(list).toEqual([
       expect.objectContaining({ key: KEY, value: 2, default: 2, min: 1, max: 4, isDefault: true }),
+      expect.objectContaining({ key: FLAG, value: true, default: true, isDefault: true }),
     ]);
+  });
+});
+
+describe("SettingsService boolean settings and visibility", () => {
+  beforeEach(async () => {
+    await prisma.appSetting.deleteMany();
+  });
+  afterAll(async () => {
+    await prisma.appSetting.deleteMany();
+  });
+
+  it("builds a boolean DTO without min and max", async () => {
+    const list = await SettingsService.list({ adminView: true });
+    const flag = list.find((s) => s.key === FLAG)!;
+    expect(flag.type).toBe("boolean");
+    expect(flag).not.toHaveProperty("min");
+    expect(flag).not.toHaveProperty("max");
+  });
+
+  it("lists only public settings when the view is not an admin view", async () => {
+    const list = await SettingsService.list({ adminView: false });
+    expect(list.map((s) => s.key).sort()).toEqual([FLAG, KEY].sort());
+  });
+
+  it("isEnabled is true when no row exists (the flag defaults to on)", async () => {
+    expect(await SettingsService.isEnabled(FLAG)).toBe(true);
+  });
+
+  it("isEnabled is false with a stored false", async () => {
+    await prisma.appSetting.create({ data: { key: FLAG, value: false } });
+    expect(await SettingsService.isEnabled(FLAG)).toBe(false);
+  });
+
+  it("isEnabled is true with a stored true", async () => {
+    await prisma.appSetting.create({ data: { key: FLAG, value: true } });
+    expect(await SettingsService.isEnabled(FLAG)).toBe(true);
+  });
+
+  it("isEnabled rejects a key that is not a boolean setting", async () => {
+    await expect(SettingsService.isEnabled(KEY)).rejects.toThrow();
+  });
+
+  it("changing the flag does not recalculate player statuses", async () => {
+    const spy = jest.spyOn(PlayerStatusService, "recalculate");
+    const result = await SettingsService.update(FLAG, false, null);
+    expect(result.recalculated).toBeUndefined();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it.each([1, "true", null, undefined])("set rejects %p for the flag", async (value) => {
+    await expect(SettingsService.set(FLAG, value, null)).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it.each([true, false])("set stores %p for the flag", async (value) => {
+    const result = await SettingsService.set(FLAG, value, null);
+    expect(result.value).toBe(value);
+    expect(result.isDefault).toBe(false);
   });
 });
