@@ -15,21 +15,36 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
-### Added
+---
 
-- **Feature flags** (spec 028): a new "Feature flags" section in `/admin/settings` holds on/off toggles that admins flip at runtime, without a deployment. First flag: "Hacer públicas las estadísticas" (`features.statisticsPublic`), on by default. See `docs/guides/FEATURE_FLAGS.md`.
-- A small, dismissible notice above every public player list with an active/inactive filter (roster, statistics players, top scorers): "Los jugadores activos son aquellos que han jugado al menos N de los últimos 4 partidos", where N is the minimum configured in `/admin/settings`. Closing it is remembered in a typed settings cookie (`mfc-settings`, see `docs/guides/SETTINGS_COOKIE.md`).
-- Guides for future contributors and agents: `docs/guides/FEATURE_FLAGS.md` and `docs/guides/SETTINGS_COOKIE.md`, linked from `AGENTS.md`, the agent rules, the `web-coder` skill and the CMS architecture overview.
+## [1.1.0] - 2026-12-02
+
+### Summary
+
+Minor release: statistics become public behind an admin feature flag, with a dismissible active-player notice. Player pages now open correctly when visited directly and share with link previews, and workflows gain job summaries and a guarded production database reset.
 
 ### Changed
 
-- **Statistics are public by default**: every statistics page and the team and rival statistics endpoints no longer need sign-in while "Hacer públicas las estadísticas" is on. Turning it off restores the previous registered-users-only behavior, on the pages and on the data. Mutating routes are unaffected.
+- **Statistics are public by default** (spec 028): every statistics page and the team and rival statistics endpoints no longer need sign-in while "Hacer públicas las estadísticas" is on. Turning it off restores the previous registered-users-only behavior, on the pages and on the data. Mutating routes are unaffected.
 - `GET /api/v1/settings` is no longer admin-only: admins still get every setting, everyone else only the settings marked public.
-- Constitution v1.13.0: Page Meta Declaration gains the "Public when flag" access category.
-
 - "Reset CMS Database" can now wipe production as well as development. Production needs the typed confirmation `RESET_PRODUCTION_DB`, runs only from `main` and follows the `production` environment's protection rules; the script refuses a `CMS_APP_NAME` that does not match the chosen environment.
 - `CMS_APP_NAME` and `CMS_ADMIN_EMAIL` are read from GitHub environment **variables** instead of secrets (create them as variables in the `development` and `production` environments before running the seed or reset workflows).
+- Constitution v1.13.0: Page Meta Declaration gains the "Public when flag" access category.
+
+### Added
+
+- **Feature flags**: a new "Feature flags" section in `/admin/settings` holds on/off toggles that admins flip at runtime, without a deployment. First flag: "Hacer públicas las estadísticas" (`features.statisticsPublic`), on by default. See `docs/guides/FEATURE_FLAGS.md`.
+- A small, dismissible notice above every public player list with an active/inactive filter (roster, statistics players, top scorers) explaining what "active" means. Closing it is remembered in a typed settings cookie (`mfc-settings`, see `docs/guides/SETTINGS_COOKIE.md`).
+- Open Graph and Twitter meta tags and a canonical URL on the player page, so shared links (WhatsApp and similar) preview the player's name, position, jersey number, career stats and photo, falling back to the club crest.
+- `runtimeConfig.public.appUrl` (from `NUXT_PUBLIC_APP_URL`) to build absolute share URLs, falling back to the request origin.
+- `UiSpinner` loading spinner, shown by the loading state of `UiSheetMessage` on every public page that loads data, and by the game page, `PageLoading` and the pending-approvals page.
 - Every workflow writes a table to its job summary (environment, branch, commit, result); Deploy adds a run overview with the apps deployed and the smoke-test settings, and each app's table shows its URL.
+- Guides for contributors and agents: `docs/guides/FEATURE_FLAGS.md` and `docs/guides/SETTINGS_COOKIE.md`, linked from `AGENTS.md`, the agent rules, the `web-coder` skill and the CMS architecture overview.
+
+### Fixed
+
+- Opening a player URL directly (new tab, pasted link) no longer renders "Jugador no encontrado": failed or missing server loads answer 503/404 so the public page cache never stores them, and the browser retries after hydrating.
+- The redirect that sends signed-out visitors away from inactive players now runs on the client, so signed-in users opening the URL directly are no longer bounced.
 
 ---
 
