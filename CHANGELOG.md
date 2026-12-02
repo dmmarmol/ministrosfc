@@ -15,6 +15,10 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Added
+
+- Home page photo backdrop: from 768px up, the club photo (`assets/images/home-hero.webp`, "Ministros FC bajo las luces", supplied by the club) sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes (`--sheet-photo-ink`). Mobile keeps the plain layout and never downloads the image; the sections below are unchanged.
+
 ### Changed
 
 - `NuxtLink` now prefetches a page's payload only on hover or focus (`experimental.defaults.nuxtLink.prefetchOn`), not for every link that scrolls into view, so the roster no longer fires a `_payload.json` request per visible player card.

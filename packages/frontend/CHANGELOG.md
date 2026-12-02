@@ -13,6 +13,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Added
 
+- Home page photo backdrop: from 768px up, the club photo (`assets/images/home-hero.webp`, "Ministros FC bajo las luces", supplied by the club) sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes (`--sheet-photo-ink`). Mobile keeps the plain layout and never downloads the image; the sections below are unchanged.
 - "Feature flags" section and toggle in `/admin/settings` (`SettingBooleanField`); settings grouped by section.
 - `UiPlayerActiveRuleNotice`: dismissible soft/info `UAlert` above the roster, statistics players and top-scorers lists, text from the admin minimum-games setting.
 - `useSettingsCookies()` (`get`, `set`, `remove`) over the typed `mfc-settings` JSON cookie (`utils/settingsCookie.ts`); `usePublicSettings()` and `useStatisticsAccess()`; page meta `publicWhenFlag`.

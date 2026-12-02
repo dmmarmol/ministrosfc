@@ -62,23 +62,30 @@ const { data: scorersData, pending: scorersLoading } = await useAsyncData(
 
 <template>
   <div>
-    <GameSheet
-      v-if="nextGame"
-      :game="nextGame"
-      :participants="participants ?? []"
-      :cta-enabled="ctaEnabled"
-    />
-    <section v-else class="sheet-paper" aria-labelledby="home-empty">
-      <div class="mx-auto max-w-3xl px-4 pb-8 pt-6">
-        <UiSheetTitle id="home-empty">
-          <template v-if="nextLoading">{{ t("common.cargando") }}</template>
-          <template v-else>{{ t("home.sinPartidoProgramado") }}</template>
-        </UiSheetTitle>
-        <p v-if="!nextLoading" class="mt-4 max-w-prose">
-          {{ t("home.cuandoSeCargueEl") }}
-        </p>
-      </div>
-    </section>
+    <!-- Photo backdrop (md and up): behind the next-game ticket or the empty state only -->
+    <div class="home-hero">
+      <GameSheet
+        v-if="nextGame"
+        :game="nextGame"
+        :participants="participants ?? []"
+        :cta-enabled="ctaEnabled"
+      />
+      <section
+        v-else
+        class="sheet-paper home-hero-empty"
+        aria-labelledby="home-empty"
+      >
+        <div class="mx-auto max-w-3xl px-4 pb-8 pt-6">
+          <UiSheetTitle id="home-empty">
+            <template v-if="nextLoading">{{ t("common.cargando") }}</template>
+            <template v-else>{{ t("home.sinPartidoProgramado") }}</template>
+          </UiSheetTitle>
+          <p v-if="!nextLoading" class="mt-4 max-w-prose">
+            {{ t("home.cuandoSeCargueEl") }}
+          </p>
+        </div>
+      </section>
+    </div>
 
     <HomeCopies />
     <HomeArchive

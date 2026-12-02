@@ -263,6 +263,8 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
         >{{ t("gamesGameSheet.comoLlegar") }} <HomeArrow
       /></a>
 
+      <!-- Everything under the ticket: the home page recolors it for the photo backdrop -->
+      <div class="game-sheet-lines">
       <div class="relative mt-6">
         <UiSheetHeading
           :count="participantCount"
@@ -391,6 +393,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
         class="sheet-link mt-4 inline-flex min-h-11 items-center gap-2"
         >{{ t("gamesGameSheet.verFichaDelPartido") }} <HomeArrow
       /></NuxtLink>
+      </div>
     </div>
   </section>
 </template>
