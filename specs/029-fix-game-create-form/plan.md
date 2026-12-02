@@ -22,7 +22,7 @@ On `admin/games/create`, picking a player does nothing because there is no game 
 
 **Project Type**: Web application, monorepo (shared + cms + frontend)
 
-**Performance Goals**: pick-to-row under 1 s (local state only); saving a 14-player lineup is one request and completes in under 2 s
+**Performance Goals**: pick-to-row under 1 s (one player read per pick, then local state); saving a 14-player lineup is one request and completes in under 2 s
 
 **Constraints**: atomic save (no half-created game); who may create and edit games unchanged (the goals inputs are open to all of them; status stays admin-only); existing per-participant endpoints keep working for signup flows; game cap rules unchanged
 
