@@ -15,6 +15,7 @@
 - Q: Should staged participants (pick/remove, then one save) also apply when editing an existing game, or only when creating? → A: Both screens: on create and edit, picked or removed players are held until "Guardá el partido" saves everything.
 - Q: On the edit screen of a played game, should per-player stats (goals, assists, cards) also wait for the save? → A: Yes. Stats are saved together with the game and the lineup when the admin presses "Guardá el partido"; nothing saves earlier.
 - Q: How should Ministros FC's own goals be set when the admin enters the rival's goals? → A: Manual: a "Ministros goals" input next to the rival's, both optional and editable. The goals typed per player must never add up to more than the Ministros goals value, because the admin may know the result without knowing who scored (player goals can be fewer than the Ministros goals, never more).
+- Q: Who may use the goals inputs? → A: Anyone who can create or edit a game (admins and editors, and any role allowed to edit games today). Changing a game's status stays admin-only.
 - Q: If some players have goals but the Ministros goals input is empty, block saving or save with it empty? → A: Block. If any participant has goals, the Ministros goals value is required and must be at least the sum of the players' goals.
 - Q: If the maximum players is lowered below the number of players already picked, block saving or save anyway? → A: Block saving with a clear message until the number of picked players is at most the cap (raise the cap or remove players).
 
@@ -53,14 +54,14 @@ The "Guardá el partido" button saves the game information and the whole list of
 2. **Given** valid game details and no participants, **When** the admin presses the button, **Then** the game is created with no participants.
 3. **Given** the save is in progress, **When** the admin looks at the button, **Then** it shows a saving state and cannot be pressed again, so the game cannot be saved twice.
 4. **Given** the game could not be saved (for example a required field is missing or the service fails), **When** the error appears, **Then** the picked participants and typed values are still on screen and no game is left half-created.
-5. **Given** the game is saved but one or more participants cannot be saved, **When** the admin is told, **Then** the message says which part failed, the admin can retry from the game's edit screen, and the game is not silently lost.
+5. **Given** the game details are valid but the participants cannot be saved (for example a picked player no longer exists), **When** the admin presses the button, **Then** nothing is saved, the game is not created, the error says what failed, and everything the admin entered is still on screen.
 6. **Given** the new-game screen on a wide or narrow window, **When** the admin looks at the title line, **Then** the title "Programar Partido" is at the left and the "Guardá el partido" button is at the far right of the same line.
 
 ---
 
 ### User Story 3 - Record the full score when creating a game (Priority: P2)
 
-The game form has two inputs next to the other game details: the goals scored by Ministros FC and the goals scored by the rival ("Away team goals"). Both are optional: the admin leaves them empty for a game that has not been played, or enters numbers for a game already played (for example when loading a past result). The goals entered per player in the participants table can never add up to more than the Ministros goals, but they can add up to less, because the admin may know the result without knowing who scored. The values are saved with the game and shown wherever the game's score is shown.
+The game form has two inputs next to the other game details, available to anyone who can create or edit a game: the goals scored by Ministros FC and the goals scored by the rival ("Away team goals"). Both are optional: the admin leaves them empty for a game that has not been played, or enters numbers for a game already played (for example when loading a past result). The goals entered per player in the participants table can never add up to more than the Ministros goals, but they can add up to less, because the admin may know the result without knowing who scored. The values are saved with the game and shown wherever the game's score is shown.
 
 **Why this priority**: Without these inputs the result cannot be recorded during creation, so past games are created with an incomplete result. It is independent of the participants work, except for the consistency check between player goals and the team total.
 
@@ -104,7 +105,7 @@ The position selector above the player dropdown in "Anotar jugador" is gone. The
 - Participants' goals add up to more than the Ministros goals: saving is blocked and the message points at the mismatch; either value can be corrected.
 - The Ministros goals input is cleared (or left empty) after player goals were entered: saving is blocked with a message asking for the team total (FR-020).
 - The admin refreshes the page: unsaved picks are lost, the same as any unsaved form.
-- Two admins edit the same game: the existing conflict protection on saving keeps working.
+- Two admins edit the same game: the last save wins, as today (the games service does not check for concurrent edits).
 - On the edit screen the admin removes a saved participant and then leaves without saving: the participant is still on the game, because removals are held until save.
 
 ## Requirements *(mandatory)*
@@ -122,13 +123,13 @@ The position selector above the player dropdown in "Anotar jugador" is gone. The
 - **FR-009**: "Guardá el partido" MUST save the game details and the full participants list as a single admin action (one click), whether the system does it in one step or in two.
 - **FR-010**: While saving, the button MUST show a saving state and MUST NOT allow a second save.
 - **FR-011**: If saving the game fails, the form MUST keep everything the admin entered and picked, show the error, and leave no half-created game behind.
-- **FR-012**: If the game is saved but its participants cannot be, the admin MUST be told clearly that the game exists and the participants were not saved, and MUST be able to finish from the game's edit screen.
+- **FR-012**: Saving the game and its participants MUST be all-or-nothing: if the participants cannot be saved, the game MUST NOT be saved either, and the admin MUST be told clearly what failed.
 - **FR-013**: After a successful save the admin MUST be taken to the return destination used today (games list by default).
 - **FR-014**: The "Guardá el partido" button MUST be placed at the far right of the same line as the "Programar Partido" title and MUST no longer appear inside the form card.
-- **FR-015**: The game form MUST include two inputs, one for the goals scored by Ministros FC and one for the goals scored by the rival ("Away team goals"), both optional, accepting whole numbers from 0 up.
+- **FR-015**: The game form MUST include, for anyone who can create or edit a game, two inputs, one for the goals scored by Ministros FC and one for the goals scored by the rival ("Away team goals"), both optional, accepting whole numbers from 0 up.
 - **FR-016**: Both goals values MUST be saved with the game and shown wherever the game's score is shown today; an empty value MUST save as "no score" for that side.
 - **FR-017**: Invalid goals values (negative, decimal, non-numeric) in either input MUST be rejected with a clear message before anything is saved.
-- **FR-018**: Existing behavior MUST be preserved for the "create team" detour (draft kept, including picked participants), the return destination, the status/score fields available on the edit screen for admins, and the signed-in role restrictions.
+- **FR-018**: Existing behavior MUST be preserved for the "create team" detour (draft kept, including picked participants), the return destination, the admin-only status field on the edit screen, and the signed-in role restrictions for who may create and edit games.
 - **FR-019**: The sum of goals entered per participant MUST NOT be greater than the Ministros goals value; when it is, the form MUST show a clear message and block saving before anything is stored. A sum lower than the Ministros goals value MUST be accepted.
 - **FR-020**: When any participant has one or more goals, the Ministros goals value MUST be provided; if it is empty, the form MUST show a clear message and block saving before anything is stored. When no participant has goals, an empty Ministros goals value is allowed.
 - **FR-021**: The form MUST NOT save while the number of picked participants is greater than the maximum players value; it MUST show a clear message and block saving before anything is stored.
@@ -156,7 +157,8 @@ The position selector above the player dropdown in "Anotar jugador" is gone. The
 - The same game form is used to create and to edit games, so the changes (staged participants saved with one button, no position selector above the dropdown, button on the title line, rival goals input) apply to both screens. On the edit screen, adding or removing a participant is also held until "Guardá el partido" saves everything; nothing changes on the game until then.
 - "Away team goals" means the goals scored by the rival and "Ministros goals" the goals scored by Ministros FC, matching how the game's score is already stored.
 - Both goals inputs are optional so that a game not yet played can still be scheduled.
-- The game and its participants may be stored through one request or two, as long as the admin experience is one click; if the game saves and the participants do not, the game is kept and the admin is told (FR-012).
-- Only admins and editors reach this screen; permissions are unchanged.
+- The game and its participants may be stored through one request or two, as long as the admin experience is one click and the save is all-or-nothing (FR-012).
+- Only admins and editors reach this screen; who may create and edit games is unchanged, and every one of those roles can use the goals inputs. Changing a game's status stays admin-only.
+- Terminology: "lineup" means the staged participants of the game on screen; "Away team goals" means the rival's goals.
 - The maximum players cap still applies to the number of rows in the table.
 - Spec 029 replaces the former spec 029 (`fix-shared-esm-and-register`), which was renumbered to 036 as part of this change; its content was not modified.
