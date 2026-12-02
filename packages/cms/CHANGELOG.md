@@ -16,6 +16,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `GET /statistics/top-scorers` no longer returns players with 0 goals: `StatisticsModel.getTopScorers` filters with `having` on the goals sum before `take`, so the limit counts only players who scored.
 - Any role allowed to create or edit a game may send `homeTeamScore`, `awayTeamScore` and `participants` (`status` stays admin-only). The lineup rules (no duplicates, within the cap, player goals never above the Ministros goals, goals need a team total) are checked with the shared `validateGameLineup` and answer `400`; the per-participant endpoints are unchanged.
 - `GET /api/v1/settings` returns every setting to admins and only `public` settings to everyone else (anonymous or not), with `Vary: Authorization`; `PATCH /settings/:key` stays admin only and validates booleans strictly.
 - `GET /statistics/team/summary`, `/team/by-year`, `/team/by-tournament`, `/team/by-rival`, `/team/rivals/:rivalId` and `/players/:id/rivals` follow the statistics flag: public (cached publicly) while on, 401 without a token while off. No mutating route changed.

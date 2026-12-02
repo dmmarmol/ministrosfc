@@ -21,6 +21,8 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Changed
 
+- Player names: `utils/playerName.ts` (`formatPlayerDisplayName`, `rankedPlayerLabels`, `playerNameValue`). The home lineup reads `Nombre "Apodo" Apellido`; the ranked lists (top scorers, tournament scorers) and the roster `PlayerFicha` show the first name in place of a missing last name, with the nickname next to the position; a blank or "-" name field counts as missing.
+- Roster cards fill their grid cell and keep the Position + Nickname row at the bottom of the card.
 - Creating or editing a game sends the game, the full lineup and the scores in one request; the create-team detour keeps the staged lineup and goals; the remove-player confirmation modal and its store state were removed (removal is local and reversible until save).
 - `validateGameLineup` (from `@ministrosfc/shared`) blocks saving a lineup above the cap or with player goals that do not fit the Ministros goals.
 - `NuxtLink` now prefetches a page's payload only on hover or focus (`experimental.defaults.nuxtLink.prefetchOn`), not for every link that scrolls into view, so the roster no longer fires a `_payload.json` request per visible player card.
@@ -28,6 +30,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Fixed
 
+- `/statistics/top-scorers`: choosing "Todos" in the player-status filter kept the status (`ALL`) instead of a second request resetting it to "Activos"; the page now binds to the URL filter directly.
 - Picking a player on `admin/games/create` did nothing because there is no game yet; the pick now adds a row, and a failed save keeps everything that was picked (the edit form no longer unmounts while saving).
 - Signed-out visitors can open the detail page of any player, active or inactive; the page no longer redirects them to `/roster`. The roster and its filters are unchanged.
 - Opening a player URL directly (new tab, pasted link) no longer shows "Jugador no encontrado": the player and stats composables now await their data during SSR, failed or missing loads answer 503/404 so the public page cache never stores them, the browser retries after hydrating, and the inactive-player redirect for signed-out visitors runs on the client instead of during SSR.
