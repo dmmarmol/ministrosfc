@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { AppSettingKey, type AppSettingDTO } from "@ministrosfc/shared";
+import type { IntegerAppSettingDTO } from "@ministrosfc/shared";
+import { ADMIN_SETTING_I18N_SCOPE } from "./settingI18n";
 
 /**
  * One integer setting: Spanish label and help, a bounded number input and a
  * save button that stays disabled while the value is invalid or unchanged.
  */
 const props = defineProps<{
-  setting: AppSettingDTO;
+  setting: IntegerAppSettingDTO;
   saving?: boolean;
 }>();
 
@@ -17,11 +18,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-// i18n scope per setting key (keys contain dots, so they cannot be used as paths)
-const I18N_SCOPE: Record<AppSettingKey, string> = {
-  [AppSettingKey.PLAYERS_MIN_ACTIVE_GAMES]: "adminSettings.minActiveGames",
-};
-const scope = computed(() => I18N_SCOPE[props.setting.key]);
+const scope = computed(() => ADMIN_SETTING_I18N_SCOPE[props.setting.key]);
 const inputId = computed(() => `setting-${props.setting.key}`);
 
 // UInput type="number" emits a number (undefined when cleared), a plain input a string

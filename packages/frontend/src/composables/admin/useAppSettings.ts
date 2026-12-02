@@ -6,7 +6,7 @@ import type {
 } from "@ministrosfc/shared";
 
 /**
- * Admin settings (spec 025): list and save through `/api/v1/settings`. A save
+ * Admin settings (specs 025, 028): list and save through `/api/v1/settings`. Values are integers or booleans (feature flags). A save
  * refetches the list before resolving, so the page only ever shows values the
  * server has stored.
  */
@@ -36,7 +36,7 @@ export function useAppSettings() {
 
   async function save(
     key: AppSettingKey,
-    value: number,
+    value: number | boolean,
   ): Promise<UpdateAppSettingResponse> {
     error.value = null;
     let result: UpdateAppSettingResponse;
