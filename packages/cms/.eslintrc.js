@@ -20,4 +20,12 @@ module.exports = {
     node: true,
     es2020: true,
   },
+  overrides: [
+    {
+      // Excluded from tsconfig.json (run with tsx, never compiled), so the
+      // type-aware parser has no project for them.
+      files: ["src/scripts/**/*.ts", "src/public/scripts/**/*.ts"],
+      parserOptions: { project: null },
+    },
+  ],
 };
