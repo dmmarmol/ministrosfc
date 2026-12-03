@@ -72,6 +72,7 @@ npx prisma studio      # Prisma Studio GUI
 - Prefer existing user-defined or Prisma enums over raw string literals. If a literal is repeated, add it to the right enum or create one under `@ministrosfc/shared`.
 - Frontend: Vue 3 Composition API, Pinia for state.
 - API responses use a consistent structure: `{ success, data, error, statusCode }`.
+- Pagination and result-count query params are always named `page` and `limit` (API, frontend queries, shared types, Zod schemas). Do not introduce `maxCount`, `max_count`, `pageSize`, `perPage`, `take` or similar aliases; extend the existing `page`/`limit` handling instead.
 - Logging: Pino structured JSON logs with correlation IDs.
 - Testing: TDD (write tests before implementation), 80%+ coverage target.
 
