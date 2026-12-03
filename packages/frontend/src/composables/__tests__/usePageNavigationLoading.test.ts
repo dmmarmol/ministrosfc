@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { effectScope } from "vue";
+import { effectScope, ref } from "vue";
 
 type Guard = (to: { path: string }, from: { path: string }) => void;
 type AfterGuard = (to: { path: string }, from: { path: string }, failure?: unknown) => void;
@@ -25,6 +25,11 @@ vi.stubGlobal("useRouter", () => ({
     return () => router.errors.splice(router.errors.indexOf(fn), 1);
   },
 }));
+const states = new Map<string, ReturnType<typeof ref>>();
+vi.stubGlobal("useState", (key: string, init: () => unknown) => {
+  if (!states.has(key)) states.set(key, ref(init()));
+  return states.get(key)!;
+});
 vi.stubGlobal("useNuxtApp", () => ({
   hook: (name: string, fn: () => void) => {
     router.hooks[name] = fn;
@@ -32,7 +37,7 @@ vi.stubGlobal("useNuxtApp", () => ({
   },
 }));
 
-import { usePageNavigationLoading } from "../usePageNavigationLoading";
+import { usePageLoadingFlag, usePageNavigationLoading } from "../usePageNavigationLoading";
 
 const navigate = (to: string, from = "/roster") =>
   router.before.forEach((guard) => guard({ path: to.split(/[?#]/)[0]! }, { path: from }));
@@ -45,6 +50,7 @@ describe("usePageNavigationLoading", () => {
     vi.useFakeTimers();
     router.before.length = router.after.length = router.errors.length = 0;
     router.hooks = {};
+    states.clear();
     scope = effectScope();
     state = scope.run(() => usePageNavigationLoading())!;
   });
@@ -123,6 +129,12 @@ describe("usePageNavigationLoading", () => {
     expect(state.isLoading.value).toBe(true);
     vi.advanceTimersByTime(15_000);
     expect(state.isLoading.value).toBe(false);
+  });
+
+  it("shares its state with the loading bar through the app-wide flag", () => {
+    navigate("/schedule");
+    vi.advanceTimersByTime(300);
+    expect(usePageLoadingFlag().value).toBe(true);
   });
 
   it("removes its guards when the scope is stopped", () => {

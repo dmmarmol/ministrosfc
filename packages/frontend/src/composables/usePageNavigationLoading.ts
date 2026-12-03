@@ -1,18 +1,23 @@
-import { onScopeDispose, ref } from "vue";
+import { onScopeDispose } from "vue";
 
-/** A navigation that finishes sooner than this never shows the indicator (no flash). */
+/** A navigation that finishes sooner than this never shows the bar (no flash). */
 export const LOADING_DELAY_MS = 200;
-/** The indicator is never left on screen longer than this, whatever happens. */
+/** The bar is never left on screen longer than this, whatever happens. */
 export const LOADING_SAFETY_MS = 15_000;
 
+/** Shared flag (one for the whole app): the loading bar reads it, `usePageNavigationLoading` writes it. */
+export function usePageLoadingFlag() {
+  return useState<boolean>("page-navigation-loading", () => false);
+}
+
 /**
- * Whether a page change is in progress (spec 037). Starts, after a short delay, when a navigation
+ * Tracks whether a page change is in progress (spec 037). Call once, in app.vue. Starts, after a short delay, when a navigation
  * moves to a different `path`; query-only and hash-only changes (filters) never start it. Ends
  * when the new page has finished rendering (`page:finish`), when the navigation fails or is
  * cancelled, or after a safety timeout. Only observes the route; it never writes to it.
  */
 export function usePageNavigationLoading() {
-  const isLoading = ref(false);
+  const isLoading = usePageLoadingFlag();
   if (import.meta.server) return { isLoading };
 
   const router = useRouter();

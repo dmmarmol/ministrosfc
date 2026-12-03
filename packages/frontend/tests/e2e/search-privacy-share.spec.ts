@@ -1,5 +1,5 @@
 /**
- * E2E (spec 037): search-engine privacy signals, share button and page loading indicator.
+ * E2E (spec 037): search-engine privacy signals, share button and page loading bar.
  * Public pages only, no sign-in. Outside production every page is do-not-index, so these checks
  * hold in the dev server; the production allowlist is covered by unit tests and quickstart.md.
  */
@@ -71,8 +71,8 @@ test.describe("share button", () => {
   });
 });
 
-test.describe("page loading indicator", () => {
-  const status = (page: import("@playwright/test").Page) => page.locator("[role=status].sheet-portal");
+test.describe("page loading bar", () => {
+  const status = (page: import("@playwright/test").Page) => page.getByTestId("page-loading-bar");
 
   test("shows on a page change and goes away when the page is ready", async ({ page }) => {
     await open(page, "/roster");

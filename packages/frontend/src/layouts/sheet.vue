@@ -81,6 +81,7 @@ const links = computed(() => [
         >
       </nav>
     </header>
+    <UiPageLoadingBar />
 
     <main id="contenido" class="flex-1">
       <slot />

@@ -7,6 +7,9 @@ const authStore = useAuthStore();
 // Do-not-index by default; only the routes allowlisted in seo-rules.ts are open (spec 037).
 useRobotsMeta();
 
+// Tracks page changes for the loading bar each layout shows under its header (spec 037).
+usePageNavigationLoading();
+
 // Set default page title
 useHead({
   htmlAttrs: { lang: "es-AR" },
@@ -25,7 +28,6 @@ onMounted(() => {
 <template>
   <!-- Spanish locale: Nuxt UI's built-in texts (empty tables, close buttons, ...) -->
   <UApp :locale="es">
-    <UiPageLoadingSpinner />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
