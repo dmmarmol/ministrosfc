@@ -4,7 +4,11 @@
  */
 import { Prisma } from "@prisma/client";
 import { prisma } from "../config/database";
-import { findAppSettingDefinition } from "@ministrosfc/shared";
+import {
+  findAppSettingDefinition,
+  isBooleanSettingDefinition,
+  isIntegerSettingDefinition,
+} from "@ministrosfc/shared";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -30,11 +34,25 @@ export const AppSettingModel = {
     });
   },
 
-  /** Stored value, else the registry default. Throws for an unknown key. */
+  /** Stored integer value, else the registry default. Throws for an unknown or non-integer key. */
   async getValueOrDefault(key: string, db: Db = prisma): Promise<number> {
     const definition = findAppSettingDefinition(key);
     if (!definition) throw new Error(`Unknown setting key: ${key}`);
+    if (!isIntegerSettingDefinition(definition)) {
+      throw new Error(`Setting ${key} is not an integer setting`);
+    }
     const row = await db.appSetting.findUnique({ where: { key } });
     return typeof row?.value === "number" ? row.value : definition.default;
+  },
+
+  /** Stored boolean value, else the registry default (missing row = default). Throws for an unknown or non-boolean key. */
+  async getBooleanOrDefault(key: string, db: Db = prisma): Promise<boolean> {
+    const definition = findAppSettingDefinition(key);
+    if (!definition) throw new Error(`Unknown setting key: ${key}`);
+    if (!isBooleanSettingDefinition(definition)) {
+      throw new Error(`Setting ${key} is not a boolean setting`);
+    }
+    const row = await db.appSetting.findUnique({ where: { key } });
+    return typeof row?.value === "boolean" ? row.value : definition.default;
   },
 };

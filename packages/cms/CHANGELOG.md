@@ -9,6 +9,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `POST /games` and `PATCH /games/:id` accept an optional `participants` array (the full desired lineup: positions and match stats) and the two team scores (`null` clears them), applied together with the game in one write; `types/games` holds the Zod schemas (`gameParticipantInputSchema`, `teamScoreSchema`).
+- Feature flags: a `boolean` setting type, `features.statisticsPublic` ("Hacer públicas las estadísticas", default on), `SettingsService.isEnabled`, `AppSettingModel.getBooleanOrDefault` and the `requireAuthUnlessFeature` guard (`middleware/feature-access.ts`) with `featureCacheControl`.
+
+### Changed
+
+- `GET /statistics/top-scorers` no longer returns players with 0 goals: `StatisticsModel.getTopScorers` filters with `having` on the goals sum before `take`, so the limit counts only players who scored.
+- Any role allowed to create or edit a game may send `homeTeamScore`, `awayTeamScore` and `participants` (`status` stays admin-only). The lineup rules (no duplicates, within the cap, player goals never above the Ministros goals, goals need a team total) are checked with the shared `validateGameLineup` and answer `400`; the per-participant endpoints are unchanged.
+- `GET /api/v1/settings` returns every setting to admins and only `public` settings to everyone else (anonymous or not), with `Vary: Authorization`; `PATCH /settings/:key` stays admin only and validates booleans strictly.
+- `GET /statistics/team/summary`, `/team/by-year`, `/team/by-tournament`, `/team/by-rival`, `/team/rivals/:rivalId` and `/players/:id/rivals` follow the statistics flag: public (cached publicly) while on, 401 without a token while off. No mutating route changed.
+
 ---
 
 ## [0.21.0] - 2026-12-01

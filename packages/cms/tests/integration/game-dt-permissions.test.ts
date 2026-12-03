@@ -137,13 +137,13 @@ describe("Game DT permissions (integration)", () => {
   });
 
   describe("PATCH /api/v1/games/:id (DT restricted fields)", () => {
-    it("DT cannot update scores → 403", async () => {
+    it("DT can update scores (spec 029: anyone who edits a game can record the goals)", async () => {
       const res = await request(app)
         .patch(`/api/v1/games/${gameId}`)
         .set("Authorization", `Bearer ${dtToken}`)
         .send({ homeTeamScore: 2, awayTeamScore: 1 });
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
     });
 
     it("DT cannot update game status → 403", async () => {

@@ -67,6 +67,7 @@ jobs:
         run: scripts/deploy/rollback-image.sh previous "${{ steps.app.outputs.name }}" "$TARGET_VERSION"
 
       - name: Smoke test
+        id: smoke
         run: scripts/deploy/smoke-test.sh "$TARGET_APP" "${{ steps.app.outputs.url }}" "$TARGET_ENV"
 
       - name: Summary
@@ -74,8 +75,14 @@ jobs:
         run: |
           {
             echo "### Rollback"
-            echo "- Environment: \`$TARGET_ENV\`"
-            echo "- App: \`${{ steps.app.outputs.name }}\`"
-            echo "- Requested version: ${TARGET_VERSION:-previous}"
-            echo "- Commit of this workflow definition: \`${{ github.sha }}\`"
+            echo
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Environment | \`$TARGET_ENV\` |"
+            echo "| App | \`${{ steps.app.outputs.name }}\` |"
+            echo "| Requested version | ${TARGET_VERSION:-previous} |"
+            echo "| Triggered by | @$GITHUB_ACTOR |"
+            echo "| Branch | \`$GITHUB_REF_NAME\` |"
+            echo "| Commit of this workflow definition | \`${GITHUB_SHA::7}\` |"
+            echo "| Smoke test | ${{ steps.smoke.outcome }} |"
           } >> "$GITHUB_STEP_SUMMARY"

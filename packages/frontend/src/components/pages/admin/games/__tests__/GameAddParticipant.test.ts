@@ -1,128 +1,112 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h, watch } from "vue";
-import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { defineComponent, h } from "vue";
+import { useGameLineup } from "~/composables/useGameLineup";
+import { snapshot, withLineup } from "./lineupTestHelpers";
 
-// The component uses Nuxt auto-imports that the Vitest setup does not provide.
-vi.stubGlobal("watch", watch);
-
-const addGameParticipant = vi.fn();
-vi.mock("~/composables/useGames", () => ({
-  useGames: () => ({ addGameParticipant }),
-}));
-vi.mock("~/components/ui/Position/Select.vue", () => ({
-  default: defineComponent({
-    name: "UiPositionSelect",
-    props: ["modelValue", "includeAll", "placeholder"],
-    emits: ["update:modelValue"],
-    setup(props, { emit }) {
-      return () =>
-        h(
-          "select",
-          {
-            "data-testid": "position-select",
-            value: props.modelValue ?? "",
-            onChange: (e: Event) =>
-              emit("update:modelValue", (e.target as HTMLSelectElement).value || undefined),
-          },
-          ["", "GK", "CF"].map((p) => h("option", { value: p }, p)),
-        );
-    },
-  }),
+const { fetchPlayerById, gameApi } = vi.hoisted(() => ({
+  fetchPlayerById: vi.fn(),
+  gameApi: {
+    addGameParticipant: vi.fn(),
+    updateGameParticipantPosition: vi.fn(),
+    updateGameParticipantStats: vi.fn(),
+    removeGameParticipant: vi.fn(),
+  },
 }));
 
-// The shared player dropdown is covered by its own tests; here it is a list plus a pick button.
+vi.mock("~/composables/usePlayers", () => ({
+  usePlayers: () => ({ fetchPlayerById }),
+}));
+vi.mock("@nuxt/ui/composables", () => ({ useToast: () => ({ add: vi.fn() }) }));
+vi.mock("~/composables/useGames", () => ({ useGames: () => gameApi }));
 vi.mock("~/components/ui/Player/Select.vue", () => ({
   default: defineComponent({
     name: "UiPlayerSelect",
-    props: ["modelValue", "excludeIds", "disabled"],
+    props: {
+      modelValue: { type: String, default: null },
+      excludeIds: { type: Array, default: () => [] },
+      disabled: { type: Boolean, default: false },
+    },
     emits: ["update:modelValue"],
-    setup(p, { emit }) {
+    setup(props) {
       return () =>
-        h("div", { "data-testid": "player-menu", "data-disabled": String(!!p.disabled), "data-excluded": (p.excludeIds as string[]).join(",") }, [
-          h("button", { "data-testid": "pick-player", onClick: () => emit("update:modelValue", "p1") }, "pick"),
-        ]);
+        h("div", {
+          "data-testid": "player-select",
+          "data-exclude": JSON.stringify(props.excludeIds),
+          "data-disabled": String(props.disabled),
+        });
     },
   }),
 }));
 
 import GameAddParticipant from "../GameAddParticipant.vue";
-import { useAdminGamesStore } from "~/stores/admin-games";
 
-function mountIt(game: Record<string, unknown> = { id: "g1", participants: [], maxPlayers: null }) {
-  setActivePinia(createPinia());
-  useAdminGamesStore().setSelectedGame(game as never);
-  return mount(GameAddParticipant, {
-    props: { game: game as never },
-    global: { stubs: { UIcon: true } },
-  });
+function mountControl(maxPlayers: number | null, lineup = useGameLineup()) {
+  const wrapper = mount(
+    withLineup(GameAddParticipant, { maxPlayers }, lineup),
+  );
+  const select = () => wrapper.findComponent({ name: "UiPlayerSelect" });
+  return { wrapper, lineup, select };
 }
 
-describe("GameAddParticipant player list", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    addGameParticipant.mockResolvedValue({ id: "g1", participants: [] });
-  });
-
-  it("asks the dropdown to hide the players already in the game", () => {
-    const wrapper = mountIt({
-      id: "g1",
-      maxPlayers: null,
-      participants: [{ playerId: "p3" }, { playerId: "p9" }],
-    });
-    expect(wrapper.get('[data-testid="player-menu"]').attributes("data-excluded")).toBe("p3,p9");
-  });
-
-  it("hides nobody when the game has no participants", () => {
-    expect(mountIt().get('[data-testid="player-menu"]').attributes("data-excluded")).toBe("");
-  });
-
-  it("adds a player picked from the list", async () => {
-    const wrapper = mountIt();
-    await wrapper.get('[data-testid="pick-player"]').trigger("click");
-    await flushPromises();
-    expect(addGameParticipant).toHaveBeenCalledWith("g1", "p1", null);
-  });
-
-  it("disables the control and warns when the game is full", () => {
-    const wrapper = mountIt({
-      id: "g1",
-      maxPlayers: 1,
-      participants: [{ playerId: "p3" }],
-    });
-    expect(wrapper.get('[data-testid="player-menu"]').attributes("data-disabled")).toBe("true");
-    expect(wrapper.text()).toContain("Se ha alcanzado el número máximo de participantes.");
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  fetchPlayerById.mockImplementation(async (id: string) => ({
+    ...snapshot(id),
+    status: "ACTIVE",
+    invitedById: null,
+  }));
 });
 
-describe("GameAddParticipant position", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    addGameParticipant.mockResolvedValue({ id: "g1", participants: [] });
+describe("GameAddParticipant", () => {
+  it("adds the picked player to the lineup with one player read and no game request", async () => {
+    const { select, lineup } = mountControl(null);
+    select().vm.$emit("update:modelValue", "a");
+    await flushPromises();
+
+    expect(fetchPlayerById).toHaveBeenCalledTimes(1);
+    expect(fetchPlayerById).toHaveBeenCalledWith("a");
+    expect(lineup.rows.value.map((r) => r.playerId)).toEqual(["a"]);
+    for (const call of Object.values(gameApi)) expect(call).not.toHaveBeenCalled();
   });
 
-  it("sends the chosen position when the player is added", async () => {
-    const wrapper = mountIt();
-    await wrapper.get('[data-testid="position-select"]').setValue("GK");
-    await wrapper.get('[data-testid="pick-player"]').trigger("click");
-    await flushPromises();
-    expect(addGameParticipant).toHaveBeenCalledWith("g1", "p1", "GK");
+  it("hides players already in the lineup from the dropdown", () => {
+    const lineup = useGameLineup();
+    lineup.add(snapshot("a"));
+    const { select } = mountControl(null, lineup);
+    expect(select().props("excludeIds")).toEqual(["a"]);
   });
 
-  it("sends no position when none is chosen", async () => {
-    const wrapper = mountIt();
-    await wrapper.get('[data-testid="pick-player"]').trigger("click");
-    await flushPromises();
-    expect(addGameParticipant).toHaveBeenCalledWith("g1", "p1", null);
+  it("is disabled with the cap message when the lineup is full", () => {
+    const lineup = useGameLineup();
+    lineup.add(snapshot("a"));
+    const { wrapper, select } = mountControl(1, lineup);
+    expect(select().props("disabled")).toBe(true);
+    expect(wrapper.text()).toContain("número máximo de participantes");
   });
 
-  it("resets the chosen position after adding", async () => {
-    const wrapper = mountIt();
-    await wrapper.get('[data-testid="position-select"]').setValue("CF");
-    await wrapper.get('[data-testid="pick-player"]').trigger("click");
+  it("ignores a pick when the lineup is already full", async () => {
+    const lineup = useGameLineup();
+    lineup.add(snapshot("a"));
+    const { select } = mountControl(1, lineup);
+    select().vm.$emit("update:modelValue", "b");
     await flushPromises();
-    await wrapper.get('[data-testid="pick-player"]').trigger("click");
+    expect(fetchPlayerById).not.toHaveBeenCalled();
+    expect(lineup.count.value).toBe(1);
+  });
+
+  it("has only the player dropdown: no position selector above it", () => {
+    const { wrapper } = mountControl(null);
+    expect(wrapper.findComponent({ name: "UiPositionSelect" }).exists()).toBe(false);
+    expect(wrapper.findAllComponents({ name: "UiPlayerSelect" })).toHaveLength(1);
+    expect(wrapper.text()).not.toContain("Posición");
+  });
+
+  it("adds the player with no position of their own; it is chosen in the table later", async () => {
+    const { select, lineup } = mountControl(null);
+    select().vm.$emit("update:modelValue", "a");
     await flushPromises();
-    expect(addGameParticipant).toHaveBeenLastCalledWith("g1", "p1", null);
+    expect(lineup.rows.value[0]!.position).toBeNull();
+    expect(lineup.toPayload()[0]!.position).toBeNull();
   });
 });

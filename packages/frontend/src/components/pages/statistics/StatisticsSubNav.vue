@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useAuthStore } from "~/stores/auth";
+import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
 
 
 const { t } = useI18n();
-const authStore = useAuthStore();
+const { canViewFullStatistics } = useStatisticsAccess();
 
 const links = computed(() => [
   { to: "/statistics", label: t("common.general"), exact: true },
   { to: "/statistics/top-scorers?playerStatus=ACTIVE", label: t("common.goleadores"), match: "/statistics/top-scorers" },
-  ...(authStore.isAuthenticated
+  ...(canViewFullStatistics.value
     ? [
         { to: "/statistics/players", label: t("common.jugadores"), match: "/statistics/players" },
         { to: "/statistics/rivals", label: t("common.rivales"), match: "/statistics/rivals" },

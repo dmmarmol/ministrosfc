@@ -36,6 +36,8 @@ export default defineNuxtConfig({
     public: {
       // Signup call to action on the public home stays hidden until adopted.
       signupCtaEnabled: process.env.NUXT_PUBLIC_SIGNUP_CTA_ENABLED === "true",
+      // Public origin of this site, used for absolute share (Open Graph) URLs.
+      appUrl: process.env.NUXT_PUBLIC_APP_URL ?? "http://localhost:5103",
       apiBaseUrl:
         process.env.NUXT_PUBLIC_API_BASE_URL ?? "http://localhost:5102",
     },
@@ -99,6 +101,13 @@ export default defineNuxtConfig({
 
   experimental: {
     appManifest: false,
+    defaults: {
+      // Prefetch a page's payload only when the visitor hovers or focuses the link, not for every
+      // link that scrolls into view (each roster card would otherwise fire its own request).
+      nuxtLink: {
+        prefetchOn: { visibility: false, interaction: true },
+      },
+    },
   },
 
 });

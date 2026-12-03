@@ -4,28 +4,46 @@ set -euo pipefail
 
 dry_run="${DRY_RUN:-0}"
 
+target_env="${TARGET_ENV:-development}"
+
+# Each environment has its own typed confirmation, so a production wipe can never be confirmed
+# by the phrase used for development.
+case "$target_env" in
+  development) expected_confirmation="RESET_DB" ;;
+  production) expected_confirmation="RESET_PRODUCTION_DB" ;;
+  *)
+    echo "Unknown TARGET_ENV '$target_env' (expected development or production). Refusing to reset database."
+    exit 1
+    ;;
+esac
+
 if [[ -z "${RESET_CONFIRMATION:-}" ]]; then
   echo "Missing RESET_CONFIRMATION. Refusing to reset database."
   exit 1
 fi
 
-if [[ "$RESET_CONFIRMATION" != "RESET_DB" ]]; then
-  echo "RESET_CONFIRMATION must be exactly RESET_DB. Refusing to reset database."
+if [[ "$RESET_CONFIRMATION" != "$expected_confirmation" ]]; then
+  echo "RESET_CONFIRMATION must be exactly $expected_confirmation for $target_env. Refusing to reset database."
   exit 1
 fi
 
-# Safety: only development apps (names ending in "-dev") may be reset. Production is never
-# resettable through this script, whatever the confirmation or workflow inputs say.
+# Safety: the Fly app must match the target environment (development apps end in "-dev",
+# production apps do not), so a wrong CMS_APP_NAME variable can never point a wipe at the other
+# environment.
 if [[ -z "${CMS_APP_NAME:-}" ]]; then
   echo "Missing CMS_APP_NAME. Refusing to reset database."
   exit 1
 fi
-if [[ "$CMS_APP_NAME" != *-dev ]]; then
-  echo "Refusing to reset '$CMS_APP_NAME': only development apps (names ending in -dev) can be reset."
+if [[ "$target_env" == "development" && "$CMS_APP_NAME" != *-dev ]]; then
+  echo "Refusing to reset '$CMS_APP_NAME': a development reset needs an app whose name ends in -dev."
+  exit 1
+fi
+if [[ "$target_env" == "production" && "$CMS_APP_NAME" == *-dev ]]; then
+  echo "Refusing to reset '$CMS_APP_NAME': a production reset cannot target an app whose name ends in -dev."
   exit 1
 fi
 
-echo "Resetting CMS database on Fly app: $CMS_APP_NAME"
+echo "Resetting CMS database on Fly app: $CMS_APP_NAME ($target_env)"
 
 machine_json="$(flyctl machine list --app "$CMS_APP_NAME" --json)"
 machine_id="$(printf '%s' "$machine_json" | node -e '

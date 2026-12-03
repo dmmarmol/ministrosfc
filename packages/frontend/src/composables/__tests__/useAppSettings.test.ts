@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AppSettingKey, type AppSettingDTO } from "@ministrosfc/shared";
+import {
+  AppSettingKey,
+  SettingSection,
+  type AppSettingDTO,
+} from "@ministrosfc/shared";
 import { useAppSettings } from "../admin/useAppSettings";
 
 const apiMock = vi.fn();
@@ -8,6 +12,7 @@ function setting(value: number): AppSettingDTO {
   return {
     key: AppSettingKey.PLAYERS_MIN_ACTIVE_GAMES,
     type: "integer",
+    section: SettingSection.PLAYERS,
     value,
     default: 2,
     min: 1,
@@ -55,6 +60,33 @@ describe("useAppSettings", () => {
     expect(apiMock).toHaveBeenNthCalledWith(2, "/api/v1/settings");
     expect(settings.value[0]!.value).toBe(3);
     expect(result.recalculated).toEqual({ toActive: 0, toInactive: 2 });
+  });
+
+  it("saves a boolean flag with PATCH and refetches", async () => {
+    const flag: AppSettingDTO = {
+      key: AppSettingKey.FEATURE_STATISTICS_PUBLIC,
+      type: "boolean",
+      section: SettingSection.FEATURE_FLAGS,
+      value: false,
+      default: true,
+      isDefault: false,
+      updatedAt: "x",
+    };
+    apiMock
+      .mockResolvedValueOnce({
+        data: { key: "features.statisticsPublic", value: false, isDefault: false, updatedAt: "x" },
+      })
+      .mockResolvedValueOnce({ data: [flag] });
+    const { settings, save } = useAppSettings();
+
+    await save(AppSettingKey.FEATURE_STATISTICS_PUBLIC, false);
+
+    expect(apiMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/v1/settings/features.statisticsPublic",
+      { method: "PATCH", body: { value: false } },
+    );
+    expect(settings.value[0]!.value).toBe(false);
   });
 
   it("keeps the previous values and rethrows when the save fails", async () => {

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
-import { computed, defineComponent, h, ref, Suspense, watch } from "vue";
+import { computed, defineComponent, h, onMounted, ref, Suspense, watch } from "vue";
 
-const { route, replaceSpy, statsSpy, positionsState } = await vi.hoisted(async () => {
+const { route, replaceSpy, statsSpy, positionsState, access, session } = await vi.hoisted(async () => {
   const { reactive, ref } = await import("vue");
   return {
+    access: ref(true),
+    session: { isAuthenticated: true, status: "ACTIVE" },
     route: reactive({ query: {} as Record<string, string>, params: { id: "p1" } }),
     replaceSpy: vi.fn(),
     statsSpy: vi.fn(),
@@ -25,12 +27,12 @@ vi.mock("vue-router", () => ({
   }),
 }));
 vi.mock("~/composables/useGetPlayerById", () => ({
-  useGetPlayerById: async () => ({ player: ref({ firstName: "Ana", lastName: "G", status: "ACTIVE" }), pending: ref(false) }),
+  useGetPlayerById: async () => ({ player: ref({ firstName: "Ana", lastName: "G", status: session.status }), pending: ref(false), error: ref(null), refresh: vi.fn() }),
 }));
 vi.mock("~/composables/useGetPlayerStatsById", () => ({
   useGetPlayerStatsById: async (_id: string, opts: { year: { value: string | undefined } }) => {
     statsSpy(() => opts.year.value);
-    return { stats: ref(null), availableYears: ref([2024, 2025]) };
+    return { stats: ref(null), availableYears: ref([2024, 2025]), error: ref(null), refresh: vi.fn() };
   },
 }));
 vi.mock("~/composables/useGetPlayerPositionsById", () => ({
@@ -39,13 +41,20 @@ vi.mock("~/composables/useGetPlayerPositionsById", () => ({
     goalkeeper: positionsState.goalkeeper,
   }),
 }));
-vi.mock("~/stores/auth", () => ({ useAuthStore: () => ({ isAuthenticated: true }) }));
+vi.mock("~/stores/auth", () => ({ useAuthStore: () => ({ get isAuthenticated() { return session.isAuthenticated; } }) }));
+vi.mock("~/composables/useStatisticsAccess", () => ({
+  useStatisticsAccess: () => ({ canViewFullStatistics: access }),
+}));
 
 vi.stubGlobal("computed", computed);
 vi.stubGlobal("watch", watch);
 vi.stubGlobal("definePageMeta", vi.fn());
 vi.stubGlobal("useHead", vi.fn());
-vi.stubGlobal("navigateTo", vi.fn());
+vi.stubGlobal("useSeoMeta", vi.fn());
+vi.stubGlobal("useRuntimeConfig", () => ({ public: { appUrl: "https://example.test" } }));
+vi.stubGlobal("onMounted", onMounted);
+const navigateToSpy = vi.fn();
+vi.stubGlobal("navigateTo", navigateToSpy);
 vi.stubGlobal("useRoute", () => route);
 
 import Player from "../[id].vue";
@@ -75,6 +84,9 @@ beforeEach(() => {
   route.query = {};
   positionsState.groups.value = [];
   positionsState.goalkeeper.value = null;
+  access.value = true;
+  session.isAuthenticated = true;
+  session.status = "ACTIVE";
 });
 afterEach(() => wrappers.splice(0).forEach((w) => w.unmount()));
 
@@ -122,4 +134,30 @@ describe("player page positions (spec 026)", () => {
     expect(w.text()).toContain("Como arquero");
     expect(w.text()).toContain("Vallas invictas");
   });
+});
+
+describe("player page rival statistics (spec 028)", () => {
+  it("shows the per-rival statistics block whenever full statistics are available", async () => {
+    access.value = true;
+    const w = await mountPage();
+    expect(w.html()).toContain("player-stats-by-rival-stub");
+  });
+
+  it("hides the per-rival statistics block when statistics are restricted", async () => {
+    access.value = false;
+    const w = await mountPage();
+    expect(w.html()).not.toContain("player-stats-by-rival-stub");
+  });
+});
+
+describe("player page visibility", () => {
+  it.each(["ACTIVE", "INACTIVE"])(
+    "keeps a signed-out visitor on the page of a %s player",
+    async (status) => {
+      session.isAuthenticated = false;
+      session.status = status;
+      await mountPage();
+      expect(navigateToSpy).not.toHaveBeenCalled();
+    },
+  );
 });

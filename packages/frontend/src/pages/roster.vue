@@ -131,6 +131,7 @@ const groups = computed(() => {
   <div class="mx-auto max-w-5xl px-4 pb-12 pt-6">
     <UiSheetTitle>{{ t("common.plantilla") }}</UiSheetTitle>
 
+    <UiPlayerActiveRuleNotice class="mt-5" />
     <RosterFilters
       v-model:search="search"
       v-model:position-filter="positionFilter"

@@ -28,6 +28,7 @@ import {
   GameResult,
 } from "@ministrosfc/shared";
 import { setCacheControl } from "../utils/http-cache";
+import { gameParticipantsInputSchema, teamScoreSchema } from "../types/games";
 
 const router = Router();
 
@@ -61,6 +62,11 @@ const gameCreateSchema = z
       .optional()
       .nullable(),
     maxPlayers: z.coerce.number().int().min(1).optional().nullable(),
+    // Spec 029: the lineup is created together with the game, in one transaction
+    participants: gameParticipantsInputSchema.optional(),
+    // Goals scored by Ministros FC / by the rival; null or absent = no score
+    homeTeamScore: teamScoreSchema,
+    awayTeamScore: teamScoreSchema,
     lineup: z
       .string()
       .refine((v) => FORMATIONS_ENUM.includes(v), {
@@ -106,14 +112,16 @@ const gameUpdateSchema = z
       })
       .optional(),
     status: z.enum(GameStatus).optional(),
-    homeTeamScore: z.coerce.number().int().min(0).optional(),
-    awayTeamScore: z.coerce.number().int().min(0).optional(),
+    homeTeamScore: teamScoreSchema,
+    awayTeamScore: teamScoreSchema,
     playgroundId: z
       .string()
       .uuid("Debe tener un formato UUID válido.")
       .optional()
       .nullable(),
     maxPlayers: z.coerce.number().int().min(1).optional().nullable(),
+    // Spec 029: the FULL desired lineup; absent = participants untouched
+    participants: gameParticipantsInputSchema.optional(),
     lineup: z
       .string()
       .refine((v) => FORMATIONS_ENUM.includes(v), {
@@ -355,7 +363,12 @@ router.patch(
       const role = req.user!.role;
       // T017: status guards for non-ADMIN
       const hasLineupChange = "lineup" in req.body;
-      const mutationType = hasLineupChange ? "lineup" : "any";
+      const mutationType =
+        "participants" in req.body
+          ? "participants"
+          : hasLineupChange
+            ? "lineup"
+            : "any";
       await assertNonAdminMutationAllowed(req.params.id!, role, mutationType);
 
       const game = await GameService.updateGame(req.params.id!, req.body, role);

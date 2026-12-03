@@ -7,10 +7,14 @@ import {
 import { validate, uuidSchema } from "../middleware/validation";
 import { StatisticsService } from "../services/StatisticsService";
 import { TournamentModel } from "../models/Tournament";
-import { authenticate } from "../middleware/auth";
+import {
+  featureCacheControl,
+  requireAuthUnlessFeature,
+} from "../middleware/feature-access";
 import { z } from "zod";
 import {
   ApiResponse,
+  AppSettingKey,
   OPTION_FILTER_ALL,
   TopScorerDTO,
 } from "@ministrosfc/shared";
@@ -23,6 +27,12 @@ import {
 import { setCacheControl } from "../utils/http-cache";
 
 const router = Router();
+
+// Team and rival statistics follow the "Hacer públicas las estadísticas" flag: public while
+// it is on (default), sign-in required while it is off. GET routes only.
+const statisticsAccess = requireAuthUnlessFeature(
+  AppSettingKey.FEATURE_STATISTICS_PUBLIC,
+);
 
 // GET /api/v1/statistics/players - All players aggregated (public + extended)
 router.get(
@@ -138,7 +148,7 @@ router.get(
   },
 );
 
-// ── Team stats endpoints (Feature 017) — all require auth ────────────────────
+// ── Team stats endpoints (Feature 017) — follow the statistics flag (spec 028) ──
 
 // GET /api/v1/statistics/years — global years range (public)
 router.get(
@@ -157,11 +167,11 @@ router.get(
 // GET /api/v1/statistics/team/summary
 router.get(
   "/team/summary",
-  authenticate,
+  statisticsAccess,
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getTeamSummary();
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);
@@ -172,7 +182,7 @@ router.get(
 // GET /api/v1/statistics/team/by-year
 router.get(
   "/team/by-year",
-  authenticate,
+  statisticsAccess,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { tournamentId, rivalId } = teamStatsQuerySchema.parse(req.query);
@@ -180,7 +190,7 @@ router.get(
         tournamentId,
         rivalId,
       });
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);
@@ -191,7 +201,7 @@ router.get(
 // GET /api/v1/statistics/team/by-tournament
 router.get(
   "/team/by-tournament",
-  authenticate,
+  statisticsAccess,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { year, rivalId, tournamentName, playgroundId } =
@@ -202,7 +212,7 @@ router.get(
         tournamentName,
         playgroundId,
       });
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);
@@ -213,7 +223,7 @@ router.get(
 // GET /api/v1/statistics/team/by-rival
 router.get(
   "/team/by-rival",
-  authenticate,
+  statisticsAccess,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { year, tournamentId, tournamentName, rivalId, playgroundId } =
@@ -225,7 +235,7 @@ router.get(
         rivalId,
         playgroundId,
       });
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);
@@ -236,12 +246,12 @@ router.get(
 // GET /api/v1/statistics/players/:id/rivals
 router.get(
   "/players/:id/rivals",
-  authenticate,
+  statisticsAccess,
   validate(uuidSchema, "params"),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await StatisticsService.getPlayerRivalStats(req.params.id!);
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);
@@ -252,7 +262,7 @@ router.get(
 // GET /api/v1/statistics/team/rivals/:rivalId
 router.get(
   "/team/rivals/:rivalId",
-  authenticate,
+  statisticsAccess,
   validate(z.object({ rivalId: z.uuid() }), "params"),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -261,7 +271,7 @@ router.get(
         year,
         playgroundId,
       });
-      setCacheControl(res, "private, max-age=300");
+      setCacheControl(res, featureCacheControl(res.locals.featureEnabled === true));
       res.json({ data });
     } catch (err) {
       next(err);

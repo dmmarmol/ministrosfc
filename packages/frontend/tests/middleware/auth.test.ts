@@ -56,6 +56,19 @@ vi.mock("../../src/stores/auth", () => ({
   useAuthStore: () => mockAuthStore,
 }));
 
+// ── usePublicSettings mock (the awaitable flag source for `publicWhenFlag` pages) ──
+let mockFlagOn = true;
+let mockFlagDelayMs = 0;
+vi.mock("~/composables/usePublicSettings", () => ({
+  usePublicSettings: () => {
+    const isFeatureEnabled = () => mockFlagOn;
+    const ready = new Promise((resolve) =>
+      setTimeout(() => resolve({ isFeatureEnabled }), mockFlagDelayMs),
+    );
+    return Object.assign(ready, { isFeatureEnabled });
+  },
+}));
+
 // Import middleware AFTER all stubs so the module picks up the mocked dependencies
 const { default: authMiddleware } =
   await import("../../src/middleware/auth.ts");
@@ -263,5 +276,103 @@ describe("auth middleware", () => {
       expect(mockNavigateTo).not.toHaveBeenCalled();
       expect(result).toBeUndefined();
     });
+  });
+});
+
+// ── Spec 028: pages that are public while a feature flag is on ───────────────
+describe("auth middleware: publicWhenFlag pages", () => {
+  const FLAG_PAGE_META = {
+    requiresAuth: true,
+    publicWhenFlag: "features.statisticsPublic",
+  };
+
+  function flagRoute(path: string, extra: Record<string, unknown> = {}) {
+    const base = route(path);
+    return { ...base, meta: { ...FLAG_PAGE_META, ...extra } } as RouteLocationNormalized;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseRuntime.mockReturnValue({ isServer: false, isClient: true });
+    mockAuthStore.isAuthenticated = false;
+    mockAuthStore.isEditor = false;
+    mockAuthStore.isAdmin = false;
+    mockAuthStore.needsOnboarding = false;
+    mockFlagOn = true;
+    mockFlagDelayMs = 0;
+  });
+
+  it("lets an anonymous visitor through when the flag is on", async () => {
+    mockFlagOn = true;
+
+    const result = await authMiddleware(flagRoute("/statistics/players"));
+
+    expect(result).toBeUndefined();
+    expect(mockNavigateTo).not.toHaveBeenCalled();
+  });
+
+  it("redirects an anonymous visitor to /login with the return path when the flag is off", async () => {
+    mockFlagOn = false;
+
+    await authMiddleware(flagRoute("/statistics/players"));
+
+    expect(mockNavigateTo).toHaveBeenCalledWith("/login?redirect=%2Fstatistics%2Fplayers");
+  });
+
+  it("applies the same rule to the rival detail page", async () => {
+    mockFlagOn = false;
+
+    await authMiddleware(flagRoute("/statistics/rivals/abc"));
+
+    expect(mockNavigateTo).toHaveBeenCalledWith("/login?redirect=%2Fstatistics%2Frivals%2Fabc");
+  });
+
+  it("waits for a slow settings response before deciding (no premature redirect)", async () => {
+    mockFlagOn = true;
+    mockFlagDelayMs = 25;
+
+    const pending = authMiddleware(flagRoute("/statistics/years"));
+    expect(mockNavigateTo).not.toHaveBeenCalled();
+    await pending;
+
+    expect(mockNavigateTo).not.toHaveBeenCalled();
+  });
+
+  it("never reads the flag for a signed-in user and still applies the onboarding redirect", async () => {
+    mockAuthStore.isAuthenticated = true;
+    mockAuthStore.needsOnboarding = true;
+    mockFlagOn = false;
+
+    await authMiddleware(flagRoute("/statistics/players"));
+
+    expect(mockNavigateTo).toHaveBeenCalledWith(
+      "/auth/onboarding?redirect=%2Fstatistics%2Fplayers",
+    );
+  });
+
+  it("lets a signed-in user through whatever the flag says", async () => {
+    mockAuthStore.isAuthenticated = true;
+    mockFlagOn = false;
+
+    const result = await authMiddleware(flagRoute("/statistics/players"));
+
+    expect(result).toBeUndefined();
+    expect(mockNavigateTo).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on the server, like every other page", () => {
+    mockUseRuntime.mockReturnValue({ isServer: true, isClient: false });
+    mockFlagOn = false;
+
+    expect(authMiddleware(flagRoute("/statistics/players"))).toBeUndefined();
+    expect(mockNavigateTo).not.toHaveBeenCalled();
+  });
+
+  it("keeps redirecting anonymous visitors from pages without publicWhenFlag even when the flag is on", () => {
+    mockFlagOn = true;
+
+    authMiddleware(route("/player/games"));
+
+    expect(mockNavigateTo).toHaveBeenCalledWith("/login?redirect=%2Fplayer%2Fgames");
   });
 });

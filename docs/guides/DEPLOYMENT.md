@@ -66,8 +66,16 @@ All frontend settings are public (`APP_ENV`, `NUXT_PUBLIC_API_BASE_URL`, `NUXT_P
 | Name | Purpose |
 |---|---|
 | `FLY_API_TOKEN` | Lets the workflows deploy that environment's apps. It must be able to deploy **both** apps of the environment. Prefer the narrowest scope your Fly plan offers (check `flyctl tokens create --help`); an organization token reaches every app in the organization |
-| `CMS_APP_NAME` | Used only by the seed/reset scripts |
-| `CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD` | Used only by the seed workflow; injected at run time, never printed |
+| `CMS_ADMIN_PASSWORD` | Used only by the seed workflow; injected at run time, never printed |
+
+### GitHub environment variables (`development`, `production`)
+
+These are not secret (the Fly app names are in the public Fly files), so they are plain variables and show up readable in the run logs.
+
+| Name | Purpose |
+|---|---|
+| `CMS_APP_NAME` | Fly app the seed and reset workflows act on (`ministrosfc-cms`, or `ministrosfc-cms-dev` for development). The reset script refuses a name that does not match the environment |
+| `CMS_ADMIN_EMAIL` | Email of the administrator the seed workflow creates or updates |
 
 **Rotation:** change the value at its source, update the Fly secret or GitHub secret, then redeploy (or restart) the app. Rotate `FLY_API_TOKEN`, database and Redis passwords at least once a year and immediately after any suspected exposure.
 
@@ -89,7 +97,7 @@ All frontend settings are public (`APP_ENV`, `NUXT_PUBLIC_API_BASE_URL`, `NUXT_P
 | `Deploy` | push to `develop` (DEV), push to `main` (PRO), manual dispatch (DEV only) | Tests the changed apps, deploys them, smoke-tests, rolls back on failure |
 | `Rollback` | manual | Restores an earlier release image of one app |
 | `Seed CMS Admin` | manual; after a successful **development** deploy | Creates or updates the admin user |
-| `Reset CMS Database` | manual, **development only** | Wipes the DEV database |
+| `Reset CMS Database` | manual (DEV from any branch; **production only from `main`**) | Wipes the database and flushes Redis of the chosen environment. Needs the typed confirmation `RESET_DB` (DEV) or `RESET_PRODUCTION_DB` (production), and the `production` environment's protection rules apply. It leaves no users: run `Seed CMS Admin` afterwards, then reload data with the CSV import |
 
 How `Deploy` behaves:
 
@@ -107,7 +115,7 @@ Read results in the repository's **Actions** tab (workflow `Deploy`); the job su
 1. **Neon**: create (or restore) the `production` branch database. Copy its **pooled** and **direct** connection strings. Enable scale to zero (autosuspend). Do the same for `dev`.
 2. **Upstash**: confirm `ministrosfc-prod` exists; copy its `rediss://` URL.
 3. **Fly secrets for `ministrosfc-cms`**: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` (generate 64+ random characters), `REDIS_URL`, and Google credentials if sign-in is used. The frontend app needs no secrets.
-4. **GitHub**: create the `production` environment with `FLY_API_TOKEN`, `CMS_APP_NAME`, `CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD`. Under *Deployment branches* restrict it to `main`; optionally add required reviewers.
+4. **GitHub**: create the `production` environment with the secrets `FLY_API_TOKEN`, `CMS_ADMIN_PASSWORD` and the variables `CMS_APP_NAME`, `CMS_ADMIN_EMAIL`. Under *Deployment branches* restrict it to `main`; optionally add required reviewers.
 5. **DEV Redis check**: run `flyctl secrets list --app ministrosfc-cms-dev`. If a `REDIS_URL` (or `REDIS_HOST`) is present and points at the production Upstash database, unset it so DEV never shares production cache data. DEV runs with `REDIS_DISABLED=true`.
 6. **Deploy**: merge to `main`. `Deploy` runs the migrations on the empty production database, deploys CMS then frontend and smoke-tests both.
 7. **Create the admin**: run `Seed CMS Admin` for `production` (typed confirmation required). Credentials come from the environment secrets and are never printed.

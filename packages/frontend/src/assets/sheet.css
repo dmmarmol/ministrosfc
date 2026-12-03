@@ -95,6 +95,13 @@
   --sheet-draw: #8a6a00;
   --sheet-pitch: #2f8a4f;
   --sheet-pitch-line: #1f6a39;
+  /* Text over the dark home photo: white in light and dark mode alike (not flipped below) */
+  --sheet-photo-ink: #ffffff;
+  --sheet-photo-ink-soft: rgb(255 255 255 / 0.82);
+  --sheet-photo-blue: #8ea6ff;
+  --sheet-photo-paper: #0b0b12;
+  --sheet-photo-rule: rgb(255 255 255 / 0.3);
+  --sheet-photo-wash: rgb(255 255 255 / 0.12);
   --sheet-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
   --sheet-type: "Courier Prime", "Courier New", monospace;
   --sheet-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -208,6 +215,27 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet-stamp {
     animation: none;
+  }
+}
+
+/* Loading spinner: a ring in the ink color with one blue arc */
+@keyframes sheet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sheet-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--sheet-ink-soft);
+  border-top-color: var(--sheet-blue);
+  border-radius: 9999px;
+  animation: sheet-spin 800ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-spinner {
+    animation-duration: 2400ms;
   }
 }
 
@@ -697,5 +725,59 @@ body:has(.sheet-world) {
     align-items: flex-start;
     justify-content: space-between;
     padding: 2rem 1.25rem 1.5rem;
+  }
+}
+
+/*
+ * Home photo backdrop. From md up the club photo sits behind the next-game
+ * ticket, or behind "Sin partido programado" when there is no game; the empty
+ * state's text turns white because the photo is dark in both color modes. The
+ * ticket keeps its own paper and ink. Below md nothing changes and the image
+ * is never requested (a background inside a non-matching media query is not
+ * downloaded).
+ */
+@media (min-width: 768px) {
+  .home-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(54vw, 44rem);
+    padding-block: 1.25rem;
+    background:
+      linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)),
+      url("./images/home-hero.webp") center 35% / cover no-repeat;
+  }
+  /* The photo closes with a white 3px rule on top of the Plantilla band */
+  .home-hero + nav > a:first-child {
+    border-top: 3px solid var(--sheet-photo-ink);
+  }
+  .home-hero > .sheet-paper {
+    background: transparent;
+    border-bottom: 0;
+  }
+  .home-hero-empty {
+    color: var(--sheet-photo-ink);
+  }
+  /* The next-game ticket keeps its paper; everything outside it is on the photo, so white */
+  .home-hero .game-sheet-lines {
+    --sheet-ink: var(--sheet-photo-ink);
+    --sheet-ink-soft: var(--sheet-photo-ink-soft);
+    --sheet-rule: var(--sheet-photo-rule);
+    --sheet-ground: var(--sheet-photo-wash);
+    --sheet-paper: var(--sheet-photo-paper);
+    --sheet-blue: var(--sheet-photo-blue);
+    --sheet-blue-on-ink: var(--sheet-photo-blue);
+    color: var(--sheet-photo-ink);
+  }
+  /* The sheet peeking out behind the ticket reads a little grayer against the photo */
+  .home-hero .sheet-ticket-back::before {
+    background: color-mix(in srgb, var(--sheet-paper) 60%, var(--sheet-ground));
+  }
+  /* Fits the dark band between the crest and the huddle in the photo */
+  .home-hero-empty h1 {
+    font-size: clamp(3rem, 6.5vw, 4.5rem);
+  }
+  .home-hero-empty p {
+    color: var(--sheet-photo-ink-soft);
   }
 }

@@ -25,3 +25,19 @@ export const UButton = defineComponent({
     return () => h("button", attrs, props.label);
   },
 });
+
+export const UInput = defineComponent({
+  name: "UInput",
+  props: {
+    modelValue: { type: [String, Number], default: "" },
+  },
+  emits: ["update:modelValue"],
+  setup(props, { emit }) {
+    return () =>
+      h("input", {
+        value: props.modelValue,
+        onInput: (event: Event) =>
+          emit("update:modelValue", (event.target as HTMLInputElement).value),
+      });
+  },
+});

@@ -181,6 +181,8 @@ Flat. Depth is conveyed by rules, full-bleed black strips, and the step from whi
 
 Square corners throughout (0px), including the ticket notches. The one circle is the crest (`components/ui/Crest.vue`, the single place to swap in a logo image): the club logo image (`public/images/ministrosfc_logo.jpeg`, a black disc with white lines) clipped to a circle. Borders are 3px ink for sheet edges and the stamp (6px), 1px blue for position tags, 3px dashed blue for the reserved slot. Arrows are 24-unit square-capped strokes at 3px, inheriting the surrounding color.
 
+Home photo backdrop (md and up): the full-width photo `src/assets/images/home-hero.webp` (from the club's "Ministros FC bajo las luces" artwork, supplied by the club, resized to 1920px wide) sits behind the next-game ticket or the empty state only. Text directly on the photo uses `--sheet-photo-ink` (white, not flipped by the negative print); the ticket keeps its own paper and ink. Below md the section is plain and the image is not requested.
+
 ## Components
 
 ### Header and Crest

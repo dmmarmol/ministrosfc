@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPlayerDisplayName } from "~/utils/playerName";
 import { appearancePosition } from "~/utils/participant-position";
 import { computed } from "vue";
 import {
@@ -71,7 +72,7 @@ const scorers = computed(() =>
     .filter((p) => (p.goalsScored ?? 0) > 0)
     .sort((a, b) => b.goalsScored - a.goalsScored)
     .map((p) => ({
-      name: `${p.player.nickname || p.player.firstName} ${p.player.lastName}`,
+      name: formatPlayerDisplayName(p.player),
       n: p.goalsScored,
     })),
 );
@@ -263,6 +264,8 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
         >{{ t("gamesGameSheet.comoLlegar") }} <HomeArrow
       /></a>
 
+      <!-- Everything under the ticket: the home page recolors it for the photo backdrop -->
+      <div class="game-sheet-lines">
       <div class="relative mt-6">
         <UiSheetHeading
           :count="participantCount"
@@ -304,8 +307,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
                   'line-through decoration-[var(--sheet-blue)] decoration-[3px]'
                 "
               >
-                {{ p.player.nickname || p.player.firstName }}
-                {{ p.player.lastName }}
+                {{ formatPlayerDisplayName(p.player) }}
               </span>
               <span
                 v-if="detail && isCompleted"
@@ -391,6 +393,7 @@ const detailUrl = computed(() => `/games/${props.game.slug || props.game.id}`);
         class="sheet-link mt-4 inline-flex min-h-11 items-center gap-2"
         >{{ t("gamesGameSheet.verFichaDelPartido") }} <HomeArrow
       /></NuxtLink>
+      </div>
     </div>
   </section>
 </template>

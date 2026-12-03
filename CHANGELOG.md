@@ -17,6 +17,80 @@ Per-package history is maintained in each package's own changelog:
 
 ---
 
+## [1.2.1] - 2026-12-02
+
+### Summary
+
+Patch release: the top-scorers filter no longer snaps back to "Activos", the top-scorers API only lists players with goals, and player names read consistently across the home page, ranked lists and roster cards.
+
+### Changed
+
+- Home page lineup names read `Nombre "Apodo" Apellido`; the nickname and last name are left out when missing.
+- Ranked lists (top scorers, tournament scorers) and the roster card show the first name in place of a missing last name, with the nickname next to the position. A name field that is blank or "-" counts as missing.
+- `GET /api/v1/statistics/top-scorers` no longer returns players with 0 goals, and the limit counts only players who scored.
+- Roster cards fill their grid cell and line up the Position + Nickname row at the bottom of the card.
+
+### Fixed
+
+- Choosing "Todos" in the player-status filter on `/statistics/top-scorers` no longer fires a second request that resets it to "Activos".
+
+---
+
+## [1.2.0] - 2026-12-02
+
+### Summary
+
+Minor release: the admin game form is fixed (picking a player works, and the game, its lineup and the goals are saved with one button), the home page gets a full-width team photo behind the next-game section on larger screens, signed-out visitors can open any player's page, and links no longer prefetch a page for every card on screen.
+
+### Changed
+
+- The "Guardá el partido" button sits at the far right of the "Programar Partido" / "Editar Partido" title line with "Cancelar" to its left; the position selector above the player dropdown is gone (a participant's position is chosen in the table, whose placeholder now reads e.g. "CB Posición habitual"); a game cannot be saved with more players than its cap.
+- Links prefetch a page's payload only on hover or focus, so the roster no longer fires a `_payload.json` request per visible player card.
+- Spec folder `029-fix-shared-esm-and-register` renumbered to `036-fix-shared-esm-and-register` to make room for the new spec 029 (`029-fix-game-create-form`).
+
+### Added
+
+- Home page photo backdrop: from 768px up, the club photo sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes. Mobile keeps the plain layout and never downloads the image.
+- Goals on the game form: "Goles de Ministros" and "Goles del rival" inputs for anyone who can create or edit a game; the goals typed per player can never add up to more than the Ministros goals, and goals need a team total. A game side with no score shows a dash in the games list and the game detail.
+
+### Fixed
+
+- Admin game form (`admin/games/create` and edit): picking a player now adds them to the participants table (it did nothing on a new game), the lineup, its positions and match stats are saved together with the game by the single "Guardá el partido" button instead of one request per player, and leaving without saving creates nothing.
+- Signed-out visitors can open the detail page of any player, active or inactive; it no longer redirects them to `/roster`. The roster and its filters are unchanged.
+
+---
+
+## [1.1.0] - 2026-12-02
+
+### Summary
+
+Minor release: statistics become public behind an admin feature flag, with a dismissible active-player notice. Player pages now open correctly when visited directly and share with link previews, and workflows gain job summaries and a guarded production database reset.
+
+### Changed
+
+- **Statistics are public by default** (spec 028): every statistics page and the team and rival statistics endpoints no longer need sign-in while "Hacer públicas las estadísticas" is on. Turning it off restores the previous registered-users-only behavior, on the pages and on the data. Mutating routes are unaffected.
+- `GET /api/v1/settings` is no longer admin-only: admins still get every setting, everyone else only the settings marked public.
+- "Reset CMS Database" can now wipe production as well as development. Production needs the typed confirmation `RESET_PRODUCTION_DB`, runs only from `main` and follows the `production` environment's protection rules; the script refuses a `CMS_APP_NAME` that does not match the chosen environment.
+- `CMS_APP_NAME` and `CMS_ADMIN_EMAIL` are read from GitHub environment **variables** instead of secrets (create them as variables in the `development` and `production` environments before running the seed or reset workflows).
+- Constitution v1.13.0: Page Meta Declaration gains the "Public when flag" access category.
+
+### Added
+
+- **Feature flags**: a new "Feature flags" section in `/admin/settings` holds on/off toggles that admins flip at runtime, without a deployment. First flag: "Hacer públicas las estadísticas" (`features.statisticsPublic`), on by default. See `docs/guides/FEATURE_FLAGS.md`.
+- A small, dismissible notice above every public player list with an active/inactive filter (roster, statistics players, top scorers) explaining what "active" means. Closing it is remembered in a typed settings cookie (`mfc-settings`, see `docs/guides/SETTINGS_COOKIE.md`).
+- Open Graph and Twitter meta tags and a canonical URL on the player page, so shared links (WhatsApp and similar) preview the player's name, position, jersey number, career stats and photo, falling back to the club crest.
+- `runtimeConfig.public.appUrl` (from `NUXT_PUBLIC_APP_URL`) to build absolute share URLs, falling back to the request origin.
+- `UiSpinner` loading spinner, shown by the loading state of `UiSheetMessage` on every public page that loads data, and by the game page, `PageLoading` and the pending-approvals page.
+- Every workflow writes a table to its job summary (environment, branch, commit, result); Deploy adds a run overview with the apps deployed and the smoke-test settings, and each app's table shows its URL.
+- Guides for contributors and agents: `docs/guides/FEATURE_FLAGS.md` and `docs/guides/SETTINGS_COOKIE.md`, linked from `AGENTS.md`, the agent rules, the `web-coder` skill and the CMS architecture overview.
+
+### Fixed
+
+- Opening a player URL directly (new tab, pasted link) no longer renders "Jugador no encontrado": failed or missing server loads answer 503/404 so the public page cache never stores them, and the browser retries after hydrating.
+- The redirect that sends signed-out visitors away from inactive players now runs on the client, so signed-in users opening the URL directly are no longer bounced.
+
+---
+
 ## [1.0.0] - 2026-12-01
 
 ### Summary

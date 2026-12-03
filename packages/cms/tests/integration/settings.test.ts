@@ -1,5 +1,7 @@
 /**
- * Integration test (spec 025, US3): /api/v1/settings (Admin only).
+ * Integration test (spec 025, US3; spec 028): /api/v1/settings.
+ * GET is public-filtered (admins see every setting, everyone else only the
+ * `public` ones); PATCH is Admin only.
  * Requires: TEST_DATABASE_URL pointing at a test PostgreSQL database
  */
 import request from "supertest";
@@ -18,6 +20,7 @@ jest.mock("../../src/middleware/rate-limiter", () => ({
 const SECRET =
   "test-secret-key-at-least-64-chars-long-for-test-suite-only-do-not-use";
 const KEY = AppSettingKey.PLAYERS_MIN_ACTIVE_GAMES;
+const FLAG = AppSettingKey.FEATURE_STATISTICS_PUBLIC;
 const DAY = 86_400_000;
 const BASE = Date.UTC(2036, 0, 1, 15);
 const MESSAGE =
@@ -73,18 +76,66 @@ describe("Settings (integration)", () => {
   });
 
   describe("access", () => {
-    it("is 401 without a token", async () => {
-      expect((await get()).status).toBe(401);
+    it("serves GET without a token", async () => {
+      expect((await get()).status).toBe(200);
     });
 
-    it.each(["EDITOR", "DT", "PLAYER"])("is 403 for %s on GET and PATCH", async (role) => {
-      expect((await get(role)).status).toBe(403);
+    it("is 401 on PATCH without a token", async () => {
+      const res = await request(app).patch(`/api/v1/settings/${KEY}`).send({ value: 3 });
+      expect(res.status).toBe(401);
+    });
+
+    it.each(["EDITOR", "DT", "PLAYER"])("serves GET but is 403 on PATCH for %s", async (role) => {
+      expect((await get(role)).status).toBe(200);
       expect((await patch(KEY, { value: 3 }, role)).status).toBe(403);
+      expect((await patch(FLAG, { value: false }, role)).status).toBe(403);
+    });
+
+    it("never changes a setting for an anonymous caller (mutations stay protected)", async () => {
+      const res = await request(app).patch(`/api/v1/settings/${FLAG}`).send({ value: false });
+      expect(res.status).toBe(401);
+      expect(await prisma.appSetting.count()).toBe(0);
+    });
+  });
+
+  describe("GET /settings visibility", () => {
+    it("returns only the public settings to an anonymous caller", async () => {
+      const res = await get();
+      expect(res.body.data.map((s: { key: string }) => s.key).sort()).toEqual([FLAG, KEY].sort());
+    });
+
+    it.each(["EDITOR", "DT", "PLAYER"])("returns the public subset for %s", async (role) => {
+      const res = await get(role);
+      expect(res.body.data.map((s: { key: string }) => s.key).sort()).toEqual([FLAG, KEY].sort());
+    });
+
+    it("returns every setting to an admin", async () => {
+      const res = await get("ADMIN");
+      expect(res.body.data.map((s: { key: string }) => s.key).sort()).toEqual([FLAG, KEY].sort());
+    });
+
+    it("sets Vary: Authorization and public cache for anonymous callers", async () => {
+      const res = await get();
+      expect(res.headers.vary).toMatch(/Authorization/i);
+      expect(res.headers["cache-control"]).toBe("public, max-age=60");
+    });
+
+    it("uses a private cache when an Authorization header is sent", async () => {
+      const res = await get("ADMIN");
+      expect(res.headers.vary).toMatch(/Authorization/i);
+      expect(res.headers["cache-control"]).toBe("private, max-age=0");
+    });
+
+    it("includes the section on every setting", async () => {
+      const res = await get();
+      const byKey = Object.fromEntries(res.body.data.map((s: { key: string }) => [s.key, s]));
+      expect(byKey[KEY].section).toBe("PLAYERS");
+      expect(byKey[FLAG].section).toBe("FEATURE_FLAGS");
     });
   });
 
   describe("GET /settings", () => {
-    it("lists the registry with the default when nothing is stored", async () => {
+    it("lists the registry with the defaults when nothing is stored", async () => {
       const res = await get("ADMIN");
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual([
@@ -98,7 +149,23 @@ describe("Settings (integration)", () => {
           isDefault: true,
           updatedAt: null,
         }),
+        expect.objectContaining({
+          key: FLAG,
+          type: "boolean",
+          value: true,
+          default: true,
+          isDefault: true,
+          updatedAt: null,
+        }),
       ]);
+    });
+
+    it("keeps statistics public by default (no stored row)", async () => {
+      const res = await get();
+      const flag = res.body.data.find((s: { key: string }) => s.key === FLAG);
+      expect(flag).toMatchObject({ value: true, isDefault: true });
+      expect(flag).not.toHaveProperty("min");
+      expect(flag).not.toHaveProperty("max");
     });
 
     it("returns the stored value after a save", async () => {
@@ -148,6 +215,35 @@ describe("Settings (integration)", () => {
       expect(res.status).toBe(400);
       expect(res.body.message).toBe(MESSAGE);
       expect(await prisma.appSetting.count()).toBe(0);
+    });
+
+    it("stores a boolean flag and reports it as no longer the default", async () => {
+      const res = await patch(FLAG, { value: false });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ key: FLAG, value: false, isDefault: false });
+      expect(res.body.recalculated).toBeUndefined();
+      expect((await prisma.appSetting.findUniqueOrThrow({ where: { key: FLAG } })).value).toBe(false);
+      const flag = (await get()).body.data.find((s: { key: string }) => s.key === FLAG);
+      expect(flag).toMatchObject({ value: false, isDefault: false });
+    });
+
+    it("stores true for the flag too", async () => {
+      await patch(FLAG, { value: false });
+      const res = await patch(FLAG, { value: true });
+      expect(res.body.data).toMatchObject({ value: true, isDefault: false });
+    });
+
+    it.each([[1], [0], ["true"], [null], [{}]])("rejects %p for the boolean flag", async (value) => {
+      const res = await patch(FLAG, { value });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe("El valor debe ser verdadero o falso.");
+      expect(await prisma.appSetting.count()).toBe(0);
+    });
+
+    it("rejects a boolean for the integer setting", async () => {
+      const res = await patch(KEY, { value: true });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(MESSAGE);
     });
 
     it("rejects a missing value", async () => {

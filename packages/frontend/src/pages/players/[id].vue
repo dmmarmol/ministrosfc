@@ -7,9 +7,10 @@ import PlayerCareerStats from "~/components/pages/player/PlayerCareerStats.vue";
 import PlayerStatsByRival from "~/components/pages/player/PlayerStatsByRival.vue";
 import PlayerPositions from "~/components/pages/player/PlayerPositions.vue";
 import PlayerGoalkeeperStats from "~/components/pages/player/PlayerGoalkeeperStats.vue";
-import { useAuthStore } from "~/stores/auth";
+import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
 import { useUrlFilter } from "~/composables/useUrlFilter";
-import { OPTION_FILTER_ALL } from "@ministrosfc/shared";
+import { OPTION_FILTER_ALL, PositionDisplayName } from "@ministrosfc/shared";
+import { buildPlayerShareMeta, resolveSsrFailureStatus } from "~/utils/playerShare";
 
 
 const { t } = useI18n();
@@ -26,24 +27,85 @@ const yearFilter = useUrlFilter<string>("year", {
 });
 const year = computed(() => yearFilter.value || undefined);
 
-const { player, pending } = await useGetPlayerById(id);
-const { stats, availableYears } = await useGetPlayerStatsById(id, { year });
+const { player, pending, error: playerError, refresh: refreshPlayer } = await useGetPlayerById(id);
+const { stats, availableYears, error: statsError, refresh: refreshStats } = await useGetPlayerStatsById(id, { year });
 const { groups: positionGroups, goalkeeper } = await useGetPlayerPositionsById(id);
-const authStore = useAuthStore();
+const { canViewFullStatistics } = useStatisticsAccess();
 
-if (!authStore.isAuthenticated && player.value?.status === "INACTIVE") {
-  await navigateTo("/roster");
+// Never let a failed server-side load become a cached "not found" page: answer with a status
+// (404/503) that Nitro does not cache, and let the browser retry once it has hydrated.
+if (import.meta.server) {
+  const status = resolveSsrFailureStatus({
+    player: player.value,
+    errors: [playerError.value, statsError.value],
+  });
+  if (status) setResponseStatus(useRequestEvent()!, status);
 }
+
+onMounted(() => {
+  if (playerError.value && playerError.value.statusCode !== 404) refreshPlayer();
+  if (statsError.value) refreshStats();
+});
 
 function onYearChange(newYear: string) {
   yearFilter.value = newYear === OPTION_FILTER_ALL ? "" : newYear;
 }
 
+// Absolute share URLs need the public origin; fall back to the request's own when unconfigured.
+const appUrl =
+  (useRuntimeConfig().public.appUrl as string | undefined) || useRequestURL().origin;
+
+const shareMeta = computed(() => {
+  const p = player.value;
+  if (!p) return null;
+  const parts: string[] = [];
+  if (p.position) {
+    parts.push(
+      t("playersDetail.compartirDescripcion", {
+        position: PositionDisplayName[p.position] ?? p.position,
+        number: p.jerseyNumber ?? "-",
+      }),
+    );
+  }
+  if (stats.value) {
+    parts.push(
+      t("playersDetail.compartirEstadisticas", {
+        appearances: stats.value.appearances,
+        goals: stats.value.goalsScored,
+        assists: stats.value.assists,
+      }),
+    );
+  }
+  return buildPlayerShareMeta({
+    origin: appUrl,
+    path: route.path,
+    title: `${p.firstName} ${p.lastName}`,
+    description: parts.join(" — ") || t("layoutsSheet.ministrosFc"),
+    photoUrl: p.photoUrl,
+    fallbackImage: "/images/ministrosfc_logo.jpeg",
+  });
+});
+
 useHead(() => ({
   title: player.value
     ? `${player.value.firstName} ${player.value.lastName}`
     : t("playersDetail.jugadorNoEncontrado2"),
+  link: shareMeta.value ? [{ rel: "canonical", href: shareMeta.value.url }] : [],
 }));
+
+useSeoMeta({
+  ogType: "profile",
+  ogSiteName: t("layoutsSheet.ministrosFc"),
+  ogTitle: () => shareMeta.value?.title,
+  ogDescription: () => shareMeta.value?.description,
+  ogImage: () => shareMeta.value?.image,
+  ogUrl: () => shareMeta.value?.url,
+  description: () => shareMeta.value?.description,
+  twitterCard: "summary",
+  twitterTitle: () => shareMeta.value?.title,
+  twitterDescription: () => shareMeta.value?.description,
+  twitterImage: () => shareMeta.value?.image,
+});
 </script>
 
 <template>
@@ -86,7 +148,7 @@ useHead(() => ({
         <PlayerPositions :groups="positionGroups" class="mt-10" />
         <PlayerGoalkeeperStats :goalkeeper="goalkeeper" class="mt-10" />
 
-        <div v-if="authStore.isAuthenticated" class="mt-10">
+        <div v-if="canViewFullStatistics" class="mt-10">
           <PlayerStatsByRival :player-id="id">
             <template #header>
               <h2 class="sheet-display text-3xl">

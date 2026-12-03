@@ -149,6 +149,25 @@ export interface GameListQuery {
   opponentTeamId?: string;
 }
 
+/**
+ * One desired participant when saving a game. The full lineup travels with the
+ * game in a single request (spec 029).
+ */
+export interface GameParticipantInput {
+  /** Player uuid. Unique within the array. */
+  playerId: string;
+  /**
+   * New participant: null/absent = the player's default position.
+   * Participant already on the game: absent = unchanged, null = reset to the default.
+   */
+  position?: Position | null;
+  /** Integers >= 0, default 0. */
+  goalsScored?: number;
+  assists?: number;
+  yellowCards?: number;
+  redCards?: number;
+}
+
 export interface GameCreatePayload {
   opponentTeamId: string;
   tournamentId?: string;
@@ -160,7 +179,11 @@ export interface GameCreatePayload {
   notes?: string;
   playgroundId?: string | null;
   maxPlayers?: number | null;
-  participants?: GameParticipant[];
+  /** Created with the game in one transaction. */
+  participants?: GameParticipantInput[];
+  /** Goals scored by Ministros FC / by the rival. null or absent = no score. */
+  homeTeamScore?: number | null;
+  awayTeamScore?: number | null;
   // endDate is server-generated (date + 100 min) — do NOT include in payloads
 }
 
@@ -169,8 +192,8 @@ export interface GameUpdatePayload {
   location?: string;
   competitionType?: CompetitionType;
   status?: GameStatus;
-  homeTeamScore?: number;
-  awayTeamScore?: number;
+  homeTeamScore?: number | null;
+  awayTeamScore?: number | null;
   possession?: number;
   shotsOnTarget?: number;
   fouls?: number;
@@ -181,4 +204,6 @@ export interface GameUpdatePayload {
   opponentTeamId?: string;
   playgroundId?: string | null;
   // endDate is server-generated (date + 100 min) — do NOT include in payloads
+  /** The full desired lineup. Absent = participants untouched; [] = remove everyone. */
+  participants?: GameParticipantInput[];
 }

@@ -163,6 +163,9 @@ const StatisticsModel = {
         gameId: { in: gameIds },
         ...(playerIdFilter ? { playerId: { in: playerIdFilter } } : {}),
       },
+      // Players without goals are not top scorers; filtering here (not after
+      // `take`) keeps the limit counting only players that scored.
+      having: { goalsScored: { _sum: { gt: 0 } } },
       _sum: { goalsScored: true, assists: true },
       _count: { id: true },
       orderBy: { _sum: { goalsScored: "desc" } },

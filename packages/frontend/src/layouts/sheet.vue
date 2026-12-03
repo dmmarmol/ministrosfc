@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useAuthStore } from "~/stores/auth";
 import AdminProfileMenu from "~/components/common/AdminProfileMenu.vue";
+import { useStatisticsAccess } from "~/composables/useStatisticsAccess";
 
 
 const { t } = useI18n();
 const authStore = useAuthStore();
+const { canViewFullStatistics } = useStatisticsAccess();
 
 const links = computed(() => [
   { to: "/", label: t("common.inicio"), exact: true, wideOnly: true },
@@ -12,7 +14,7 @@ const links = computed(() => [
   { to: "/schedule", label: t("common.calendario") },
   { to: "/tournaments", label: t("common.torneos") },
   {
-    to: authStore.isAuthenticated ? "/statistics" : "/statistics/top-scorers",
+    to: canViewFullStatistics.value ? "/statistics" : "/statistics/top-scorers",
     label: t("common.estadisticas"),
   },
 ]);

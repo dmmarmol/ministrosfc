@@ -52,6 +52,16 @@ describe("GET /api/v1/statistics/top-scorers — filter scenarios", () => {
         expect(typeof entry.goalsScored).toBe("number");
       }
     });
+
+    it("never lists a player with 0 goals", async () => {
+      const res = await request(app).get(
+        "/api/v1/statistics/top-scorers?limit=50&status=ALL",
+      );
+      expect(res.status).toBe(200);
+      for (const entry of res.body.data) {
+        expect(entry.goalsScored).toBeGreaterThan(0);
+      }
+    });
   });
 
   describe("tournamentName filter", () => {

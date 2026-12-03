@@ -5,6 +5,7 @@
 import request from "supertest";
 import { createApp } from "../../../src/config/server";
 import { prisma } from "../../../src/config/database";
+import { AppSettingKey } from "@ministrosfc/shared";
 
 jest.mock("../../../src/middleware/rate-limiter", () => ({
   authLimiter: (_req: any, _res: any, next: any) => next(),
@@ -37,7 +38,24 @@ describe("Team Statistics (integration)", () => {
     userToken = loginRes.body.data?.accessToken;
   });
 
-  describe("Authentication guard", () => {
+  describe("Authentication guard (statistics flag turned off)", () => {
+    // Statistics are public by default (spec 028); an admin turning the flag
+    // off restores the sign-in requirement on the team endpoints.
+    beforeEach(async () => {
+      await prisma.appSetting.deleteMany({
+        where: { key: AppSettingKey.FEATURE_STATISTICS_PUBLIC },
+      });
+      await prisma.appSetting.create({
+        data: { key: AppSettingKey.FEATURE_STATISTICS_PUBLIC, value: false },
+      });
+    });
+
+    afterEach(async () => {
+      await prisma.appSetting.deleteMany({
+        where: { key: AppSettingKey.FEATURE_STATISTICS_PUBLIC },
+      });
+    });
+
     it("GET /api/v1/statistics/team/summary → 401 without auth", async () => {
       const res = await request(app).get("/api/v1/statistics/team/summary");
       expect(res.status).toBe(401);
