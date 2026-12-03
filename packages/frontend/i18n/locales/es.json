@@ -626,5 +626,8 @@
     "compartir": "Compartir",
     "enlaceCopiado": "Enlace copiado",
     "noSePudoCompartir": "No se pudo compartir el enlace"
+  },
+  "loading": {
+    "cargandoPagina": "Cargando página"
   }
 }

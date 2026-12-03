@@ -21,7 +21,7 @@ const UAppStub = defineComponent({
 describe("app.vue", () => {
   it("gives Nuxt UI the Spanish locale so built-in texts (for example empty tables) are in Spanish", () => {
     const wrapper = mount(App, {
-      global: { stubs: { UApp: UAppStub, NuxtLayout: true, NuxtPage: true } },
+      global: { stubs: { UApp: UAppStub, NuxtLayout: true, NuxtPage: true, UiPageLoadingSpinner: true } },
     });
 
     const locale = wrapper.findComponent(UAppStub).props("locale") as

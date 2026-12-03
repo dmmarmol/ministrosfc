@@ -25,6 +25,7 @@ onMounted(() => {
 <template>
   <!-- Spanish locale: Nuxt UI's built-in texts (empty tables, close buttons, ...) -->
   <UApp :locale="es">
+    <UiPageLoadingSpinner />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
