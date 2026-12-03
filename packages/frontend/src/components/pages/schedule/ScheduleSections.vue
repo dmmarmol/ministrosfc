@@ -12,8 +12,9 @@ export interface ScheduleSection {
 
 defineProps<{
   sections: ScheduleSection[];
-  limit: number;
-  /** An opponent filter is active (changes the empty-state copy). */
+  /** Games requested per section; `null` when there is no cap (Todos). */
+  limit: number | null;
+  /** A rival or year filter is active (changes the empty-state copy). */
   filtered: boolean;
 }>();
 
@@ -45,7 +46,7 @@ const { t } = useI18n();
           </li>
         </ul>
       </div>
-      <p v-if="sec.count >= limit" class="mt-4 text-sm text-[var(--sheet-ink-soft)]">
+      <p v-if="limit !== null && sec.count >= limit" class="mt-4 text-sm text-[var(--sheet-ink-soft)]">
         {{ t(sec.key === "upcoming" ? "schedule.limitUpcoming" : "schedule.limitRecent", { limit }) }}
       </p>
     </template>

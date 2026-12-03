@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { GameStatus, type Game } from "@ministrosfc/shared";
+import ScheduleFilters from "~/components/pages/schedule/ScheduleFilters.vue";
 import ScheduleSections from "~/components/pages/schedule/ScheduleSections.vue";
+import { useGameYears } from "~/composables/useGameYears";
 import { useUrlFilters } from "~/composables/useUrlFilters";
-
 
 const { t } = useI18n();
 definePageMeta({ public: true, layout: "sheet" });
@@ -16,12 +17,16 @@ const views: { key: View; label: string }[] = [
   { key: "upcoming", label: t("schedule.proximos") },
   { key: "past", label: t("common.resultados") },
 ];
-const LIMIT = 50;
+
+// How many games each section requests (spec 030). "ALL" sends no limit.
+const LIMIT_OPTIONS = ["25", "50", "100", "ALL"] as const;
+const DEFAULT_LIMIT = "50";
 
 const { data: teamsData } = await useAsyncData("schedule-teams", () =>
   $api<{ data: any[] }>("/api/v1/opponent-teams"),
 );
 const teams = computed(() => teamsData.value?.data ?? []);
+const { years, loaded: yearsLoaded } = await useGameYears();
 
 // Filters live in the URL (spec 024). The control id is the param name.
 // Opponent ids are validated once the teams have loaded.
@@ -37,15 +42,29 @@ const { filters } = useUrlFilters({
       teamsData.value ? teams.value.map((team: { id: string }) => team.id) : undefined,
     allValue: "",
   },
+  limit: {
+    kind: "enum",
+    allowed: LIMIT_OPTIONS,
+    defaultValue: DEFAULT_LIMIT,
+    allValue: "ALL",
+  },
+  year: {
+    kind: "id",
+    allowed: () => (yearsLoaded.value ? years.value.map(String) : undefined),
+    allValue: "",
+  },
 });
-const { view, opponentFilter } = filters;
+const { view, opponentFilter, limit, year } = filters;
+
+const limitNumber = computed(() => (limit.value === "ALL" ? null : Number(limit.value)));
 
 const list = (status: GameStatus) =>
   $api<{ data: Game[] }>("/api/v1/games", {
     query: {
       status,
       ...(opponentFilter.value ? { opponentTeamId: opponentFilter.value } : {}),
-      limit: LIMIT,
+      ...(limitNumber.value !== null ? { limit: limitNumber.value } : {}),
+      ...(year.value ? { year: Number(year.value) } : {}),
     },
   }).then((r) => r.data ?? []);
 
@@ -69,7 +88,7 @@ const { data, pending, error, refresh } = await useAsyncData(
   },
 );
 
-watch(opponentFilter, () => refresh());
+watch([opponentFilter, limit, year], () => refresh());
 
 const byDate = (dir: 1 | -1) => (a: Game, b: Game) =>
   dir * (new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -136,17 +155,13 @@ const hasData = computed(() => !!data.value);
       </button>
     </div>
 
-    <div class="mt-4 border-y-[3px] border-[var(--sheet-ink)] py-4" role="search">
-      <label class="block sm:max-w-xs" for="opponentFilter">
-        <span class="sheet-label">{{ t("schedule.rival") }}</span>
-        <select id="opponentFilter" v-model="opponentFilter" class="sheet-field mt-1">
-          <option value="">{{ t("common.todos") }}</option>
-          <option v-for="team in teams" :key="team.id" :value="team.id">
-            {{ team.name }}
-          </option>
-        </select>
-      </label>
-    </div>
+    <ScheduleFilters
+      v-model:opponent="opponentFilter"
+      v-model:limit="limit"
+      v-model:year="year"
+      :teams="teams"
+      :years="years"
+    />
 
     <p v-if="error" class="mt-8 text-lg" role="alert">
       {{ t("errors.noSePudoCargarEl2") }}
@@ -156,8 +171,8 @@ const hasData = computed(() => !!data.value);
     <div v-else class="transition-opacity" :class="pending && 'opacity-60'">
       <ScheduleSections
         :sections="sections"
-        :limit="LIMIT"
-        :filtered="!!opponentFilter"
+        :limit="limitNumber"
+        :filtered="!!opponentFilter || !!year"
       />
     </div>
   </div>
