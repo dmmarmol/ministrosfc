@@ -355,11 +355,13 @@
     "rechazado": "Rechazado"
   },
   "rivalDetail": {
+    "bestWin": "Mejor victoria",
     "drawn": "{n} empatado | {n} empatados",
     "goalsSummary": "{scored} goles a favor, {conceded} en contra",
     "lost": "{n} perdido | {n} perdidos",
     "played": "{n} partido | {n} partidos",
-    "won": "{n} ganado | {n} ganados"
+    "won": "{n} ganado | {n} ganados",
+    "worstDefeat": "Peor derrota"
   },
   "rivalsDetail": {
     "estadisticasPorRival": "Estadísticas por rival",

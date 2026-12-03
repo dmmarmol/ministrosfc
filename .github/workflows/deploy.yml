@@ -3,7 +3,8 @@ name: Deploy
 # Orchestrated deployment (spec 022):
 #   push to main        -> environment "production"  -> ministrosfc-cms, ministrosfc-frontend
 #   push to develop     -> environment "development" -> ministrosfc-cms-dev, ministrosfc-frontend-dev
-#   workflow_dispatch   -> environment "development" (manual deploys never reach production)
+#   workflow_dispatch   -> the chosen environment: "development" (any branch) or "production"
+#                          (main only; the guard fails the run early from any other branch)
 #
 # Flow: decide -> tests -> deploy CMS (migrations run as the Fly release command) -> smoke test
 #       -> deploy frontend -> smoke test. Only the apps whose files changed are deployed (CMS and
@@ -27,12 +28,13 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Deployment environment (manual deploys are development only)"
+        description: "Deployment environment (production only from main)"
         required: true
         default: development
         type: choice
         options:
           - development
+          - production
       apps:
         description: "Which apps to deploy"
         required: true
@@ -57,7 +59,7 @@ on:
 # run per group and replaces older pending runs, which is why "what changed" is measured from the
 # last successful run (see the "decide" job) and not from this push alone.
 concurrency:
-  group: deploy-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'production' || 'development' }}
+  group: deploy-${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'production' || 'development' }}
   cancel-in-progress: false
 
 permissions:
@@ -88,12 +90,21 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          ENV_INPUT: ${{ inputs.environment }}
         run: |
           if [[ "$EVENT_NAME" == "push" && "$REF" == "refs/heads/main" ]]; then
-            echo "environment=production" >> "$GITHUB_OUTPUT"
+            env_name=production
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" && "$ENV_INPUT" == "production" ]]; then
+            env_name=production
           else
-            echo "environment=development" >> "$GITHUB_OUTPUT"
+            env_name=development
           fi
+          # Fail before running tests: production deploys come only from main.
+          if [[ "$env_name" == "production" && "$REF" != "refs/heads/main" ]]; then
+            echo "Production deployments are only allowed from main." >&2
+            exit 1
+          fi
+          echo "environment=$env_name" >> "$GITHUB_OUTPUT"
 
       - name: Find the last successful deployment on this branch
         id: base

@@ -7,6 +7,7 @@ import YearSelect from "~/components/pages/statistics/StatsFilters/YearSelect.vu
 import StatsFilterBar from "~/components/pages/statistics/StatsFilterBar.vue";
 import PlaygroundSelect from "~/components/pages/admin/playground/PlaygroundSelect.vue";
 import { useStatsFilters } from "~/composables/useStatsFilters";
+import { findMatchRecords } from "~/utils/matchRecords";
 
 
 const { t } = useI18n();
@@ -68,6 +69,17 @@ const tableRows = computed(() =>
   })),
 );
 
+// Records span every period shown, so they follow the year and playground filters.
+const records = computed(() =>
+  findMatchRecords(tableRows.value.flatMap((row) => row.matches)),
+);
+const recordCards = computed(() =>
+  [
+    { label: t("rivalDetail.bestWin"), match: records.value.bestWin },
+    { label: t("rivalDetail.worstDefeat"), match: records.value.worstDefeat },
+  ].filter((card) => card.match !== null),
+);
+
 watch(
   () => JSON.stringify(filters.value),
   () => refresh(),
@@ -88,6 +100,28 @@ watch(
       {{ t("rivalsDetail.noHayPartidosContra") }}
     </p>
     <div v-else class="mt-6 space-y-6">
+      <dl
+        v-if="recordCards.length"
+        class="grid grid-cols-2 border-y-[3px] border-[var(--sheet-ink)]"
+      >
+        <div
+          v-for="card in recordCards"
+          :key="card.label"
+          class="border-r border-[var(--sheet-rule)] px-3 py-3 last:border-r-0 [&:last-child:nth-child(odd)]:col-span-2"
+        >
+          <dt class="sheet-label">{{ card.label }}</dt>
+          <dd class="mt-1">
+            <NuxtLink
+              :to="`/games/${card.match!.slug}`"
+              class="sheet-link sheet-display sheet-num text-5xl"
+              >{{ card.match!.homeScore }}–{{ card.match!.awayScore }}</NuxtLink
+            >
+            <span class="sheet-num block text-sm text-[var(--sheet-ink-soft)]">{{
+              card.match!.date
+            }}</span>
+          </dd>
+        </div>
+      </dl>
       <details
         v-for="row in tableRows"
         :key="row.year"

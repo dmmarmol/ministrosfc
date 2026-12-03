@@ -8,7 +8,7 @@ argument-hint: "Optional: the version to promote (default: newest version in CHA
 
 `create-release` cuts a version on `develop` (bumps `package.json`, writes the changelog entry). This skill takes that version the rest of the way: a `release/<version>` branch, a DEV deployment to validate it, a squash PR into `main`, and, once the PR is merged, the tag and the `develop` sync.
 
-The shape matters because of how this repo deploys. `Deploy` runs on a push to `main` (production), on a push to `develop` (DEV) and on a manual dispatch (DEV only, from any branch). A release branch can therefore be proven on DEV before anything reaches `main`, and merging to `main` is the production deploy. Nothing here merges a PR or pushes to `main`: the user presses the merge button.
+The shape matters because of how this repo deploys. `Deploy` runs on a push to `main` (production), on a push to `develop` (DEV) and on a manual dispatch (DEV from any branch, production only from `main`). A release branch can therefore be proven on DEV before anything reaches `main`, and merging to `main` is the production deploy. Nothing here merges a PR or pushes to `main`: the user presses the merge button.
 
 ## Ground rules
 
