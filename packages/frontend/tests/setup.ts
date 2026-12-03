@@ -448,6 +448,19 @@ const UiPlayerActiveRuleNoticeStub = defineComponent({
   setup: () => () => h("div", { "data-testid": "active-rule-notice" }),
 });
 
+/** The real button is tested on its own; pages only need to know it is placed. */
+const UiShareButtonStub = defineComponent({
+  name: "UiShareButton",
+  props: { title: { type: [String, Function], default: "" }, url: { type: String, default: undefined } },
+  setup: () => () => h("button", { type: "button", "data-testid": "share-button" }),
+});
+
+/** The real bar is tested on its own; layouts only need to know it is placed. */
+const UiPageLoadingBarStub = defineComponent({
+  name: "UiPageLoadingBar",
+  setup: () => () => h("div", { "data-testid": "page-loading-bar-stub" }),
+});
+
 config.global.components = {
   UTable: UTableStub,
   USelectMenu: USelectMenuStub,
@@ -456,6 +469,8 @@ config.global.components = {
   USwitch: USwitchStub,
   UAlert: UAlertStub,
   UiPlayerActiveRuleNotice: UiPlayerActiveRuleNoticeStub,
+  UiShareButton: UiShareButtonStub,
+  UiPageLoadingBar: UiPageLoadingBarStub,
   UiUserRoleSelect: UiUserRoleSelectStub,
   UiPositionLabel: UiPositionLabelStub,
   UiSheetBand,

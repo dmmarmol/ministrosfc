@@ -143,7 +143,10 @@ export type AdminGame = Omit<Game, "opponentTeam"> & {
 
 export interface GameListQuery {
   page?: number;
+  /** Absent or empty = no cap (every matching game, `page` ignored). */
   limit?: number;
+  /** UTC calendar year of the game date. */
+  year?: number;
   status?: GameStatus | typeof OPTION_FILTER_ALL;
   result?: GameResult | typeof OPTION_FILTER_ALL;
   opponentTeamId?: string;

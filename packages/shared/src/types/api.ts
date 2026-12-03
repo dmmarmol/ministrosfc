@@ -27,7 +27,8 @@ export interface AdminUserListItem {
 export interface PaginationMeta {
   total: number;
   page: number;
-  limit: number;
+  /** `null` when the request sent no `limit` (games list: every match returned). */
+  limit: number | null;
   totalPages: number;
 }
 

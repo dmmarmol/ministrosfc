@@ -386,6 +386,8 @@
     "posicion": "Posición"
   },
   "schedule": {
+    "anio": "Año",
+    "cantidad": "Cantidad",
     "cargandoPartidos": "Cargando partidos…",
     "limitRecent": "Se muestran los {limit} partidos más recientes.",
     "limitUpcoming": "Se muestran los {limit} partidos más próximos.",
@@ -619,5 +621,13 @@
       "label": "Hacer públicas las estadísticas",
       "help": "Cuando está activado, las estadísticas son visibles para cualquier visitante sin iniciar sesión. Al desactivarlo, solo las ven los usuarios registrados."
     }
+  },
+  "share": {
+    "compartir": "Compartir",
+    "enlaceCopiado": "Enlace copiado",
+    "noSePudoCompartir": "No se pudo compartir el enlace"
+  },
+  "loading": {
+    "cargandoPagina": "Cargando página"
   }
 }

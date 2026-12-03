@@ -1,4 +1,3 @@
-/* eslint prettier/prettier: ["warn", { "printWidth": 240 }] */
 import { PlayerModel, type PlayerFilters } from "../models/Player";
 import {
   uploadPlayerPhoto,

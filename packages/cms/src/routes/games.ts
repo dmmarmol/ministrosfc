@@ -6,11 +6,7 @@ import {
 } from "express";
 import { authenticate, optionalAuthenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
-import {
-  validate,
-  uuidSchema,
-  paginationSchema,
-} from "../middleware/validation";
+import { validate, uuidSchema } from "../middleware/validation";
 import { GameService } from "../services/GameService";
 import { ParticipationService } from "../services/ParticipationService";
 import { GameModel } from "../models/Game";
@@ -28,7 +24,11 @@ import {
   GameResult,
 } from "@ministrosfc/shared";
 import { setCacheControl } from "../utils/http-cache";
-import { gameParticipantsInputSchema, teamScoreSchema } from "../types/games";
+import {
+  gameFilterSchema,
+  gameParticipantsInputSchema,
+  teamScoreSchema,
+} from "../types/games";
 
 const router = Router();
 
@@ -136,24 +136,6 @@ const gameUpdateSchema = z
     const { endDate: _e, slug: _s, ...rest } = v;
     return rest;
   });
-
-const gameFilterSchema = paginationSchema.extend({
-  status: z.preprocess(
-    (value) => (value === "" ? OPTION_FILTER_ALL : value),
-    z.union([z.enum(GameStatus), z.literal(OPTION_FILTER_ALL)]).optional(),
-  ),
-  result: z.preprocess(
-    (value) => (value === "" ? OPTION_FILTER_ALL : value),
-    z.union([z.enum(GameResult), z.literal(OPTION_FILTER_ALL)]).optional(),
-  ),
-  tournamentId: z.string().optional(),
-  opponentTeamId: z.preprocess(
-    (value) => (value === "" ? OPTION_FILTER_ALL : value),
-    z.union([z.uuid(), z.literal(OPTION_FILTER_ALL)]).optional(),
-  ),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
-});
 
 /** Helper: assert game is mutable by non-ADMIN roles. Throws if not. */
 async function assertNonAdminMutationAllowed(
@@ -279,6 +261,21 @@ router.get(
           totalPages: result.totalPages,
         },
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/v1/games/years - Public (must be before /:id). Years of every game,
+// scheduled ones included, for the schedule's year filter (spec 030).
+router.get(
+  "/years",
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await GameService.getGameYears();
+      setCacheControl(res, "public, max-age=300");
+      res.json({ data });
     } catch (err) {
       next(err);
     }

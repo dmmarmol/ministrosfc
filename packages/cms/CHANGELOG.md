@@ -11,15 +11,21 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `GET /games` accepts `year` (UTC calendar year of the game date, 1900-2100, empty = all years). `GET /games/years` (public, cached 5 min) returns the distinct years of every game, any status, newest first; `/statistics/years` is unchanged (completed games only). The query schema now lives in `types/games/queries.ts`.
 - `POST /games` and `PATCH /games/:id` accept an optional `participants` array (the full desired lineup: positions and match stats) and the two team scores (`null` clears them), applied together with the game in one write; `types/games` holds the Zod schemas (`gameParticipantInputSchema`, `teamScoreSchema`).
 - Feature flags: a `boolean` setting type, `features.statisticsPublic` ("Hacer públicas las estadísticas", default on), `SettingsService.isEnabled`, `AppSettingModel.getBooleanOrDefault` and the `requireAuthUnlessFeature` guard (`middleware/feature-access.ts`) with `featureCacheControl`.
 
 ### Changed
 
+- `GET /games`: an absent or empty `limit` returns every matching game (it used to default to 20) and `meta.limit` is `null`, `meta.totalPages` 1; the 100 (model) and 500 (validation) ceilings are gone. Every in-repo caller already sends an explicit `limit`.
 - `GET /statistics/top-scorers` no longer returns players with 0 goals: `StatisticsModel.getTopScorers` filters with `having` on the goals sum before `take`, so the limit counts only players who scored.
 - Any role allowed to create or edit a game may send `homeTeamScore`, `awayTeamScore` and `participants` (`status` stays admin-only). The lineup rules (no duplicates, within the cap, player goals never above the Ministros goals, goals need a team total) are checked with the shared `validateGameLineup` and answer `400`; the per-participant endpoints are unchanged.
 - `GET /api/v1/settings` returns every setting to admins and only `public` settings to everyone else (anonymous or not), with `Vary: Authorization`; `PATCH /settings/:key` stays admin only and validates booleans strictly.
 - `GET /statistics/team/summary`, `/team/by-year`, `/team/by-tournament`, `/team/by-rival`, `/team/rivals/:rivalId` and `/players/:id/rivals` follow the statistics flag: public (cached publicly) while on, 401 without a token while off. No mutating route changed.
+
+### Fixed
+
+- `GET /games?page=N&limit=M` with N above 1 returned no rows: Prisma already skipped the rows and the result was then sliced by the same offset again; the in-memory slice now only runs for the result filter.
 
 ---
 

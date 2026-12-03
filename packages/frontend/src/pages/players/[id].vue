@@ -129,9 +129,15 @@ useSeoMeta({
       </div>
 
       <div>
-        <UiSheetTitle size="sm">
-          {{ player.firstName }} {{ player.lastName }}
-        </UiSheetTitle>
+        <div class="flex items-start justify-between gap-3">
+          <UiSheetTitle size="sm">
+            {{ player.firstName }} {{ player.lastName }}
+          </UiSheetTitle>
+          <UiShareButton
+            :title="`${player.firstName} ${player.lastName}`"
+            class="shrink-0"
+          />
+        </div>
         <p v-if="player.status === 'INACTIVE'" class="sheet-label mt-2">
           {{ t("common.inactivo") }}
         </p>
