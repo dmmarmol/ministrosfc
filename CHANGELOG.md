@@ -15,9 +15,22 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+---
+
+## [1.2.2] - 2026-12-03
+
+### Summary
+
+Patch release: the rival statistics page now highlights the best win and the worst defeat, and the Deploy workflow can be run manually against production (from `main` only).
+
 ### Changed
 
 - `Deploy` workflow: manual runs accept `production` as the environment. Production is only allowed from `main`; any other branch fails in the `decide` job before tests run. Docs and the `promote-to-prod` skill updated.
+
+### Added
+
+- Rival statistics page: "Mejor victoria" and "Peor derrota" cards with the score and date, linking to the game. They follow the year and playground filters.
+- `findMatchRecords` util: widest goal margin wins; ties go to the match with more goals for a win and more goals against for a defeat.
 
 ---
 
