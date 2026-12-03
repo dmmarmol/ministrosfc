@@ -15,6 +15,15 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Added
+
+- Schedule filters (spec 030): a "Cantidad" select (25, 50, 100, Todos) and an "Año" select next to "Rival" on `/schedule`, both kept in the URL (`?limit=`, `?year=`). The hardcoded limit of 50 is gone; Todos lists every game.
+- `GET /api/v1/games` accepts `year`, and an absent or empty `limit` now returns every matching game. New public `GET /api/v1/games/years` lists the years of all games, scheduled ones included.
+
+### Fixed
+
+- `GET /api/v1/games?page=2&limit=N` returned an empty page because the offset was applied twice.
+
 ---
 
 ## [1.2.2] - 2026-12-03
