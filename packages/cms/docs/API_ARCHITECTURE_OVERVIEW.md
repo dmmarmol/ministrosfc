@@ -49,7 +49,7 @@ All routes are grouped in `src/routes` and mounted under `/api/v1`.
 - `/auth` -> `auth.ts`
 - `/players` -> `players.ts`
 - `/teams` -> `teams.ts`
-- `/games` -> `games.ts`
+- `/games` -> `games.ts` (list: `limit` absent or empty means every match and `page` is ignored, `year` filters by UTC calendar year; `GET /games/years` lists the years of all games; query schema in `types/games/queries.ts`)
 - `/games/:gameId/participants` -> `participants.ts`
 - `/tournaments` -> `tournaments.ts`
 - `/statistics` -> `statistics.ts`

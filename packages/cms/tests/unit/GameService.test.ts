@@ -640,6 +640,34 @@ describe("GameService", () => {
     });
   });
 
+  describe("searchGames limit/year (spec 030)", () => {
+    const page = { results: [], total: 0, page: 1, limit: null, totalPages: 1 };
+
+    it("passes year and an absent limit through to the model untouched", async () => {
+      (GameModel.findMany as jest.Mock).mockResolvedValue(page);
+
+      await GameService.searchGames({ year: 2025 } as any);
+
+      const options = (GameModel.findMany as jest.Mock).mock.calls.at(-1)[0];
+      expect(options.year).toBe(2025);
+      expect(options).not.toHaveProperty("limit");
+    });
+
+    it("returns a result with a null limit (no cap)", async () => {
+      (GameModel.findMany as jest.Mock).mockResolvedValue(page);
+
+      const result = await GameService.searchGames({ year: 2031 } as any);
+
+      expect(result.limit).toBeNull();
+    });
+
+    it("lists the years of every game through the model", async () => {
+      (GameModel as any).findYears = jest.fn().mockResolvedValue([2027, 2025]);
+
+      await expect(GameService.getGameYears()).resolves.toEqual([2027, 2025]);
+    });
+  });
+
   describe("game with its lineup in one save (spec 029)", () => {
     const recalc = PlayerStatusService.recalculateSafely as jest.Mock;
     const A = "3f1c7a52-8f1e-4b8e-9d3a-0a1b2c3d4e51";
