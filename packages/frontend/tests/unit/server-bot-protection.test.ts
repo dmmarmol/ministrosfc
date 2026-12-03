@@ -128,12 +128,23 @@ describe("bot-protection middleware", () => {
     const res = await request("/roster");
 
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(res.headers.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive, nosnippet",
+    );
   });
 
-  it("does not add the noindex header in production", async () => {
+  it("adds the noindex header in production to a page that shows player data", async () => {
     process.env.APP_ENV = "production";
     const res = await request("/roster");
+
+    expect(res.headers.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive, nosnippet",
+    );
+  });
+
+  it("does not add the noindex header in production to an allowlisted page", async () => {
+    process.env.APP_ENV = "production";
+    const res = await request("/schedule");
 
     expect(res.headers.get("x-robots-tag")).toBeNull();
   });

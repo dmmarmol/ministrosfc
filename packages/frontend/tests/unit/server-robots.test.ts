@@ -23,6 +23,21 @@ describe("buildRobotsTxt", () => {
     expect(lines).not.toContain("Disallow: /");
   });
 
+  it("never disallows a page that shows player data, so crawlers can read its noindex", () => {
+    const lines = buildRobotsTxt("production").split("\n");
+    for (const path of [
+      "/",
+      "/roster",
+      "/players",
+      "/statistics",
+      "/games",
+      "/tournaments",
+      "/schedule",
+    ]) {
+      expect(lines).not.toContain(`Disallow: ${path}`);
+    }
+  });
+
   it.each(["development", "staging", undefined, ""])(
     "disallows everything when APP_ENV is %s",
     (env) => {

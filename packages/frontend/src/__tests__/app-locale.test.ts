@@ -3,6 +3,8 @@ import { defineComponent, onMounted } from "vue";
 import { mount } from "@vue/test-utils";
 
 vi.stubGlobal("useHead", vi.fn());
+// app.vue also sets the default robots meta (spec 037); that composable has its own tests.
+vi.stubGlobal("useRobotsMeta", vi.fn());
 vi.stubGlobal("onMounted", onMounted);
 
 vi.mock("~/stores/auth", () => ({

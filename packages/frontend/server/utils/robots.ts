@@ -4,6 +4,10 @@
  * Production allows crawling of public pages and keeps private/transactional routes out of
  * search results. Every other environment (development, previews, local) blocks all crawling
  * so a non-public deployment can never be indexed or crawled into the database allowance.
+ *
+ * Never add a page that shows player data here: crawlers must be able to fetch it to read its
+ * `noindex` (header and meta tag, see seo-rules.ts). A page blocked in robots.txt can still be
+ * listed in search results from external links. Spec 037.
  */
 const PRIVATE_PATHS = [
   "/admin",

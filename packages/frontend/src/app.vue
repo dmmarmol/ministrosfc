@@ -4,6 +4,9 @@ import { useAuthStore } from "~/stores/auth";
 
 const authStore = useAuthStore();
 
+// Do-not-index by default; only the routes allowlisted in seo-rules.ts are open (spec 037).
+useRobotsMeta();
+
 // Set default page title
 useHead({
   htmlAttrs: { lang: "es-AR" },
