@@ -2,7 +2,7 @@
 
 How Ministros FC is built, deployed, rolled back and operated in **DEV** and **PRO** (production). This is the single source of truth for rebuilding the environments from the repository. It lists secret **names** and procedures only; no secret values belong in the repository, workflows, images or this document.
 
-Related design documents: [`specs/022-first-production-release`](../../specs/022-first-production-release/) (spec, plan, contracts, quickstart).
+Related design documents: [`specs/026-first-production-release`](../../specs/026-first-production-release/) (spec, plan, contracts, quickstart).
 
 > Steps marked **(owner)** need an account the repository cannot reach (Fly, Neon, Upstash, GitHub settings). Everything else is automated by the repository.
 
