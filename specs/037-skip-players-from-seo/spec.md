@@ -159,7 +159,7 @@ Considered and not included:
 - **SC-001**: 100% of pages that show individual player data return the do-not-index instruction in their first response, verified by an automated check over every such page.
 - **SC-002**: Within 8 weeks of release, a web search for the exact name of any current player combined with the club name returns no result from the club's site in the major search engines.
 - **SC-003**: A newly added page with no search setting is non-indexable in 100% of cases.
-- **SC-004**: No visible change to any page for human visitors, verified by the existing page and component tests continuing to pass without edits. Only the server tests that asserted the old robots-header behavior change.
+- **SC-004**: No visible change to any page for human visitors, verified by the existing page and component tests continuing to pass without edits. Only the server tests that asserted the old robots-header behavior, and the test that mounts the app shell (which gained the robots meta and the spinner), change.
 - **SC-005**: On a throttled connection, 100% of page-to-page navigations that take more than 300 ms show the loading indicator, and 0% of query-string-only changes show it.
 - **SC-006**: The loading indicator is never left on screen after a navigation ends, in 100% of tested success, failure and cancellation cases.
 - **SC-007**: On a phone with a native share sheet, a visitor can share a player page or a statistics page in no more than 2 taps from the page.

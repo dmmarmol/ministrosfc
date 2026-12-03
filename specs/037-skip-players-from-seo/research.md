@@ -28,7 +28,7 @@
 - **Alternatives**: text field with the URL (extra UI); third-party share libs (dependency).
 
 ## R7. Icon
-- **Decision**: `mdi:share` through `UIcon` / `UButton icon`, as other components use the `mdi:` Iconify names (`ColorModeToggle`, `AdminProfileMenu`).
+- **Decision**: `mdi:share-variant` through `UIcon` / `UButton icon`, as other components use the `mdi:` Iconify names (`ColorModeToggle`, `AdminProfileMenu`).
 - **Rationale**: FR-017 asks for the Material Design share icon. No icon package change: the project already resolves `mdi:` icons the same way.
 
 ## R8. Where the button goes

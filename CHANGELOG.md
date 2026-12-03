@@ -17,6 +17,10 @@ Per-package history is maintained in each package's own changelog:
 
 ### Added
 
+- Search-engine privacy (spec 037): every page is now `noindex, nofollow, noarchive, nosnippet` (header and meta tag, first response included) unless its exact path is allowlisted in `packages/frontend/seo-rules.ts` (`/schedule`, `/tournaments`). Player names no longer reach search results; new pages are protected by default. See `docs/guides/SEO_INDEXING.md`.
+- Share button (spec 037): an icon-only "Compartir" button opens the device share sheet (or copies the link) on the player page and at the far right of the statistics tabs row. It is hidden while statistics need sign-in.
+- Page loading indicator (spec 037): a spinner with a "Cargando página" label shows when a page change takes more than 200 ms; query-only changes never show it.
+
 - Schedule filters (spec 030): a "Cantidad" select (25, 50, 100, Todos) and an "Año" select next to "Rival" on `/schedule`, both kept in the URL (`?limit=`, `?year=`). The hardcoded limit of 50 is gone; Todos lists every game.
 - `GET /api/v1/games` accepts `year`, and an absent or empty `limit` now returns every matching game. New public `GET /api/v1/games/years` lists the years of all games, scheduled ones included.
 
