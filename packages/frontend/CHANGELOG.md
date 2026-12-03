@@ -15,7 +15,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 - `seo-rules.ts`, `server/utils/robots-tag.ts` and `useRobotsMeta()`: default-closed indexing (`X-Robots-Tag` on every response plus the robots meta tag), allowlist `/schedule` and `/tournaments`; `bot-protection` middleware now sets the header in production too (spec 037).
 - `UiShareButton` and `useSharePage()` (native share, clipboard fallback with toast), placed on `players/[id]` and in `StatisticsSubNav`; `useStatisticsAccess()` also returns `statisticsPublic`.
-- `UiPageLoadingSpinner` and `usePageNavigationLoading()`, mounted in `app.vue` (spec 037).
+- `UiPageLoadingBar` (in the sheet and admin layouts, under the header) and `usePageNavigationLoading()` (registered in `app.vue`, state shared through `usePageLoadingFlag()`) (spec 037).
 
 - Schedule filters (spec 030): `ScheduleFilters` (Rival, Cantidad and Año bar), the reusable `UiYearSelect` (`ui/YearSelect.vue`) and `useGameYears()` (years of every game from `GET /games/years`). The count is the URL param `limit` (25, 50 default, 100, `ALL` for Todos, which sends no `limit`) and the year is `year`; `ScheduleSections` hides the "limit reached" note when there is no cap.
 

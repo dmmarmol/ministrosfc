@@ -36,10 +36,10 @@
 - **Rationale**: FR-016 asks for the far right of the same container as the tabs. The nav `<ul>` is `flex flex-wrap`; the container gets the button as a sibling with `ml-auto` and `shrink-0` so it stays visible when tabs wrap.
 - **Visibility**: hidden when `usePublicSettings().statisticsPublic` is off (FR-021), because the statistics routes then need sign-in.
 
-## R9. Loading indicator trigger
+## R9. Loading bar trigger
 - **Decision**: `usePageNavigationLoading` registers `router.beforeEach` (start a 200 ms timer only when `to.path !== from.path`), ends on the Nuxt `page:finish` hook, `router.onError`, and an `afterEach` that receives a failure; a 15 s safety timeout always clears it.
 - **Rationale**: Nuxt's own `NuxtLoadingIndicator` is a progress bar and is not specified to ignore query-only changes; a path check is explicit and testable (FR-010). `page:finish` fires after the page's async data resolved, which is when the visitor stops waiting.
 - **Alternatives**: `NuxtLoadingIndicator` (bar, not a spinner); `useLoadingIndicator` (same query-change uncertainty).
 
 ## R10. Accessibility
-- **Decision**: spinner has `role="status"` with a Spanish visually hidden label; animation is dropped under `prefers-reduced-motion` (static icon plus the label); the share button has an `aria-label`, is a native button (keyboard focusable) and uses the sheet focus style.
+- **Decision**: the loading bar has a `role="status"` region with a Spanish visually hidden label; animation is dropped under `prefers-reduced-motion` (static icon plus the label); the share button has an `aria-label`, is a native button (keyboard focusable) and uses the sheet focus style.

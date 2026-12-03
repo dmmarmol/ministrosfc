@@ -1,6 +1,6 @@
 ---
 
-description: "Task list for spec 037: keep player data out of search engines, share button, page loading indicator"
+description: "Task list for spec 037: keep player data out of search engines, share button, page loading bar"
 ---
 
 # Tasks: Keep Player Data Out of Search Engines, Share Button and Page Loading Indicator
@@ -104,7 +104,7 @@ description: "Task list for spec 037: keep player data out of search engines, sh
 
 ## Phase 6: User Story 3 - Visible progress when moving between pages (Priority: P3)
 
-**Goal**: a page-level spinner on path-changing navigations only.
+**Goal**: a page-level loading bar on path-changing navigations only (reworked from a spinner after review).
 
 **Independent Test**: quickstart section 3 with network throttling.
 
