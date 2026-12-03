@@ -29,7 +29,7 @@ Traffic: browser → frontend (SSR) → CMS (`NUXT_PUBLIC_API_BASE_URL`) → Neo
 | URLs | `https://<app>.fly.dev` | `https://<app>.fly.dev` |
 | `APP_ENV` | `development` | `production` |
 | GitHub environment | `development` | `production` (restrict to `main`) |
-| Deployed by | push to `develop`, or manual dispatch | push to `main` |
+| Deployed by | push to `develop`, or manual dispatch | push to `main`, or manual dispatch from `main` |
 | Neon branch | `dev` | `production` |
 | Redis | none (`REDIS_DISABLED=true`) | Upstash `ministrosfc-prod` |
 | Photo uploads | off | off at launch |
@@ -94,14 +94,14 @@ These are not secret (the Fly app names are in the public Fly files), so they ar
 | Workflow | Trigger | Does |
 |---|---|---|
 | `CMS CI`, `Frontend CI` | pull requests; pushes to other branches | Tests only |
-| `Deploy` | push to `develop` (DEV), push to `main` (PRO), manual dispatch (DEV only) | Tests the changed apps, deploys them, smoke-tests, rolls back on failure |
+| `Deploy` | push to `develop` (DEV), push to `main` (PRO), manual dispatch (DEV from any branch; **production only from `main`**) | Tests the changed apps, deploys them, smoke-tests, rolls back on failure |
 | `Rollback` | manual | Restores an earlier release image of one app |
 | `Seed CMS Admin` | manual; after a successful **development** deploy | Creates or updates the admin user |
 | `Reset CMS Database` | manual (DEV from any branch; **production only from `main`**) | Wipes the database and flushes Redis of the chosen environment. Needs the typed confirmation `RESET_DB` (DEV) or `RESET_PRODUCTION_DB` (production), and the `production` environment's protection rules apply. It leaves no users: run `Seed CMS Admin` afterwards, then reload data with the CSV import |
 
 How `Deploy` behaves:
 
-1. **decide** picks the environment (`main` → production, otherwise development) and which apps changed since the **last successful deployment on that branch**. Documentation-only changes deploy nothing. Manual dispatch has an `apps` input (`both`, `cms`, `frontend`).
+1. **decide** picks the environment (push to `main` → production, push to `develop` → development; a manual dispatch uses its `environment` input, and `production` fails immediately unless the run is on `main`) and which apps changed since the **last successful deployment on that branch**. Documentation-only changes deploy nothing. Manual dispatch has an `apps` input (`both`, `cms`, `frontend`).
 2. Tests run for each changed app and must pass.
 3. The **CMS** deploys first. Prisma migrations run as Fly's release command before traffic switches, over `DIRECT_URL` when set; a failing migration aborts the release and the old version keeps serving. A smoke test then calls `/api/v1/health/ready` (database and Redis).
 4. The **frontend** deploys next (when changed) and is smoke-tested on `/`, `/roster` and `/robots.txt`.

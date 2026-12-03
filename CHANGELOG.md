@@ -15,6 +15,10 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Changed
+
+- `Deploy` workflow: manual runs accept `production` as the environment. Production is only allowed from `main`; any other branch fails in the `decide` job before tests run. Docs and the `promote-to-prod` skill updated.
+
 ---
 
 ## [1.2.1] - 2026-12-02
