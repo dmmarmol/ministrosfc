@@ -126,7 +126,7 @@ fix(pre-release-bugfixes): fix game save flow, roster filters and dark mode
 Delivers the pre-release QA fixes from spec 021: game save navigation, public roster behavior, dashboard cleanup, a dark mode that is legible on every surface, and the removal of the ambiguous "Temporada" competition type.
 
 ## Why
-Manual QA in the dev environment surfaced bugs that block the first production release (`specs/021-pre-release-bugfixes`). Validating them in a real browser also exposed regressions that are fixed here.
+Manual QA in the dev environment surfaced bugs that block the first production release (`specs/024-pre-release-bugfixes`). Validating them in a real browser also exposed regressions that are fixed here.
 
 ## Changes
 - **Frontend:** Saving a game returns to a validated internal `returnUrl` (or `/admin/games`) and the list is fresh; shared `BackButton`.

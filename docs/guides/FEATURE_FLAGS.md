@@ -66,4 +66,4 @@ Read this before adding a flag, gating a route or a page with one, or touching `
 ## Related
 
 - Visitor-side preferences (per browser, not per account) are a different thing: see [SETTINGS_COOKIE.md](./SETTINGS_COOKIE.md).
-- Spec: `specs/028-public-statistics-active-alert/`.
+- Spec: `specs/033-public-statistics-active-alert/`.

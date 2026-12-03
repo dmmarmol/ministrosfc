@@ -145,6 +145,7 @@ const handleLogout = () => {
           </p>
         </div>
       </header>
+      <UiPageLoadingBar />
       <main class="flex-1 overflow-y-auto" :class="noPadding ? '' : 'p-6'">
         <slot />
       </main>

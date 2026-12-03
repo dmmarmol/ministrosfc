@@ -10,6 +10,7 @@ import {
   isBlockedUserAgent,
   isExemptPath,
 } from "../utils/bot-protection";
+import { robotsTagFor } from "../utils/robots-tag";
 
 const DEFAULT_LIMIT_PER_MINUTE = 120;
 const limitFromEnv = Number.parseInt(
@@ -27,7 +28,8 @@ const limiter = createRateLimiter({
 
 /**
  * Runs before every page render:
- *  - non-production environments are marked noindex/nofollow;
+ *  - pages are marked do-not-index (every page outside the `seo-rules.ts` allowlist in production,
+ *    every page in other environments), so player data never reaches search results (spec 037);
  *  - abusive crawlers get 403 without any API or database work;
  *  - each client IP is limited to a generous number of page requests per minute (429).
  *
@@ -35,11 +37,11 @@ const limiter = createRateLimiter({
  * (unlike X-Forwarded-For). Without it (local development) the limiter is skipped.
  */
 export default defineEventHandler((event) => {
-  if (process.env.APP_ENV !== "production") {
-    setHeader(event, "X-Robots-Tag", "noindex, nofollow");
-  }
+  const { pathname } = getRequestURL(event);
+  const robotsTag = robotsTagFor(pathname, process.env.APP_ENV);
+  if (robotsTag) setHeader(event, "X-Robots-Tag", robotsTag);
 
-  if (isExemptPath(getRequestURL(event).pathname)) return;
+  if (isExemptPath(pathname)) return;
 
   if (isBlockedUserAgent(getRequestHeader(event, "user-agent"))) {
     throw createError({ statusCode: 403, statusMessage: "Forbidden" });

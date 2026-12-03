@@ -32,7 +32,7 @@ export default defineConfig({
     exclude: ["tests/e2e/**", "node_modules/**"],
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{vue,ts}"],
+      include: ["src/**/*.{vue,ts}", "seo-rules.ts", "server/utils/**/*.ts"],
       exclude: ["src/plugins/**"],
       thresholds: {
         statements: 60,

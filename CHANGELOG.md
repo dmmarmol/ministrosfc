@@ -15,10 +15,26 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+---
+
+## [1.3.0] - 2026-12-03
+
+### Summary
+
+Minor release: pages are now hidden from search engines by default so player names never show up in search results. It also adds a share button on player and statistics pages, a page loading bar, and new year and count filters on the schedule page.
+
 ### Added
 
-- Schedule filters (spec 030): a "Cantidad" select (25, 50, 100, Todos) and an "Año" select next to "Rival" on `/schedule`, both kept in the URL (`?limit=`, `?year=`). The hardcoded limit of 50 is gone; Todos lists every game.
-- `GET /api/v1/games` accepts `year`, and an absent or empty `limit` now returns every matching game. New public `GET /api/v1/games/years` lists the years of all games, scheduled ones included.
+- Search-engine privacy (spec 037): every page is `noindex, nofollow, noarchive, nosnippet` (header and meta tag) unless its exact path is allowlisted in `packages/frontend/seo-rules.ts` (`/schedule`, `/tournaments`). See `docs/guides/SEO_INDEXING.md`.
+- Share button: an icon-only "Compartir" button opens the device share sheet (or copies the link) on the player page and at the far right of the statistics tabs row. It is hidden while statistics need sign-in.
+- Page loading bar: a thin blue bar under the navigation header fills left to right when a page change takes more than 200 ms. Query-only changes never show it.
+- Schedule filters (spec 030): "Cantidad" (25, 50, 100, Todos) and "Año" selects on `/schedule`, kept in the URL (`?limit=`, `?year=`).
+- `GET /api/v1/games` accepts `year`, and an absent or empty `limit` returns every matching game. New public `GET /api/v1/games/years` lists the years of all games.
+- `speckit.new` skill to create and renumber spec folders.
+
+### Changed
+
+- The hardcoded limit of 50 games on `/schedule` is gone. "Todos" lists every game.
 
 ### Fixed
 
