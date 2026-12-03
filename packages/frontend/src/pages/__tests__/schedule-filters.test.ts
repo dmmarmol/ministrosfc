@@ -79,9 +79,11 @@ const lastGameQuery = () => gameCalls().at(-1)?.[1].query;
 beforeEach(() => {
   vi.clearAllMocks();
   route.query = {};
-  apiMock.mockImplementation(async (url: string) =>
-    url === "/api/v1/opponent-teams" ? { data: teams } : { data: [] },
-  );
+  apiMock.mockImplementation(async (url: string) => {
+    if (url === "/api/v1/opponent-teams") return { data: teams };
+    if (url === "/api/v1/games/years") return { data: [2026, 2025] };
+    return { data: [] };
+  });
 });
 
 describe("schedule page filters in the URL", () => {
@@ -139,5 +141,164 @@ describe("schedule page filters in the URL", () => {
     route.query = { view: "banana" };
     await mountPage(Schedule);
     expect(route.query.view).toBeUndefined();
+  });
+});
+
+const select = (w: VueWrapper, id: string) => w.get(`select#${id}`);
+const selectValue = (w: VueWrapper, id: string) =>
+  (select(w, id).element as HTMLSelectElement).value;
+const optionTexts = (w: VueWrapper, id: string) =>
+  select(w, id).findAll("option").map((o) => o.text());
+const allGameQueries = () => gameCalls().map(([, options]) => options.query);
+
+describe("schedule count filter (spec 030)", () => {
+  it("defaults to 50 and requests 50 games per section", async () => {
+    const w = await mountPage(Schedule);
+    expect(selectValue(w, "limit")).toBe("50");
+    expect(optionTexts(w, "limit")).toEqual(["25", "50", "100", "Todos"]);
+    expect(allGameQueries()).toHaveLength(3);
+    for (const query of allGameQueries()) expect(query.limit).toBe(50);
+  });
+
+  it("sends the chosen number and refreshes every section", async () => {
+    const w = await mountPage(Schedule);
+    apiMock.mockClear();
+    await select(w, "limit").setValue("25");
+    await flushPromises();
+    expect(allGameQueries()).toHaveLength(3);
+    for (const query of allGameQueries()) expect(query.limit).toBe(25);
+  });
+
+  it("sends no limit at all for Todos", async () => {
+    const w = await mountPage(Schedule);
+    apiMock.mockClear();
+    await select(w, "limit").setValue("ALL");
+    await flushPromises();
+    expect(allGameQueries()).toHaveLength(3);
+    for (const query of allGameQueries()) expect(query).not.toHaveProperty("limit");
+  });
+
+  it("keeps the count when the rival or the view changes", async () => {
+    route.query = { limit: "100" };
+    const w = await mountPage(Schedule);
+    await select(w, "opponentFilter").setValue("t1");
+    await flushPromises();
+    expect(lastGameQuery().limit).toBe(100);
+    expect(lastGameQuery().opponentTeamId).toBe("t1");
+    await w.get("#view").findAll("button")[1]!.trigger("click");
+    await flushPromises();
+    expect(selectValue(w, "limit")).toBe("100");
+  });
+});
+
+describe("schedule year filter (spec 030)", () => {
+  it("offers Todos then the years of every game", async () => {
+    const w = await mountPage(Schedule);
+    expect(apiMock).toHaveBeenCalledWith("/api/v1/games/years");
+    expect(apiMock).not.toHaveBeenCalledWith(expect.stringContaining("statistics"));
+    expect(optionTexts(w, "year")).toEqual(["Todos", "2026", "2025"]);
+    expect(selectValue(w, "year")).toBe("");
+  });
+
+  it("sends no year by default", async () => {
+    await mountPage(Schedule);
+    for (const query of allGameQueries()) expect(query).not.toHaveProperty("year");
+  });
+
+  it("sends the chosen year to every section and refreshes", async () => {
+    const w = await mountPage(Schedule);
+    apiMock.mockClear();
+    await select(w, "year").setValue("2025");
+    await flushPromises();
+    expect(allGameQueries()).toHaveLength(3);
+    for (const query of allGameQueries()) expect(query.year).toBe(2025);
+  });
+
+  it("drops the year again for Todos", async () => {
+    route.query = { year: "2025" };
+    const w = await mountPage(Schedule);
+    apiMock.mockClear();
+    await select(w, "year").setValue("");
+    await flushPromises();
+    for (const query of allGameQueries()) expect(query).not.toHaveProperty("year");
+  });
+
+  it("combines the year with the rival and the count", async () => {
+    const w = await mountPage(Schedule);
+    await select(w, "opponentFilter").setValue("t2");
+    await select(w, "year").setValue("2026");
+    await select(w, "limit").setValue("25");
+    await flushPromises();
+    expect(lastGameQuery()).toMatchObject({ opponentTeamId: "t2", year: 2026, limit: 25 });
+  });
+});
+
+describe("schedule count and year in the URL (spec 030)", () => {
+  it("populates both controls and the first request from the URL", async () => {
+    route.query = { limit: "100", year: "2025" };
+    const w = await mountPage(Schedule);
+    expect(selectValue(w, "limit")).toBe("100");
+    expect(selectValue(w, "year")).toBe("2025");
+    expect(allGameQueries()[0]).toMatchObject({ limit: 100, year: 2025 });
+  });
+
+  it("shows Todos for limit=ALL and sends no limit", async () => {
+    route.query = { limit: "ALL" };
+    const w = await mountPage(Schedule);
+    expect(selectValue(w, "limit")).toBe("ALL");
+    for (const query of allGameQueries()) expect(query).not.toHaveProperty("limit");
+  });
+
+  it("omits the default count from the URL and writes the others", async () => {
+    const w = await mountPage(Schedule);
+    await select(w, "limit").setValue("25");
+    await flushPromises();
+    expect(route.query.limit).toBe("25");
+    await select(w, "limit").setValue("ALL");
+    await flushPromises();
+    expect(route.query.limit).toBe("ALL");
+    await select(w, "limit").setValue("50");
+    await flushPromises();
+    expect(route.query.limit).toBeUndefined();
+  });
+
+  it("writes the year and removes it for Todos", async () => {
+    const w = await mountPage(Schedule);
+    await select(w, "year").setValue("2026");
+    await flushPromises();
+    expect(route.query.year).toBe("2026");
+    await select(w, "year").setValue("");
+    await flushPromises();
+    expect(route.query.year).toBeUndefined();
+  });
+
+  it("falls back to 50 and cleans the URL for an unknown count", async () => {
+    route.query = { limit: "7" };
+    const w = await mountPage(Schedule);
+    expect(selectValue(w, "limit")).toBe("50");
+    expect(route.query.limit).toBeUndefined();
+    expect(lastGameQuery().limit).toBe(50);
+  });
+
+  it.each(["banana", "1999"])("drops year=%s that is not an available year", async (bad) => {
+    route.query = { year: bad };
+    const w = await mountPage(Schedule);
+    expect(selectValue(w, "year")).toBe("");
+    expect(route.query.year).toBeUndefined();
+    for (const query of allGameQueries()) expect(query).not.toHaveProperty("year");
+  });
+
+  it("leaves the rival and the view alone when the new filters change", async () => {
+    route.query = { view: "past", opponentFilter: "t1" };
+    const w = await mountPage(Schedule);
+    await select(w, "year").setValue("2025");
+    await select(w, "limit").setValue("100");
+    await flushPromises();
+    expect(route.query).toMatchObject({
+      view: "past",
+      opponentFilter: "t1",
+      year: "2025",
+      limit: "100",
+    });
   });
 });

@@ -386,6 +386,8 @@
     "posicion": "Posición"
   },
   "schedule": {
+    "anio": "Año",
+    "cantidad": "Cantidad",
     "cargandoPartidos": "Cargando partidos…",
     "limitRecent": "Se muestran los {limit} partidos más recientes.",
     "limitUpcoming": "Se muestran los {limit} partidos más próximos.",

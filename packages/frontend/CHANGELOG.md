@@ -13,6 +13,8 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Added
 
+- Schedule filters (spec 030): `ScheduleFilters` (Rival, Cantidad and Año bar), the reusable `UiYearSelect` (`ui/YearSelect.vue`) and `useGameYears()` (years of every game from `GET /games/years`). The count is the URL param `limit` (25, 50 default, 100, `ALL` for Todos, which sends no `limit`) and the year is `year`; `ScheduleSections` hides the "limit reached" note when there is no cap.
+
 - Admin game form: `useGameLineup` stages the picked players (position, stats) until the game is saved; `GameFormHeader` (title row with Cancelar and the save button at the far right), `GameScoreFields` (Ministros and rival goals, any role that can edit games) and `gameScoreText` (score shown with "–" for a side without score, also on a not-yet-completed game).
 - Home page photo backdrop: from 768px up, the club photo (`assets/images/home-hero.webp`, "Ministros FC bajo las luces", supplied by the club) sits full-width behind the next-game ticket, or behind "Sin partido programado" when there is no game, with white text in both color modes (`--sheet-photo-ink`). Mobile keeps the plain layout and never downloads the image; the sections below are unchanged.
 - "Feature flags" section and toggle in `/admin/settings` (`SettingBooleanField`); settings grouped by section.

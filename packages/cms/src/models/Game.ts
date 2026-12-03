@@ -20,7 +20,8 @@ export interface PaginatedResult<T> {
   results: T[];
   total: number;
   page: number;
-  limit: number;
+  /** `null` when the request had no `limit` (every game returned). */
+  limit: number | null;
   totalPages: number;
 }
 
@@ -32,7 +33,10 @@ interface FindManyOptions {
   dateFrom?: string;
   dateTo?: string;
   page?: number;
+  /** Absent = no cap: every matching game, `page` ignored. */
   limit?: number;
+  /** UTC calendar year of the game date. */
+  year?: number;
 }
 
 const GameModel = {
@@ -92,20 +96,28 @@ const GameModel = {
     options: FindManyOptions = {},
   ): Promise<PaginatedResult<T>> {
     const page = options.page ?? 1;
-    const limit = Math.min(options.limit ?? 20, 100);
-    const skip = (page - 1) * limit;
+    const limit = options.limit;
+    const skip = limit === undefined ? 0 : (page - 1) * limit;
 
     const where: Prisma.GameWhereInput = {};
     if (options.status) where.status = options.status;
     if (options.tournamentId) where.tournamentId = options.tournamentId;
     if (options.opponentTeamId) where.opponentTeamId = options.opponentTeamId;
-    if (options.dateFrom || options.dateTo) {
-      where.date = {};
-      if (options.dateFrom)
-        (where.date as Prisma.DateTimeFilter).gte = new Date(options.dateFrom);
-      if (options.dateTo)
-        (where.date as Prisma.DateTimeFilter).lte = new Date(options.dateTo);
+    // Every date bound is its own clause so dateFrom/dateTo and year intersect.
+    const dateBounds: Prisma.GameWhereInput[] = [];
+    if (options.dateFrom)
+      dateBounds.push({ date: { gte: new Date(options.dateFrom) } });
+    if (options.dateTo)
+      dateBounds.push({ date: { lte: new Date(options.dateTo) } });
+    if (options.year !== undefined) {
+      dateBounds.push({
+        date: {
+          gte: new Date(Date.UTC(options.year, 0, 1)),
+          lt: new Date(Date.UTC(options.year + 1, 0, 1)),
+        },
+      });
     }
+    if (dateBounds.length) where.AND = dateBounds;
 
     // Result filtering: when result is specified (not ALL/empty), only query completed games with scores
     const hasResultFilter =
@@ -131,7 +143,9 @@ const GameModel = {
       prisma.game.findMany({
         where,
         skip: hasResultFilter ? 0 : skip,
-        take: hasResultFilter ? 1000 : limit,
+        // With a result filter the rows are narrowed in memory below, so fetch
+        // more than `limit`; with no limit nothing is capped.
+        take: limit === undefined ? undefined : hasResultFilter ? 1000 : limit,
         orderBy: { date: "desc" },
         include: {
           opponentTeam: { select: { id: true, name: true, logoUrl: true } },
@@ -165,16 +179,29 @@ const GameModel = {
     }
 
     // Apply pagination after filtering
-    const paginatedGames = filtered.slice(skip, skip + limit);
+    // Prisma already applied skip/take unless the result filter forced an
+    // in-memory pass, so only that case slices here.
+    const paginatedGames =
+      hasResultFilter && limit !== undefined
+        ? filtered.slice(skip, skip + limit)
+        : filtered;
     const filteredTotal = filtered.length;
+    const effectiveTotal = hasResultFilter ? filteredTotal : total;
 
     return {
       results: paginatedGames as T[],
-      total: hasResultFilter ? filteredTotal : total,
-      page,
-      limit,
-      totalPages: Math.ceil((hasResultFilter ? filteredTotal : total) / limit),
+      total: effectiveTotal,
+      page: limit === undefined ? 1 : page,
+      limit: limit ?? null,
+      totalPages: limit === undefined ? 1 : Math.ceil(effectiveTotal / limit),
     };
+  },
+
+  /** Distinct UTC years of every game (any status), newest first. */
+  async findYears(): Promise<number[]> {
+    const games = await prisma.game.findMany({ select: { date: true } });
+    const years = new Set(games.map((g) => g.date.getUTCFullYear()));
+    return [...years].sort((a, b) => b - a);
   },
 
   async update(id: string, data: Prisma.GameUpdateInput): Promise<Game> {

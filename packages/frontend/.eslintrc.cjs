@@ -45,6 +45,9 @@ module.exports = {
     reloadNuxtApp: "readonly",
     abortNavigation: "readonly",
     useRouteAnnouncer: "readonly",
+    defineAppConfig: "readonly",
+    setResponseStatus: "readonly",
+    useRequestURL: "readonly",
   },
   extends: ["eslint:recommended"],
   rules: {

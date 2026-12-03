@@ -44,7 +44,10 @@ interface SearchOptions {
   dateFrom?: string;
   dateTo?: string;
   page?: number;
+  /** Absent = no cap (all matching games). */
   limit?: number;
+  /** UTC calendar year of the game date. */
+  year?: number;
 }
 
 const CACHE_TTL = 300; // 5 min
@@ -279,6 +282,11 @@ const GameService = {
     }
 
     return result;
+  },
+
+  /** Distinct years of every game (any status), newest first. */
+  async getGameYears(): Promise<number[]> {
+    return GameModel.findYears();
   },
 
   async updateGame(id: string, dto: GameUpdatePayload, requestingRole: Role) {
