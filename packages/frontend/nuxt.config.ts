@@ -12,6 +12,7 @@ export default defineNuxtConfig({
     "@nuxt/image",
     "@nuxt/ui",
     "@nuxtjs/i18n",
+    "@vite-pwa/nuxt",
     /** "@nuxtjs/color-mode", */
   ],
 
@@ -40,6 +41,41 @@ export default defineNuxtConfig({
       appUrl: process.env.NUXT_PUBLIC_APP_URL ?? "http://localhost:5103",
       apiBaseUrl:
         process.env.NUXT_PUBLIC_API_BASE_URL ?? "http://localhost:5102",
+    },
+  },
+
+  // Installable app + offline support (spec 038). The worker logic is ours (service-worker/sw.ts).
+  pwa: {
+    strategies: "buildSW",
+    srcDir: "service-worker",
+    filename: "sw.js",
+    registerType: "autoUpdate",
+    buildSW: { swSrc: "service-worker/sw.ts" },
+    // Our own `usePwaInstall` owns the install prompt, the 15-day cooldown and the hint.
+    client: { installPrompt: false },
+    manifest: {
+      id: "/",
+      name: "Ministros FC",
+      short_name: "Ministros",
+      description: "Resultados, calendario y estadísticas del club Ministros FC.",
+      lang: "es-AR",
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      // Same values as --sheet-paper and --sheet-ink in src/assets/sheet.css (a manifest cannot
+      // use CSS variables); tests/unit/pwa-manifest.test.ts keeps them in step.
+      background_color: "#fbfbfc",
+      theme_color: "#0b0b12",
+      icons: [
+        { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        {
+          src: "/icons/icon-maskable-512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ],
     },
   },
 

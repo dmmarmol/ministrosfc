@@ -21,11 +21,14 @@ export const SETTINGS_COOKIE_MAX_AGE = 31_536_000;
 export enum SettingsCookieKey {
   /** The visitor closed the "active players" explanation notice. */
   ACTIVE_RULE_NOTICE_DISMISSED = "activeRuleNoticeDismissed",
+  /** When the visitor last dismissed the install banner or hint (epoch milliseconds). */
+  INSTALL_BANNER_DISMISSED_AT = "installBannerDismissedAt",
 }
 
 /** Value type of every key. */
 export interface SettingsCookieValues {
   [SettingsCookieKey.ACTIVE_RULE_NOTICE_DISMISSED]: boolean;
+  [SettingsCookieKey.INSTALL_BANNER_DISMISSED_AT]: number;
 }
 
 /** What the cookie holds: every key is optional (absent = never set). */
@@ -39,6 +42,9 @@ export const SETTINGS_COOKIE_VALIDATORS: Validators = {
   [SettingsCookieKey.ACTIVE_RULE_NOTICE_DISMISSED]: (
     value: unknown,
   ): value is boolean => typeof value === "boolean",
+  [SettingsCookieKey.INSTALL_BANNER_DISMISSED_AT]: (
+    value: unknown,
+  ): value is number => Number.isInteger(value) && (value as number) > 0,
 };
 
 const KEYS = new Set<string>(Object.values(SettingsCookieKey));

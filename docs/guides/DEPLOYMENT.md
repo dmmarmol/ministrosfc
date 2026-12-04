@@ -164,9 +164,13 @@ Production launches with an empty database and one admin account. Load the club 
 
 The migration that adds `Player.statusMode` and the settings table sets existing players to automatic mode (guests stay manual) but does not calculate anything. Run the backfill once per environment, **after** the deploy that carries the migration:
 
-1. DEV first, then validate the roster: `flyctl ssh console --app <dev-cms-app> -C "node packages/cms/dist/jobs/backfill-player-status.js"`.
-2. PRO, once DEV looks right: the same command with the production CMS app.
-3. The output reads `Player statuses recalculated: N became ACTIVE, M became INACTIVE.` Running it again reports `0` and `0`.
+Each environment is its own Fly app with its own database, so run the backfill on each one **independently**; running it on one does not affect the other. `npm run backfill:player-status` needs `ts-node`, which the Fly image does not ship, so on the machines run the compiled job (`packages/cms/dist/jobs/backfill-player-status.js`) through `flyctl ssh console`:
+
+1. DEV (`ministrosfc-cms-dev`), then validate the roster:
+   `flyctl ssh console --app ministrosfc-cms-dev -C "node packages/cms/dist/jobs/backfill-player-status.js"`
+2. PROD (`ministrosfc-cms`), only once DEV looks right and the migration has deployed there:
+   `flyctl ssh console --app ministrosfc-cms -C "node packages/cms/dist/jobs/backfill-player-status.js"`
+3. The output reads `Player statuses recalculated: N became ACTIVE, M became INACTIVE.` Running it again reports `0` and `0`. If a machine is stopped, `flyctl machine list --app <app>` and start it (or retry; `ssh console` wakes an auto-stopped machine).
 
 It uses the minimum-games setting (default 2) and the last four completed games, and never touches players pinned to Activo or Inactivo. Locally the equivalent is `npm run backfill:player-status -w @ministrosfc/cms`. If a shell on the machine is not available, completing any game, saving the minimum-games value in `/admin/settings`, or re-running the CSV import calculates the same statuses.
 

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import {
   AppSettingKey,
   SettingSection,
   type AppSettingDTO,
 } from "@ministrosfc/shared";
 import { usePublicSettings } from "../usePublicSettings";
+
+const purgeStatistics = vi.hoisted(() => vi.fn());
+vi.mock("~/utils/serviceWorker", () => ({ purgeStatistics }));
 
 const apiMock = vi.fn();
 const asyncDataKeys: string[] = [];
@@ -131,5 +134,48 @@ describe("usePublicSettings", () => {
     usePublicSettings();
 
     expect(new Set(asyncDataKeys)).toEqual(new Set(["public-settings"]));
+  });
+});
+
+describe("usePublicSettings and the stored statistics (spec 038)", () => {
+  async function freshUsePublicSettings() {
+    vi.resetModules();
+    return (await import("../usePublicSettings")).usePublicSettings;
+  }
+
+  beforeEach(() => {
+    apiMock.mockReset();
+    purgeStatistics.mockClear();
+    vi.stubGlobal("useNuxtApp", () => ({ $api: apiMock }));
+    vi.stubGlobal("useAsyncData", useAsyncDataStub);
+  });
+
+  it("asks the service worker to forget stored statistics once they are no longer public", async () => {
+    apiMock.mockResolvedValue({ data: [flag(false)] });
+    const use = await freshUsePublicSettings();
+
+    await use();
+    await use();
+    await nextTick();
+
+    expect(purgeStatistics).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing while the statistics are public", async () => {
+    apiMock.mockResolvedValue({ data: [flag(true)] });
+    const use = await freshUsePublicSettings();
+
+    await use();
+
+    expect(purgeStatistics).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while the setting is unknown (request pending or failed)", async () => {
+    apiMock.mockRejectedValue(new Error("network down"));
+    const use = await freshUsePublicSettings();
+
+    await use();
+
+    expect(purgeStatistics).not.toHaveBeenCalled();
   });
 });

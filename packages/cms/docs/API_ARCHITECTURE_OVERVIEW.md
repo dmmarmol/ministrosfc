@@ -85,7 +85,10 @@ To protect another admin endpoint, replace its inline `authenticate, requireRole
 - `PATCH /players/:id/status` takes `{ statusMode: "AUTO" }` or `{ statusMode: "MANUAL", status }` (legacy `{ status }` = MANUAL); AUTO for a guest is 422 `PLAYER_STATUS_AUTO_NOT_ALLOWED`. The mode, the status and the recalculation commit in one transaction.
 - Settings: a registry in `@ministrosfc/shared` (`APP_SETTING_DEFINITIONS`: key, type `integer` or `boolean`, section, `public`, default, and min/max for integers) plus the `AppSetting` table, which stores only overrides. `GET /settings` returns every setting to an ADMIN and only the `public: true` ones to everyone else (anonymous or not), in the same shape, with `Vary: Authorization` (see Feature flags below); `PATCH /settings/:key` is Admin only (`requireAdminAccess`). `SettingsService.update` stores the value and recalculates in one transaction, so a failed recalculation rolls the value back. `AppSettingModel.getValueOrDefault` is how `PlayerStatusService` reads the minimum; the dependency direction is `SettingsService -> PlayerStatusService -> AppSetting model`.
 - `hideStatusMode` (`src/middleware/hide-status-mode.ts`) removes `statusMode` from every JSON response unless the caller is an EDITOR or ADMIN, and sets `Vary: Authorization`.
-- Release: `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`) calculates statuses once after the migration (see `docs/guides/DEPLOYMENT.md`).
+- Release: `npm run backfill:player-status` (`src/jobs/backfill-player-status.ts`) calculates statuses once after the migration. It is idempotent and runs per environment, independently. The Fly image has no `ts-node` (dev dependency), so on the machines run the compiled job instead of the npm script:
+  - DEV: `flyctl ssh console --app ministrosfc-cms-dev -C "node packages/cms/dist/jobs/backfill-player-status.js"`
+  - PROD: `flyctl ssh console --app ministrosfc-cms -C "node packages/cms/dist/jobs/backfill-player-status.js"`
+  - Local: `npm run backfill:player-status -w @ministrosfc/cms`. Full runbook in `docs/guides/DEPLOYMENT.md` (section 9).
 
 ## Feature Flags and Statistics Access (spec 028)
 
