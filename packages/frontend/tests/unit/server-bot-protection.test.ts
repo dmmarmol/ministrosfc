@@ -35,6 +35,9 @@ describe("isExemptPath", () => {
     "/favicon.ico",
     "/images/logo.png",
     "/fonts/inter.woff2",
+    "/sw.js",
+    "/manifest.webmanifest",
+    "/icons/icon-192.png",
   ])("exempts %s", (path) => {
     expect(isExemptPath(path)).toBe(true);
   });

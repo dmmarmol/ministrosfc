@@ -34,7 +34,7 @@ const EXEMPT_PREFIXES = [
   "/robots.txt",
 ];
 const ASSET_EXTENSION =
-  /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|txt|xml|json)$/i;
+  /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|txt|xml|json|webmanifest)$/i;
 
 /** Static assets and the health-probe path never count toward the rate limit. */
 export function isExemptPath(pathname: string): boolean {

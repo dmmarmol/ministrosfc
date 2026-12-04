@@ -379,6 +379,7 @@ const UAlertStub = defineComponent({
     variant: { type: String, default: "solid" },
     color: { type: String, default: "primary" },
     close: { type: [Boolean, Object], default: false },
+    actions: { type: Array, default: () => [] },
   },
   emits: ["update:open"],
   setup(props, { attrs, emit }) {
@@ -396,13 +397,25 @@ const UAlertStub = defineComponent({
           props.description
             ? h("p", { "data-slot": "description" }, props.description)
             : null,
+          ...(props.actions as Array<{ label?: string; onClick?: () => void }>).map(
+            (action) =>
+              h(
+                "button",
+                {
+                  type: "button",
+                  "data-slot": "action",
+                  onClick: () => action.onClick?.(),
+                },
+                action.label,
+              ),
+          ),
           props.close
             ? h(
                 "button",
                 {
                   type: "button",
                   "data-slot": "close",
-                  "aria-label": "Cerrar",
+                  "aria-label": typeof props.close === "object" ? ((props.close as Record<string, string>)["aria-label"] ?? "Cerrar") : "Cerrar",
                   onClick: () => emit("update:open", false),
                 },
                 "×",
@@ -468,6 +481,13 @@ config.global.components = {
   UInput: UInputStub,
   USwitch: USwitchStub,
   UAlert: UAlertStub,
+  // Nuxt renders ClientOnly children after hydration; tests render them at once.
+  ClientOnly: defineComponent({
+    name: "ClientOnly",
+    setup(_props, { slots }) {
+      return () => slots.default?.();
+    },
+  }),
   UiPlayerActiveRuleNotice: UiPlayerActiveRuleNoticeStub,
   UiShareButton: UiShareButtonStub,
   UiPageLoadingBar: UiPageLoadingBarStub,

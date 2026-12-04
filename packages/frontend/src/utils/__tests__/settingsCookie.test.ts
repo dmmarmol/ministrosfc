@@ -86,3 +86,37 @@ describe("serializeSettingsCookie", () => {
     expect(serializeSettingsCookie(dirty)).toBe("{}");
   });
 });
+
+describe("install banner dismissal (spec 038)", () => {
+  const DISMISSED_AT = SettingsCookieKey.INSTALL_BANNER_DISMISSED_AT;
+  const valid = SETTINGS_COOKIE_VALIDATORS[DISMISSED_AT];
+
+  it("is stored under the installBannerDismissedAt key", () => {
+    expect(DISMISSED_AT).toBe("installBannerDismissedAt");
+    expect(isSettingsCookieKey("installBannerDismissedAt")).toBe(true);
+  });
+
+  it("accepts a positive integer timestamp", () => {
+    expect(valid(1_764_000_000_000)).toBe(true);
+    expect(valid(1)).toBe(true);
+  });
+
+  it("rejects zero, negatives, floats, NaN, Infinity and non-numbers", () => {
+    for (const wrong of [0, -5, 1.5, NaN, Infinity, "1764000000000", true, null, undefined, {}, []]) {
+      expect(valid(wrong)).toBe(false);
+    }
+  });
+
+  it("keeps a valid timestamp through parse and serialize", () => {
+    const raw = JSON.stringify({ installBannerDismissedAt: 1_764_000_000_000 });
+    expect(parseSettingsCookie(raw)).toEqual({ installBannerDismissedAt: 1_764_000_000_000 });
+    expect(parseSettingsCookie(serializeSettingsCookie({ installBannerDismissedAt: 5 }))).toEqual({
+      installBannerDismissedAt: 5,
+    });
+  });
+
+  it("drops a wrong-type value without touching other keys", () => {
+    const raw = JSON.stringify({ installBannerDismissedAt: "yesterday", [KEY]: true });
+    expect(parseSettingsCookie(raw)).toEqual({ [KEY]: true });
+  });
+});

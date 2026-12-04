@@ -12,6 +12,7 @@
         "clean": "rm -rf .nuxt .output dist",
         "test": "vitest",
         "test:e2e": "playwright test",
+        "test:e2e:pwa": "playwright test --config playwright.pwa.config.ts",
         "test:rollback-gate": "node scripts/enforce-upgrade-rollback.mjs",
         "lint": "eslint . --ext .ts,.vue --rulesdir ./eslint-rules"
     },
@@ -22,6 +23,7 @@
         "@nuxt/ui": "4.7.1",
         "@nuxtjs/i18n": "^10.6.0",
         "@pinia/nuxt": "^0.5.1",
+        "@vite-pwa/nuxt": "2.0.5",
         "dompurify": "^3.4.17",
         "leaflet": "^1.9.4",
         "nuxt": "4.4.2",
