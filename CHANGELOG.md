@@ -15,10 +15,22 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+---
+
+## [1.4.0] - 2026-12-04
+
+### Summary
+
+Minor release: the site can now be installed as an app on Android and iOS, and public pages you already visited keep opening without a connection.
+
 ### Added
 
-- Installable app (spec 038): the site can be installed as an app on Android and iOS. The home page shows a dismissible banner that opens the browser's install dialog, or a hint on iOS and Firefox for Android, and stays hidden for 15 days after it is dismissed. See `docs/guides/PWA_INSTALL.md`.
-- Offline support (spec 038): public pages already visited open without a connection; anything private, or never visited, shows "En este momento no puedes ver datos porque estás sin conexión". Nothing that needs sign-in is ever stored.
+- Installable app (spec 038): web app manifest and icons, so Android offers a WebAPK and iOS can add the site to the Home Screen. See `docs/guides/PWA_INSTALL.md`.
+- Install banner on the home page: opens the browser's install dialog, or shows an "Add to Home Screen" hint on iOS and Firefox for Android. It stays hidden for 15 days after it is dismissed (stored in the `mfc-settings` cookie as `installBannerDismissedAt`) and never shows to users who already installed the app.
+- Offline support: public pages already visited and anonymous data open without a connection, with a notice that the data may be out of date.
+- Offline page: anything private or never visited shows "En este momento no puedes ver datos porque estás sin conexión".
+- Privacy rule for the offline store: nothing that needs sign-in is ever stored (admin, profile, requests with a token). Stored statistics are deleted when "Hacer públicas las estadísticas" is turned off.
+- `create-release` skill: when `gh` is not signed in to the personal account, it writes the PR title and body to paste.
 
 ---
 
