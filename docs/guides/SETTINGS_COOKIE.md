@@ -24,8 +24,14 @@ cookies.remove(SettingsCookieKey.ACTIVE_RULE_NOTICE_DISMISSED);
 `packages/frontend/src/utils/settingsCookie.ts` (pure, tested in `utils/__tests__/settingsCookie.test.ts`):
 
 ```ts
-enum SettingsCookieKey { ACTIVE_RULE_NOTICE_DISMISSED = "activeRuleNoticeDismissed" }
-interface SettingsCookieValues { [SettingsCookieKey.ACTIVE_RULE_NOTICE_DISMISSED]: boolean }
+enum SettingsCookieKey {
+  ACTIVE_RULE_NOTICE_DISMISSED = "activeRuleNoticeDismissed",
+  INSTALL_BANNER_DISMISSED_AT = "installBannerDismissedAt",
+}
+interface SettingsCookieValues {
+  [SettingsCookieKey.ACTIVE_RULE_NOTICE_DISMISSED]: boolean;
+  [SettingsCookieKey.INSTALL_BANNER_DISMISSED_AT]: number;
+}
 SETTINGS_COOKIE_VALIDATORS  // one type guard per key, typed over every key
 parseSettingsCookie(raw)    // never throws; drops bad JSON, unknown keys, wrong value types
 serializeSettingsCookie(s)  // writes only declared keys with valid values
@@ -34,6 +40,7 @@ serializeSettingsCookie(s)  // writes only declared keys with valid values
 | Key | Type | Meaning | Absent means |
 |-----|------|---------|--------------|
 | `activeRuleNoticeDismissed` | boolean | the visitor closed the "active players" notice | not dismissed (notice shown) |
+| `installBannerDismissedAt` | positive integer (epoch milliseconds) | when the visitor last dismissed the install banner or hint (also set when they cancel the native install dialog) | never dismissed (banner eligible). The banner stays hidden while the value is less than 15 days old; a value 15 days old or older, in the future or of the wrong type counts as "not dismissed" |
 
 ## Add a preference
 
@@ -55,3 +62,4 @@ Path `/`, `SameSite=Lax`, one year, `Secure` over HTTPS, readable by JavaScript 
 ## Current users
 
 - `UiPlayerActiveRuleNotice` (`components/ui/Player/ActiveRuleNotice.vue`): dismissing the notice stores `activeRuleNoticeDismissed: true`.
+- `UiInstallBanner` (`components/ui/InstallBanner.vue`, through `usePwaInstall`): dismissing the install banner or hint stores `installBannerDismissedAt: Date.now()` (spec 038, see [PWA_INSTALL.md](./PWA_INSTALL.md)).
