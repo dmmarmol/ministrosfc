@@ -114,6 +114,22 @@ If you mark one of the following options, please explain briefly.
 
 Write the above content as markdown and let the user copy it for use in the release description or PR description.
 
+#### Who is signed in to `gh`
+
+Check the active GitHub account before deciding how to deliver the description:
+
+```bash
+gh api user --jq .login
+```
+
+- **Active account is `dmmarmol` (the user's personal account)**: nothing extra. Present the description as above.
+- **Active account is anything else**: write the pull request **title and body** yourself, ready to paste, and let the user open the PR from their personal account. Do not run `gh pr create`, `gh release create` or any other write through `gh`, and do not `gh auth switch`.
+  - **Title**: `chore(release): X.Y.Z`
+  - **Body**: follow the `create-pr` skill layout (`# Summary`, `## Why`, `## Changes` as bullets from the CHANGELOG entry, `## Documentation` only if docs changed), then the attribution line the environment requires.
+  - Show them in two separate fenced blocks (title, then body) so each copies cleanly.
+  - Never mention the other account's login, its email or its organization in the title, the body or your message (the repo is public and a squash merge carries the text into `main`). Say only that the active `gh` account is not the personal one.
+  - If `gh` is not installed or not signed in, treat it the same way: write the title and body, do not try to log in.
+
 **Limits (strictly enforced)**:
 
 - Summary: prose, no bullets
@@ -203,3 +219,4 @@ Report:
 - [ ] Annotated git tag `vX.Y.Z` created on that commit (always, never skipped)
 - [ ] Existing tag of the same name was not overwritten
 - [ ] Tag was not pushed without the user's explicit go-ahead
+- [ ] `gh api user --jq .login` was checked; when it was not `dmmarmol`, a PR title and body were written for the user to paste, with no `gh` write and no mention of the other account
