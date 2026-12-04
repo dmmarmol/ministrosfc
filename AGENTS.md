@@ -82,6 +82,7 @@ Follow `.claude/skills/web-coder/SKILL.md`, plus:
 
 - Before creating a helper or formatter in a component, look for an existing one in `packages/frontend/src/utils` or a nearby shared file and reuse it. Do not duplicate date/format/transform logic; share helpers used in more than one place.
 - Visitor preferences (dismissed notices and similar per-browser choices) live in ONE typed JSON cookie, `mfc-settings`, accessed only through `useSettingsCookies()` (`get`, `set`, `remove`; keys are the `SettingsCookieKey` enum). Do not create other preference cookies or use `document.cookie`/`useCookie` for them. See `docs/guides/SETTINGS_COOKIE.md`.
+- The site is an installable app with offline support (spec 038): `service-worker/` only ever stores public pages and anonymous answers, never a request with an `Authorization` header or a page that needs sign-in. Read `docs/guides/PWA_INSTALL.md` before touching the worker, the manifest or the install banner.
 - Search-engine indexing is default-closed: every page is `noindex` unless its exact path is in `packages/frontend/seo-rules.ts`. Never allowlist a page that shows player data and never `Disallow` one in `robots.txt`. See `docs/guides/SEO_INDEXING.md`.
 - Ask whether the visitor may see full statistics with `useStatisticsAccess()`, and read settings or flags with `usePublicSettings()`; do not branch on `authStore.isAuthenticated` for statistics content. Pages that are public only while a flag is on declare `publicWhenFlag` in `definePageMeta` (see `docs/guides/FEATURE_FLAGS.md`).
 - Every user-visible string (public and admin) MUST go through `t()` from `useI18n()`. Do not hardcode labels, validation messages, notifications, button copy, headings, empty states, or helper text. Only machine identifiers, technical constants, and enum values not shown to users may stay raw.
@@ -123,6 +124,15 @@ Features are specified under `specs/NNN-name/` using spec-kit (slash commands `/
 ## Deployment
 
 Production deploys automatically on merge to `main` (DEV on `develop`) through `.github/workflows/deploy.yml`. Architecture, environments, secret names, rollback and the owner-run bootstrap steps are in `docs/guides/DEPLOYMENT.md`; never put secret values in the repository. Fly config is per environment (`fly.development.toml`, `fly.production.toml`).
+
+One-time player status backfill (after the spec 025 migration): run it on each Fly CMS app **independently**, DEV first and PROD only after validating DEV. The Fly image has no `ts-node`, so use the compiled job instead of `npm run backfill:player-status` (which is for local use):
+
+```bash
+flyctl ssh console --app ministrosfc-cms-dev -C "node packages/cms/dist/jobs/backfill-player-status.js"   # DEV
+flyctl ssh console --app ministrosfc-cms -C "node packages/cms/dist/jobs/backfill-player-status.js"       # PROD
+```
+
+It is idempotent (a second run reports `0` and `0`). Ask the user before running it against PROD. Details in `docs/guides/DEPLOYMENT.md` section 9.
 
 ## Manual QA
 

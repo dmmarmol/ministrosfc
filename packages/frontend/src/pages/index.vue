@@ -94,5 +94,8 @@ const { data: scorersData, pending: scorersLoading } = await useAsyncData(
       :results-loading="recentLoading"
       :scorers-loading="scorersLoading"
     />
+
+    <!-- Invites visitors to install the app; fixed to the bottom, so it never shifts content -->
+    <UiInstallBanner />
   </div>
 </template>

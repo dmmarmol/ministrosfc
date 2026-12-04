@@ -629,5 +629,20 @@
   },
   "loading": {
     "cargandoPagina": "Cargando página"
+  },
+  "install": {
+    "title": "Instalá la app de Ministros FC",
+    "description": "Abrila desde tu pantalla de inicio, sin el navegador.",
+    "action": "Instalar",
+    "dismiss": "Cerrar aviso de instalación",
+    "hintTitle": "Agregá Ministros FC a tu pantalla de inicio",
+    "hintIos": "Tocá el botón Compartir y elegí «Agregar a inicio».",
+    "hintAndroidFirefox": "Abrí el menú del navegador (⋮) y elegí «Instalar» o «Agregar a la pantalla de inicio»."
+  },
+  "offline": {
+    "title": "Sin conexión",
+    "noData": "En este momento no puedes ver datos porque estás sin conexión",
+    "notice": "Sin conexión: los datos que ves pueden no estar actualizados.",
+    "retry": "Reintentar"
   }
 }

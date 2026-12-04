@@ -33,7 +33,15 @@ describe("robotsTagFor", () => {
     },
   );
 
-  it.each(["/_nuxt/entry.js", "/favicon.jpeg", "/robots.txt", "/images/logo.png"])(
+  it.each([
+    "/_nuxt/entry.js",
+    "/favicon.jpeg",
+    "/robots.txt",
+    "/images/logo.png",
+    "/sw.js",
+    "/manifest.webmanifest",
+    "/icons/icon-512.png",
+  ])(
     "does not tag the asset %s in any environment",
     (path) => {
       expect(robotsTagFor(path, "production")).toBeUndefined();

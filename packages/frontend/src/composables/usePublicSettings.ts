@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import {
   AppSettingKey,
   findAppSettingDefinition,
@@ -6,6 +6,10 @@ import {
   isIntegerSettingDefinition,
   type AppSettingDTO,
 } from "@ministrosfc/shared";
+import { purgeStatistics } from "~/utils/serviceWorker";
+
+/** True once the service worker was told that the statistics stopped being public. */
+let statisticsPurged = false;
 
 /** Registry default of an integer setting (never a literal in the UI). */
 function integerDefault(key: AppSettingKey): number {
@@ -69,6 +73,30 @@ export function usePublicSettings() {
   const statisticsPublic = computed(() =>
     isFeatureEnabled(AppSettingKey.FEATURE_STATISTICS_PUBLIC),
   );
+
+  // Once the statistics are no longer public, the installed app must not keep showing stored
+  // copies of them offline (spec 038, FR-015). Only a value the server actually returned counts
+  // (the registry default while loading must neither purge nor re-arm). One purge is enough: while
+  // the flag is off nothing statistics-related can be stored again, and a new purge is armed when
+  // it is read as on again.
+  if (import.meta.client) {
+    const serverStatisticsPublic = computed(() => {
+      const setting = find(AppSettingKey.FEATURE_STATISTICS_PUBLIC);
+      return setting?.type === "boolean" ? setting.value : undefined;
+    });
+    watch(
+      serverStatisticsPublic,
+      (isPublic) => {
+        if (isPublic === true) {
+          statisticsPurged = false;
+        } else if (isPublic === false && !statisticsPurged) {
+          statisticsPurged = true;
+          purgeStatistics();
+        }
+      },
+      { immediate: true },
+    );
+  }
 
   const settings = { minActiveGames, statisticsPublic, isFeatureEnabled };
   const ready = Promise.resolve(request)
