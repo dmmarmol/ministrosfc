@@ -13,6 +13,8 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Added
 
+- Installable app and offline support (spec 038): `@vite-pwa/nuxt` 2.0.5, web app manifest and icon set, `service-worker/` (rules, handlers, generated offline page), `usePwaInstall()` with `plugins/pwa.client.ts`, `UiInstallBanner` on the home page (15-day cooldown in the `mfc-settings` cookie, new key `installBannerDismissedAt`), `UiOfflineNotice` and `useOnlineStatus()`; `usePublicSettings()` asks the worker to forget stored statistics when they stop being public; `webmanifest` exempt from rate limiting and the robots tag; `npm run test:e2e:pwa`.
+
 - `seo-rules.ts`, `server/utils/robots-tag.ts` and `useRobotsMeta()`: default-closed indexing (`X-Robots-Tag` on every response plus the robots meta tag), allowlist `/schedule` and `/tournaments`; `bot-protection` middleware now sets the header in production too (spec 037).
 - `UiShareButton` and `useSharePage()` (native share, clipboard fallback with toast), placed on `players/[id]` and in `StatisticsSubNav`; `useStatisticsAccess()` also returns `statisticsPublic`.
 - `UiPageLoadingBar` (in the sheet and admin layouts, under the header) and `usePageNavigationLoading()` (registered in `app.vue`, state shared through `usePageLoadingFlag()`) (spec 037).

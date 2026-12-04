@@ -33,10 +33,12 @@ Expected: all pass; coverage of the new files at or above 80%.
 
 ## 5. Offline and privacy
 
-1. Visit `/`, `/schedule` and a statistics page online, switch to airplane mode, reload each: they open with the offline notice (SC-006). Open a never-visited page: friendly `/offline` page.
+1. Visit `/`, `/schedule` and a statistics page online, switch to airplane mode, reload each: they open with the offline notice (SC-006). Open a never-visited page: the generated offline page.
 2. Sign in, open a signed-in-only page and a statistics page, go offline: the signed-in-only page and its data show "En este momento no puedes ver datos porque estás sin conexión"; Application → Cache Storage contains no `mfc-private-v1` and no entry for `/admin`, `/profile` or requests with a token (SC-009).
-3. In `/admin/settings` turn "Hacer públicas las estadísticas" off, reload online as a visitor, go offline: cached statistics pages show `/offline` instead.
+3. In `/admin/settings` turn "Hacer públicas las estadísticas" off, reload online as a visitor, go offline: stored statistics pages show the offline page instead.
 4. Deploy or rebuild with a changed page, go online: the new content appears without clearing data.
+
+Without a phone or airplane mode, a production build can be checked by stopping the preview server after step 1 (the worker then answers every request from storage); this is how the worker was verified during implementation.
 
 ## 6. CLS
 

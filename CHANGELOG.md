@@ -15,6 +15,11 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Added
+
+- Installable app (spec 038): the site can be installed as an app on Android and iOS. The home page shows a dismissible banner that opens the browser's install dialog, or a hint on iOS and Firefox for Android, and stays hidden for 15 days after it is dismissed. See `docs/guides/PWA_INSTALL.md`.
+- Offline support (spec 038): public pages already visited open without a connection; anything private, or never visited, shows "En este momento no puedes ver datos porque estás sin conexión". Nothing that needs sign-in is ever stored.
+
 ---
 
 ## [1.3.0] - 2026-12-03

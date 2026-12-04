@@ -26,8 +26,7 @@ State transitions: `none → native` (event captured) · `native → installed` 
 
 | Cache | Content | Wiped by |
 |-------|---------|----------|
-| `mfc-shell-v1` | `/offline`, icons | worker upgrade (name change) |
-| `mfc-public-v1` | public navigations, `/_nuxt/**`, API GETs sent without a sign-in token | `PURGE_STATISTICS` (statistics URLs), worker upgrade |
+| `mfc-public-v1` | public navigations, content-addressed files (`/_nuxt/**`, `/_i18n/**`, `/_fonts/**`, `/icons/**`), API GETs sent without a sign-in token | `PURGE_STATISTICS` (statistics URLs), worker upgrade |
 
 There is no private cache: a request sent with an `Authorization` header is never stored.
 

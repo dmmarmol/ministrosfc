@@ -14,7 +14,7 @@ Make the Nuxt frontend installable (web app manifest, icon set, `@vite-pwa/nuxt`
 
 **Primary Dependencies**: existing `@nuxt/ui` 4.7.1 (`UAlert`, `UButton`), `@nuxtjs/i18n`, Pinia, `@ministrosfc/shared`; new `@vite-pwa/nuxt` 2.0.5 (pinned) with its Workbox runtime.
 
-**Storage**: `mfc-settings` cookie (new key `installBannerDismissedAt`, epoch milliseconds); service-worker Cache Storage (`mfc-public-v1`, `mfc-shell-v1`); no database or CMS change.
+**Storage**: `mfc-settings` cookie (new key `installBannerDismissedAt`, epoch milliseconds); service-worker Cache Storage (`mfc-public-v1`); no database or CMS change.
 
 **Testing**: Vitest + Vue Test Utils (utils, composable, component, plugin, SW logic imported as a module); Playwright for the offline and install-event flows; manual QA on Android Chrome and iOS Safari ([quickstart.md](./quickstart.md)). TDD: tests before code.
 
@@ -26,7 +26,7 @@ Make the Nuxt frontend installable (web app manifest, icon set, `@vite-pwa/nuxt`
 
 **Constraints**: offline-capable; nothing private is ever stored (SC-009); API is a different origin (`apiBaseUrl`) with Bearer tokens, so the worker works on cross-origin GET responses; the SSR HTML is identical for every visitor, so it can be cached by URL; admin/profile/auth routes are never cached.
 
-**Scale/Scope**: one banner component, one composable, one client plugin, one pure util, one SW file, one `/offline` page, manifest + icons, 2 docs.
+**Scale/Scope**: one banner component, one composable, one client plugin, one pure util, one service worker (rules, handlers, generated offline page), manifest + icons, 2 docs.
 
 ## Constitution Check
 
@@ -67,8 +67,11 @@ specs/038-generate-webapk/
 ```text
 packages/frontend/
 ├── service-worker/
-│   ├── sw.ts                         # service worker: routing, caches, messages (built by the module)
-│   └── rules.ts                      # pure helpers imported by sw.ts and the tests
+│   ├── sw.ts                         # wires the worker events (built by the module)
+│   ├── handlers.ts                   # fetch routing, caches, messages (testable: caches/fetch passed in)
+│   ├── rules.ts                      # pure rules: what may be stored
+│   ├── offline.ts                    # builds the self-contained offline page from es.json
+│   └── messages.ts                   # message types page → worker
 ├── public/
 │   └── icons/                        # icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 ├── nuxt.config.ts                    # `@vite-pwa/nuxt` module + `pwa` options (manifest, buildSW), apple meta, SW headers (route rule)
@@ -89,9 +92,8 @@ packages/frontend/
 │   │   └── OfflineNotice.vue         # "viewing saved data" strip
 │   ├── pages/
 │   │   ├── index.vue                 # mounts <UiInstallBanner/>
-│   │   └── offline.vue               # friendly offline page (precached)
 │   ├── layouts/sheet.vue             # mounts <UiOfflineNotice/>
-├── seo-rules.ts                      # unchanged (/offline stays noindex by default)
+├── seo-rules.ts                      # unchanged
 └── tests/ + src/**/__tests__/        # per-unit tests; tests/e2e/pwa-offline.spec.ts
 
 docs/guides/PWA_INSTALL.md            # new guide
