@@ -125,6 +125,15 @@ Features are specified under `specs/NNN-name/` using spec-kit (slash commands `/
 
 Production deploys automatically on merge to `main` (DEV on `develop`) through `.github/workflows/deploy.yml`. Architecture, environments, secret names, rollback and the owner-run bootstrap steps are in `docs/guides/DEPLOYMENT.md`; never put secret values in the repository. Fly config is per environment (`fly.development.toml`, `fly.production.toml`).
 
+One-time player status backfill (after the spec 025 migration): run it on each Fly CMS app **independently**, DEV first and PROD only after validating DEV. The Fly image has no `ts-node`, so use the compiled job instead of `npm run backfill:player-status` (which is for local use):
+
+```bash
+flyctl ssh console --app ministrosfc-cms-dev -C "node packages/cms/dist/jobs/backfill-player-status.js"   # DEV
+flyctl ssh console --app ministrosfc-cms -C "node packages/cms/dist/jobs/backfill-player-status.js"       # PROD
+```
+
+It is idempotent (a second run reports `0` and `0`). Ask the user before running it against PROD. Details in `docs/guides/DEPLOYMENT.md` section 9.
+
 ## Manual QA
 
 For browser-driven QA, use Claude in Chrome against `https://localhost.ministrosfc.com:5103` (the frontend is served over HTTPS, the CMS runs on `http://localhost:5102`). The user signs in themselves; never type passwords. Prefer read-only checks on the dev database, clean up any `QA Temp ...` records you create, and check responsive layouts with same-origin iframes rather than `resize_window`. Private QA runbooks and design sketches live in the gitignored `private/` directory when present locally; they are intentionally not part of the repository.
