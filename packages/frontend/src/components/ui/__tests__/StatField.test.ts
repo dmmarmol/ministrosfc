@@ -51,7 +51,7 @@ describe("UiStatField", () => {
     expect(w.find("input").exists()).toBe(false);
   });
 
-  it("drops the typed text on Escape and on blur by default", async () => {
+  it("drops the typed text on Escape and on blur", async () => {
     const w = mountField();
     await w.get(".editable-cell").trigger("click");
     await w.get("input").setValue("5");
@@ -61,14 +61,6 @@ describe("UiStatField", () => {
     await w.get("input").trigger("blur");
     expect(w.emitted("commit")).toBeUndefined();
     expect(w.find("input").exists()).toBe(false);
-  });
-
-  it("keeps the typed text on blur with commitOnBlur", async () => {
-    const w = mountField({ commitOnBlur: true });
-    await w.get(".editable-cell").trigger("click");
-    await w.get("input").setValue("7");
-    await w.get("input").trigger("blur");
-    expect(w.emitted("commit")).toEqual([["7"]]);
   });
 
   it("marks an invalid value with an error border even when it is not being edited", () => {

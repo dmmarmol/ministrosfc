@@ -18,8 +18,6 @@ const props = withDefaults(
     emptyText?: string;
     /** Shows the field with an error border even when it is not being edited. */
     invalid?: boolean;
-    /** Keep what was typed when the input loses focus (default: drop it). */
-    commitOnBlur?: boolean;
     type?: "text" | "number";
     min?: number;
     max?: number;
@@ -30,7 +28,6 @@ const props = withDefaults(
     modelValue: null,
     emptyText: "0",
     invalid: false,
-    commitOnBlur: false,
     type: "text",
   },
 );
@@ -67,8 +64,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onBlur() {
-  if (props.commitOnBlur) commit();
-  else cancel();
+  cancel();
 }
 </script>
 

@@ -38,6 +38,7 @@ function onChange(next: unknown) {
     :placeholder="placeholder"
     :aria-label="t('adminGameParticipants.posicionEnPartido')"
     size="sm"
+    borderless
     class="w-full"
     @update:model-value="onChange"
   />

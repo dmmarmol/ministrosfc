@@ -29,7 +29,7 @@ const USelectMenuStub = defineComponent({
   emits: ["update:modelValue"],
   setup(props, { slots, emit, attrs }) {
     return () =>
-      h("div", { "data-testid": "menu", "data-size": attrs.size as string, "data-content-class": (props.ui as { content?: string }).content, "data-item-class": (props.ui as { item?: string }).item }, [
+      h("div", { "data-testid": "menu", "data-size": attrs.size as string, "data-content-class": (props.ui as { content?: string }).content, "data-item-class": (props.ui as { item?: string }).item, "data-base-class": (props.ui as { base?: string }).base, "data-trailing-class": (props.ui as { trailingIcon?: string }).trailingIcon }, [
         h("div", { "data-testid": "field" }, slots.default?.({ modelValue: props.modelValue })),
         ...(props.items as { value: string; label: string }[]).map((item) =>
           h("div", { class: "option", onClick: () => emit("update:modelValue", item.value) }, [
@@ -97,5 +97,19 @@ describe("UiPositionSelect option rendering", () => {
     const w = mountIt();
     await w.findAll(".option")[1]!.trigger("click");
     expect(w.emitted("update:modelValue")![0]).toEqual([Object.values(Position)[1]]);
+  });
+
+  it("keeps its border and chevron by default", () => {
+    const menu = mountIt().get("[data-testid=menu]");
+    expect(menu.attributes("data-base-class")).not.toContain("ring-transparent");
+    expect(menu.attributes("data-trailing-class")).toBeUndefined();
+  });
+
+  it("hides the border and the chevron until interacted with when borderless", () => {
+    const menu = mountIt({ borderless: true }).get("[data-testid=menu]");
+    expect(menu.attributes("data-base-class")).toContain("ring-transparent");
+    expect(menu.attributes("data-base-class")).toContain("data-[state=open]:ring-primary");
+    expect(menu.attributes("data-trailing-class")).toContain("opacity-0");
+    expect(menu.attributes("data-content-class")).toBe("min-w-fit sheet-portal");
   });
 });

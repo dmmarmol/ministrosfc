@@ -7,6 +7,7 @@ import {
   OPTION_FILTER_ALL,
 } from "@ministrosfc/shared";
 import { resolveSelectedValue } from "~/utils/object";
+import { borderlessSelectUi } from "~/utils/borderlessSelectUi";
 import Label from "./Label.vue";
 
 const { t } = useI18n();
@@ -19,10 +20,13 @@ const props = withDefaults(
     modelValue?: Position | typeof OPTION_FILTER_ALL;
     includeAll?: boolean;
     placeholder?: string;
+    /** No border and no chevron until hovered, focused or open. */
+    borderless?: boolean;
   }>(),
   {
     modelValue: OPTION_FILTER_ALL,
     includeAll: true,
+    borderless: false,
   },
 );
 
@@ -125,6 +129,12 @@ function handleUpdate(value: unknown) {
 
   emit("update:modelValue", props.includeAll ? OPTION_FILTER_ALL : undefined);
 }
+const selectUi = computed(() => ({
+  content: "min-w-fit sheet-portal",
+  base: "justify-between",
+  item: "items-center",
+  ...(props.borderless ? borderlessSelectUi : {}),
+}));
 const selectedPosition = computed<Position | null>(() => {
   if (!props.modelValue || props.modelValue === OPTION_FILTER_ALL) {
     return null;
@@ -153,7 +163,7 @@ const selectedLabel = computed(() => {
     :search-input="false"
     :placeholder="placeholder"
     :label="selectedLabel"
-    :ui="{ content: 'min-w-fit sheet-portal', base: 'justify-between', item: 'items-center' }"
+    :ui="selectUi"
   >
     <template #default>
       <span v-if="selectedPosition" class="flex min-w-0 items-center gap-2">

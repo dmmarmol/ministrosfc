@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GamesSort } from "@ministrosfc/shared";
 import PlayerGamesFilters from "./PlayerGamesFilters.vue";
-import PlayerGameRow from "./PlayerGameRow.vue";
+import PlayerGamesTable from "./PlayerGamesTable.vue";
 import type {
   PlayerGameDraft,
   PlayerGameViewRow,
@@ -47,13 +47,11 @@ const { t } = useI18n();
     <p v-else-if="!rows.length" class="px-4 py-6 text-sm text-gray-500">
       {{ t("adminPlayerGames.vacio") }}
     </p>
-    <ul v-else :class="{ 'opacity-60': pending }">
-      <PlayerGameRow
-        v-for="row in rows"
-        :key="row.gameId"
-        :row="row"
-        @update:draft="(patch) => emit('update:draft', row.gameId, patch)"
-      />
-    </ul>
+    <PlayerGamesTable
+      v-else
+      :rows="rows"
+      :class="{ 'opacity-60': pending }"
+      @update:draft="(gameId, patch) => emit('update:draft', gameId, patch)"
+    />
   </section>
 </template>

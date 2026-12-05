@@ -68,7 +68,7 @@ describe("PlayerGamesPanel", () => {
 
   it("renders one row per game in the given order", () => {
     const w = mountPanel({ rows: [row("g2", "Dos"), row("g1", "Uno")] });
-    const links = w.findAll("li a").map((a) => a.text());
+    const links = w.findAll("tbody a").map((a) => a.text());
     expect(links).toEqual(["vs Dos", "vs Uno"]);
   });
 
@@ -87,8 +87,8 @@ describe("PlayerGamesPanel", () => {
 
   it("forwards a row draft with its game id", async () => {
     const w = mountPanel({ rows: [row("g1", "Uno")] });
-    await w.get("[data-testid=stat-assists]").trigger("click");
-    const input = w.get("[data-testid=stat-assists]");
+    await w.get("[data-testid=stat-g1-assists]").trigger("click");
+    const input = w.get("[data-testid=stat-g1-assists]");
     await input.setValue("4");
     await input.trigger("keydown", { key: "Enter" });
     expect(w.emitted("update:draft")).toEqual([["g1", { assists: 4 }]]);

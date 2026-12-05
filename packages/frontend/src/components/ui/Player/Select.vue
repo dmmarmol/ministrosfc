@@ -23,6 +23,7 @@ import {
   type AvailablePlayerStatus,
 } from "~/composables/useStatisticsAvailablePlayers";
 import { resolveSelectedValue } from "~/utils/object";
+import { borderlessSelectUi } from "~/utils/borderlessSelectUi";
 import StatusBadge from "./Status/Badge.vue";
 
 type PlayerItem = SelectItem & {
@@ -112,20 +113,10 @@ const selectedPlayer = computed<PlayerItem | null>(() => {
   );
 });
 
-// Looks like plain text until it is hovered, focused or open: only then do the
-// border and the down chevron appear (same feel as the editable stats cells).
+// Looks like plain text until hovered, focused or open (same as the editable stats).
 const selectUi = {
+  ...borderlessSelectUi,
   content: "min-w-fit sheet-portal",
-  base: [
-    "justify-between bg-transparent ring-transparent",
-    "hover:bg-elevated hover:ring-accented",
-    "focus-visible:ring-primary data-[state=open]:ring-primary",
-  ].join(" "),
-  trailingIcon: [
-    "opacity-0 transition-opacity",
-    "group-hover:opacity-100 group-focus-visible:opacity-100",
-    "group-data-[state=open]:opacity-100",
-  ].join(" "),
   item: "items-center",
 };
 
