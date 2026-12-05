@@ -32,7 +32,8 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Changed
 
-- `UiStatField` (`ui/StatField.vue`): a number shown as plain text that becomes a bordered input when clicked (Enter stores, Escape drops, `commitOnBlur` keeps what was typed). The game form participants table and the admin player games list both use it, replacing `cellClickeableInput`. In the player games list the position and the four stats sit in one baseline-aligned line below the "vs rival, date" line.
+- `UiStatField` (`ui/StatField.vue`): a number shown as plain text that becomes a bordered input when clicked (Enter stores; Escape or leaving the input drops it). The game form participants table and the admin player games table both use it, replacing `cellClickeableInput`, so editing works the same in both. The admin player games list is now a table with the game form's icon headers (⚽ Gol, 🎯 Asist., 🟨, 🟥); both tables read the four stats from one definition (`utils/participantStats.ts`).
+- `UiPositionSelect` has a `borderless` prop (no border or chevron until hovered, focused or open, via `utils/borderlessSelectUi.ts`, shared with `UiPlayerSelect`); both participants tables use it.
 - `UiPlayerSelect` shows no border and no chevron until it is hovered, focused or open (admin only: the game form "Anotar jugador" and the player form "Invitado por").
 - Player names: `utils/playerName.ts` (`formatPlayerDisplayName`, `rankedPlayerLabels`, `playerNameValue`). The home lineup reads `Nombre "Apodo" Apellido`; the ranked lists (top scorers, tournament scorers) and the roster `PlayerFicha` show the first name in place of a missing last name, with the nickname next to the position; a blank or "-" name field counts as missing.
 - Roster cards fill their grid cell and keep the Position + Nickname row at the bottom of the card.
