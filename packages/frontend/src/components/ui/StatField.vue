@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { UInput } from "#components";
 
 /**
- * Editable number shown as plain text with no border. Clicking it (or pressing
+ * Editable number shown as plain text with no border; the border appears on hover and focus, like `UiPlayerSelect`. Clicking it (or pressing
  * Enter or Space on it) switches to an input with a border, which tells the
  * user it is being edited. Enter stores the value; Escape drops it; leaving the
  * input drops it too, unless `commitOnBlur` is set. The value is never changed
@@ -88,8 +88,12 @@ function onBlur() {
     v-else
     role="button"
     tabindex="0"
-    class="editable-cell inline-block min-w-8 cursor-pointer rounded px-2 py-1 text-center"
-    :class="invalid ? 'ring-1 ring-error' : ''"
+    class="editable-cell inline-block min-w-8 cursor-pointer rounded px-2 py-1 text-center transition-colors hover:bg-elevated focus-visible:outline-none"
+    :class="
+      invalid
+        ? 'ring-1 ring-inset ring-error'
+        : 'hover:ring-1 hover:ring-inset hover:ring-accented focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary'
+    "
     :aria-label="ariaLabel"
     @click="start"
     @keydown.enter.prevent="start"

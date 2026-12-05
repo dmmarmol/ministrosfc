@@ -13,6 +13,13 @@ describe("UiStatField", () => {
     expect(w.classes()).not.toContain("ring-1");
   });
 
+  it("shows a border only on hover and focus", () => {
+    const classes = mountField().classes();
+    expect(classes).toContain("hover:ring-accented");
+    expect(classes).toContain("focus-visible:ring-primary");
+    expect(classes).not.toContain("ring-accented");
+  });
+
   it("shows the empty text for zero and a dash for no value", () => {
     expect(mountField({ modelValue: 0 }).text()).toBe("0");
     expect(mountField({ modelValue: 0, emptyText: "-" }).text()).toBe("-");
