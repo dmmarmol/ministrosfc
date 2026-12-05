@@ -5,9 +5,7 @@ import PlayerDeleteModal from "~/components/player/PlayerDeleteModal.vue";
 import ConfirmationModal from "~/components/ui/ConfirmationModal.vue";
 import PlayersTable, {
   type AdminPlayer,
-  type ExtendAdminPlayerAttr,
 } from "~/components/pages/admin/players/PlayersTable.vue";
-import { createTruthyObject } from "~/utils/object.js";
 import { defineUrlFilter } from "~/composables/useUrlFilter";
 import { useUrlFilters } from "~/composables/useUrlFilters";
 import { usePlayers } from "~/composables/usePlayers";
@@ -48,34 +46,42 @@ const { filters } = useUrlFilters({
 });
 const { search, statusFilter, posFilter } = filters;
 
+// One public request for every player, whatever the status filter says: the
+// filter is applied below. It sends no `extend`, which needs the sign-in token
+// that the server render does not have, so this list renders on the server too.
 const { data, pending, refresh } = await useAsyncData(
   "admin-players",
   async () => {
     return $api<{ data: AdminPlayer[] }>("/api/v1/players", {
-      query: createTruthyObject({
-        status:
-          statusFilter.value === OPTION_FILTER_ALL
-            ? undefined
-            : statusFilter.value,
-        limit: 200,
-        extend: [
-          "invitedById",
-          "invitedByName",
-        ] as (keyof ExtendAdminPlayerAttr)[],
-      }),
+      query: { status: OPTION_FILTER_ALL, limit: 200 },
+      // The public answer is cacheable for minutes; after a toggle or delete the
+      // list must show the change at once.
+      cache: "no-store",
     });
   },
 );
-watch(statusFilter, () => refresh());
 watch(toggleStatusModalOpen, (isOpen) => {
   if (!isOpen && toggleStatusInvoker.value) {
     nextTick(() => toggleStatusInvoker.value?.focus());
   }
 });
 
-const players = computed(() => data.value?.data ?? []);
+// The inviter is a player of the same list, so the name is resolved here.
+const players = computed<AdminPlayer[]>(() => {
+  const rows = data.value?.data ?? [];
+  const names = new Map(
+    rows.map((p) => [p.id, `${p.firstName} ${p.lastName}`.trim()]),
+  );
+  return rows.map((p) => ({
+    ...p,
+    invitedByName: p.invitedById ? (names.get(p.invitedById) ?? null) : null,
+  }));
+});
 const filteredPlayers = computed(() => {
   let list = players.value;
+  if (statusFilter.value !== OPTION_FILTER_ALL) {
+    list = list.filter((p) => p.status === statusFilter.value);
+  }
   if (posFilter.value && posFilter.value !== OPTION_FILTER_ALL) {
     list = list.filter((p: any) => p.position === posFilter.value);
   }
