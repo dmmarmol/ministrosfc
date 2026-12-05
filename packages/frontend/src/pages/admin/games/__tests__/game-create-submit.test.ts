@@ -20,6 +20,7 @@ vi.mock("nuxt/app", () => ({
 vi.mock("vue-router", () => ({
   useRoute: () => ({ params: { id: "g1" }, query: {} }),
   useRouter: () => ({ push }),
+  onBeforeRouteLeave: vi.fn(),
 }));
 vi.mock("~/composables/useGames", () => ({
   useGames: () => ({

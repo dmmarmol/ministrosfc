@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, Suspense } from "vue";
 
 const mocks = vi.hoisted(() => ({
   api: vi.fn(),
@@ -91,7 +91,9 @@ const player = { id: "p1", firstName: "Ana", lastName: "Gomez", status: "ACTIVE"
 async function mountPage() {
   vi.stubGlobal("definePageMeta", vi.fn());
   const w = mount(
-    defineComponent({ render: () => h(Edit) }),
+    defineComponent({
+      render: () => h(Suspense, null, { default: () => h(Edit) }),
+    }),
     {
       attachTo: document.body,
       global: {

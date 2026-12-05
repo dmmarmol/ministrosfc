@@ -30,7 +30,7 @@ const props = withDefaults(
     initialData?: Partial<PlayerFormData>;
     submitLabel?: string;
     playerId?: string;
-    /** `id` of the <form>, so a button outside it can submit it (spec 039). */
+    /** `id` of the form element, so a button outside it can submit it (spec 039). */
     formId?: string;
     /** The page shows Cancelar and the save button elsewhere (page header). */
     hideSubmit?: boolean;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { mount } from "@vue/test-utils";
 
@@ -13,6 +13,8 @@ vi.mock("vue-router", () => ({
 
 import { useUnsavedChangesGuard } from "../useUnsavedChangesGuard";
 
+const mounted: Array<ReturnType<typeof mount>> = [];
+
 function setup(initial = false) {
   const dirty = ref(initial);
   let guard!: ReturnType<typeof useUnsavedChangesGuard>;
@@ -24,6 +26,7 @@ function setup(initial = false) {
       },
     }),
   );
+  mounted.push(wrapper);
   return { dirty, guard, wrapper };
 }
 
@@ -32,6 +35,12 @@ const tryLeave = () => routeGuard.fn!() as true | Promise<boolean>;
 describe("useUnsavedChangesGuard", () => {
   beforeEach(() => {
     routeGuard.fn = null;
+  });
+
+  // A mounted guard keeps its beforeunload listener until unmount, so a dirty one
+  // left over from a previous test would leak into the next.
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
   });
 
   it("lets navigation through when nothing changed", () => {

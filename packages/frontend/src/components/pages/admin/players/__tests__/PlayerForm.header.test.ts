@@ -37,10 +37,11 @@ const stubs = {
   USelect: true,
   UiLoadingOverlay: true,
   UiPlayerStatusBadge: true,
+  UiPlayerSelect: true,
 };
 
 const submitButtons = (w: ReturnType<typeof mount>) =>
-  w.findAll("ubutton-stub").filter((b) => b.attributes("type") === "submit");
+  w.findAll("u-button-stub").filter((b) => b.attributes("type") === "submit");
 
 describe("PlayerForm header buttons (spec 039)", () => {
   it("takes the id and hides Cancelar and the submit button with hideSubmit", () => {
