@@ -12,6 +12,7 @@ import GameFormHeader from "../../../../components/pages/admin/games/GameFormHea
 import PageLoading from "../../../../components/ui/PageLoading.vue";
 import { useAdminGamesStore } from "../../../../stores/admin-games.js";
 import { useGames } from "~/composables/useGames";
+import { useUnsavedChangesGuard } from "~/composables/useUnsavedChangesGuard";
 import { useAuthStore } from "~/stores/auth";
 import { useQueryParams } from "~/composables/useQueryParams";
 import { resolveReturnUrl } from "~/utils/returnUrl";
@@ -35,6 +36,8 @@ const gameId = route.params.id as string;
 const loading = ref(true);
 const saving = ref(false);
 const error = ref("");
+const dirty = ref(false);
+const guard = useUnsavedChangesGuard(dirty);
 
 const { t } = useI18n();
 const { updateGame, fetchGameById } = useGames();
@@ -78,6 +81,7 @@ async function handleSubmit(payload: GameFormData) {
 
     await updateGame(gameId, body);
 
+    guard.allowLeave();
     await router.push(
       resolveReturnUrl(queryParams.get("returnUrl"), "/admin/games"),
     );
@@ -91,6 +95,7 @@ async function handleSubmit(payload: GameFormData) {
 
 <template>
   <div class="space-y-4">
+    <UiUnsavedChangesModal :guard="guard" />
     <header class="mb-4">
       <UiBackButton to="/admin/games" label="Volvé a partidos" />
     </header>
@@ -112,6 +117,7 @@ async function handleSubmit(payload: GameFormData) {
     <div v-else>
       <GameForm
         :game="store.selectedGame"
+        v-model:dirty="dirty"
         @submit="handleSubmit"
         :error="error"
         :loading="saving"

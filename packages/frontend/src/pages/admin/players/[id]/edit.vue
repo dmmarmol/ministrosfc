@@ -11,6 +11,7 @@ import PlayerForm, {
 import GameFormHeader from "~/components/pages/admin/games/GameFormHeader.vue";
 import PlayerGamesPanel from "~/components/pages/admin/players/PlayerGamesPanel.vue";
 import { usePlayerGames } from "~/composables/usePlayerGames";
+import { useUnsavedChangesGuard } from "~/composables/useUnsavedChangesGuard";
 import { useQueryParams } from "~/composables/useQueryParams";
 import { resolveReturnUrl } from "~/utils/returnUrl";
 
@@ -72,6 +73,12 @@ const { limit, sort, rowsWithDrafts, pending: gamesPending, error: gamesError } 
 
 const loading = ref(false);
 const error = ref("");
+
+// Unsaved edits to the player fields or to any game row hold back navigation.
+const formDirty = ref(false);
+const guard = useUnsavedChangesGuard(
+  () => formDirty.value || games.dirty.value,
+);
 const returnTo = computed(() =>
   resolveReturnUrl(queryParams.get("returnUrl"), "/admin/players"),
 );
@@ -88,6 +95,7 @@ async function submit(data: PlayerFormData) {
   let body: FormData | PlayerFormData = data;
   if (!authStore.isAdmin) {
     if (!changedGames) {
+      guard.allowLeave();
       await router.push(returnTo.value);
       return;
     }
@@ -100,6 +108,7 @@ async function submit(data: PlayerFormData) {
   loading.value = true;
   try {
     await $api(`/api/v1/players/${id}`, { method: "PATCH", body });
+    guard.allowLeave();
     await router.push(returnTo.value);
   } catch (e: any) {
     // Drafts and form values stay as they are so the user can retry.
@@ -114,6 +123,7 @@ async function confirmDelete() {
   loading.value = true;
   try {
     await $api(`/api/v1/players/${id}`, { method: "DELETE" });
+    guard.allowLeave();
     await router.push(
       resolveReturnUrl(queryParams.get("returnUrl"), "/admin/players"),
     );
@@ -139,6 +149,8 @@ async function confirmDelete() {
       :loading="loading"
       :disabled="pending || !player"
     />
+
+    <UiUnsavedChangesModal :guard="guard" />
 
     <!-- Delete confirmation modal (admin only) -->
     <PlayerDeleteModal
@@ -175,6 +187,7 @@ async function confirmDelete() {
               :initial-data="initialFormData"
               :form-id="FORM_ID"
               hide-submit
+              v-model:dirty="formDirty"
               @submit="submit"
               :playerId="player.id"
             >

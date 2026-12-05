@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from "vue";
+import { useDirtyTracker } from "~/composables/useDirtyTracker";
 import { useJerseyAvailability } from "~/composables/useJerseyAvailability";
 import { useCmsCapabilities } from "~/composables/useCmsCapabilities";
 import UiPositionSelect from "~/components/ui/Position/Select.vue";
@@ -43,6 +44,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "submit", formData: PlayerFormData): void;
+  /** True while the form holds changes that were not saved (page unsaved-changes guard). */
+  (e: "update:dirty", dirty: boolean): void;
 }>();
 
 const { photoUploadsEnabled, load: loadAppConfig } = useCmsCapabilities();
@@ -63,6 +66,14 @@ const form = reactive({
   statusMode: PlayerStatusMode.AUTO as PlayerStatusMode,
 });
 
+const { dirty, rebase } = useDirtyTracker(() => ({
+  ...form,
+  photo: photoFile.value
+    ? [photoFile.value.name, photoFile.value.size, photoFile.value.lastModified]
+    : null,
+}));
+watch(dirty, (value) => emit("update:dirty", value));
+
 watch(
   () => props.initialData,
   (initial) => {
@@ -81,12 +92,14 @@ watch(
     if (initial.photo instanceof File) {
       photoFile.value = initial.photo;
       photoPreview.value = URL.createObjectURL(initial.photo);
+      rebase();
       return;
     }
 
     photoFile.value = null;
     photoPreview.value =
       typeof initial.photo === "string" ? initial.photo : null;
+    rebase();
   },
   { immediate: true, deep: true },
 );

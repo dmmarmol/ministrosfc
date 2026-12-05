@@ -15,6 +15,7 @@ import GameFormFields from "./GameFormFields.vue";
 import GameScoreFields from "./GameScoreFields.vue";
 import GameParticipantsFields from "./GameParticipantsFields.vue";
 import GameAddParticipant from "./GameAddParticipant.vue";
+import { useDirtyTracker } from "~/composables/useDirtyTracker";
 import { useOpponentTeams } from "~/composables/useOpponentTeams";
 import { useTournaments } from "~/composables/useTournaments";
 import {
@@ -47,6 +48,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: "submit", payload: GameFormData): void;
   (e: "create-team", payload: GameFormData, rows: LineupRow[]): void;
+  /** True while the form holds changes that were not saved (page unsaved-changes guard). */
+  (e: "update:dirty", dirty: boolean): void;
 }>();
 
 const { t } = useI18n();
@@ -125,6 +128,14 @@ const [teamsData, tournamentData] = await Promise.all([
   fetchOpponentTeams(),
   fetchTournaments(),
 ]);
+
+// Loaded values count as clean; whatever the user changes after this is not.
+const { dirty } = useDirtyTracker(() => ({
+  ...form,
+  expectedUpdatedAt: undefined,
+  participants: lineup.toPayload(),
+}));
+watch(dirty, (value) => emit("update:dirty", value), { immediate: true });
 
 const maxPlayers = computed(() =>
   typeof form.maxPlayers === "number" && Number.isFinite(form.maxPlayers)

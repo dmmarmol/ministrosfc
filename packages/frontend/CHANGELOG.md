@@ -32,6 +32,7 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Changed
 
+- Unsaved changes guard (`useDirtyTracker`, `useUnsavedChangesGuard`, `UiUnsavedChangesModal`): leaving the admin player edit page, the game edit page or the game creation page with unsaved changes asks for confirmation (modal for in-app navigation, the browser prompt when closing the tab). Reusable for other admin forms; see `docs/guides/UNSAVED_CHANGES.md`.
 - `UiStatField` (`ui/StatField.vue`): a number shown as plain text that becomes a bordered input when clicked (Enter stores; Escape or leaving the input drops it). At rest it has no border; the border shows on hover and focus, like `UiPlayerSelect`. The game form participants table and the admin player games table both use it, replacing `cellClickeableInput`, so editing works the same in both. The admin player games list is now a table with the game form's icon headers (⚽ Gol, 🎯 Asist., 🟨, 🟥); both tables read the four stats from one definition (`utils/participantStats.ts`).
 - `UiPositionSelect` has a `borderless` prop (no border or chevron until hovered, focused or open, via `utils/borderlessSelectUi.ts`, shared with `UiPlayerSelect`); both participants tables use it.
 - `UiPlayerSelect` shows no border and no chevron until it is hovered, focused or open (admin only: the game form "Anotar jugador" and the player form "Invitado por").

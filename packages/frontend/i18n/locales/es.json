@@ -111,6 +111,12 @@
     "volve": "Volvé",
     "vs": "vs {name}"
   },
+  "unsavedChanges": {
+    "titulo": "¿Salir sin guardar?",
+    "descripcion": "Tenés cambios sin guardar. Si salís ahora, se van a perder.",
+    "salir": "Salir sin guardar",
+    "seguir": "Seguir editando"
+  },
   "confirmationModal": {
     "procesando": "Procesando..."
   },

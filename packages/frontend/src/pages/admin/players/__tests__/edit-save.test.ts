@@ -25,6 +25,7 @@ vi.mock("nuxt/app", async () => {
 vi.mock("vue-router", () => ({
   useRoute: () => ({ params: { id: "p1" } }),
   useRouter: () => ({ push: mocks.push }),
+  onBeforeRouteLeave: vi.fn(),
 }));
 vi.mock("~/stores/auth", () => ({ useAuthStore: () => mocks.auth }));
 vi.mock("~/composables/useQueryParams", () => ({
@@ -94,7 +95,7 @@ async function mountPage() {
     {
       attachTo: document.body,
       global: {
-        stubs: { UButton, UiBackButton: true, UiLoadingOverlay: true, PlayerDeleteModal: true, NuxtLink: true },
+        stubs: { UButton, UiUnsavedChangesModal: true, UiBackButton: true, UiLoadingOverlay: true, PlayerDeleteModal: true, NuxtLink: true },
       },
     },
   );
