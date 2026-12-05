@@ -22,7 +22,7 @@ description: "Task list for 039-admin-games-played-by-player"
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline is green before changing anything: `npm run gen:prisma` then `npm test --workspace @ministrosfc/shared`, `npm test --workspace @ministrosfc/cms -- player` and `npm test --workspace @ministrosfc/frontend -- admin/players`; note any failure that already exists so it is not blamed on this feature
+- [ ] T001 Confirm the baseline is green before changing anything: `npm run gen:prisma` then `npm test --workspace @ministrosfc/shared`, `npm test --workspace @ministrosfc/cms -- player` and `npm test --workspace @ministrosfc/frontend -- admin/players`; note any failure that already exists so it is not blamed on this feature. **Open: the test suites were not run locally (CI runs them, per the owner); nothing to compare against yet.**
 
 ---
 
@@ -143,11 +143,11 @@ description: "Task list for 039-admin-games-played-by-player"
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T044 [P] Run the full gates: `npm run test:all`, `npm run build:all`, and `npm run lint:all` compared with the baseline from T001 (new lint errors only); check coverage of new files is at least 80%
+- [ ] T044 [P] Run the full gates: `npm run test:all`, `npm run build:all`, and `npm run lint:all` compared with the baseline from T001 (new lint errors only); check coverage of new files is at least 80%. **Done locally: `build:all` passes; `lint:all` reports no errors in any file this branch changed (the existing errors predate it). Open: `test:all` and the coverage check are left to CI.**
 - [X] T045 [P] Update changelogs: root `CHANGELOG.md` `[Unreleased]` (Added: games list on the admin player page, per-game edits, single save, "Cantidad"/order controls; Fixed: players list status filter), and `packages/cms/CHANGELOG.md`, `packages/frontend/CHANGELOG.md`, `packages/shared/CHANGELOG.md` with their parts
 - [X] T046 [P] Document the endpoint in `cms/docs/API_ARCHITECTURE_OVERVIEW.md` (new `GET /players/:id/games`, `games` field and role split on `PATCH /players/:id`) and mention the new components in `docs/` only if a guide already lists admin player components
-- [ ] T047 Walk through every scenario in `specs/039-admin-games-played-by-player/quickstart.md` with Claude in Chrome against `https://localhost.ministrosfc.com:5103` (the user signs in; read-only unless a scenario needs an edit; clean up any `QA Temp ...` records) and tick the result
-- [ ] T048 Mark the tasks done in this file and re-run `/speckit.analyze` if the plan changed during implementation
+- [x] T047 Walk through every scenario in `specs/039-admin-games-played-by-player/quickstart.md` with Claude in Chrome against `https://localhost.ministrosfc.com:5103` (the user signs in; read-only unless a scenario needs an edit; clean up any `QA Temp ...` records) and tick the result. **Walked on 2026-12-05 against the dev database; scenarios 1 (except the pending/declined check), 2, 3, 4, 5, 6, 8, 9, 11 and 12 pass; 7 (stop the CMS) and 10 (editor role, no editor account) were not run; every edited value was restored. Scenario 12 found a bug (saving games did not clear the cached statistics), fixed in `PlayerService.afterGameChanges` and re-verified.**
+- [x] T048 Mark the tasks done in this file and re-run `/speckit.analyze` if the plan changed during implementation. **Marked; the plan did not change (the unsaved-changes guard and the shared UI pieces were added on top, documented in `docs/guides/UNSAVED_CHANGES.md`).**
 
 ---
 

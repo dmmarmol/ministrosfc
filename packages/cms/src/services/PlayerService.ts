@@ -17,6 +17,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "../config/database";
 import { PlayerStatusService } from "./PlayerStatusService";
+import { StatisticsService } from "./StatisticsService";
 import type { PlayerStatusChange } from "../types/players";
 import { getRedisClient, redisKeys } from "../config/redis";
 import { logger } from "../utils/logger";
@@ -240,7 +241,11 @@ export const PlayerService = {
         if (photoUrl) deletePlayerPhoto(photoUrl).catch(() => {});
         throw err;
       }
-      await PlayerService.afterGameChanges(plannedGames.completedChanged);
+      await PlayerService.afterGameChanges(
+        id,
+        plannedGames.completedChanged,
+        plannedGames.tournamentIds,
+      );
     } else {
       updated = await PlayerModel.update(id, playerData);
     }
@@ -281,6 +286,7 @@ export const PlayerService = {
           select: {
             id: true,
             status: true,
+            tournamentId: true,
             homeTeamScore: true,
             participants: {
               select: { id: true, playerId: true, goalsScored: true },
@@ -293,6 +299,7 @@ export const PlayerService = {
 
     const changes: { participantId: string; data: Prisma.GameParticipantUpdateInput }[] = [];
     let completedChanged = false;
+    const tournamentIds = new Set<string>();
     for (const change of games) {
       const row = byGame.get(change.gameId);
       if (!row) {
@@ -322,14 +329,26 @@ export const PlayerService = {
       if (change.redCards !== undefined) data.redCards = change.redCards;
       changes.push({ participantId: row.id, data });
       if (row.game.status === GameStatus.COMPLETED) completedChanged = true;
+      if (row.game.tournamentId) tournamentIds.add(row.game.tournamentId);
     }
-    return { changes, completedChanged };
+    return { changes, completedChanged, tournamentIds: [...tournamentIds] };
   },
 
-  /** Same side effects as a game edit: statuses (COMPLETED games) and caches. */
-  async afterGameChanges(completedChanged: boolean) {
+  /**
+   * Same side effects as a game edit: statuses (COMPLETED games) and caches,
+   * including the cached statistics of the player and of the games' tournaments.
+   */
+  async afterGameChanges(
+    playerId: string,
+    completedChanged: boolean,
+    tournamentIds: string[] = [],
+  ) {
     if (completedChanged) {
       await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
+    await StatisticsService.invalidateCacheFor(playerId);
+    for (const tournamentId of tournamentIds) {
+      await StatisticsService.invalidateCacheFor(undefined, tournamentId);
     }
     const redis = getRedisClient();
     try {
