@@ -11,6 +11,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `GamesSort`, `PlayerGameRow`, `PlayerGamesQuery`, `PlayerGameUpdate`, `PlayerGamesResponse` and `PLAYER_GAME_STAT_MAX` (99) for the games played by a player (spec 039).
+
 - `GameListQuery.year` (UTC calendar year of the game date); `PaginationMeta.limit` is `number | null` (`null` when the request sent no `limit`).
 
 - `GameParticipantInput`, and `validateGameLineup` with `GameLineupIssue` (duplicate player, over the cap, goals without a team score, player goals above the team score) shared by the admin form and the CMS.
