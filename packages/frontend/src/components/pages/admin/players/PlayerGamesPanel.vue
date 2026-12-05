@@ -25,7 +25,7 @@ const { t } = useI18n();
 
 <template>
   <section
-    class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm"
+    class="overflow-hidden rounded-xl border border-gray-100 bg-surface shadow-sm"
     data-testid="player-games-panel"
     :aria-label="t('adminPlayerGames.titulo')"
   >

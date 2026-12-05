@@ -58,10 +58,10 @@ const mountPanel = (props: Record<string, unknown> = {}) =>
   });
 
 describe("PlayerGamesPanel", () => {
-  it("is a white box with the filters heading above the rows", () => {
+  it("is a surface box with the filters heading above the rows", () => {
     const w = mountPanel({ rows: [row("g1", "Uno")] });
     const box = w.get("[data-testid=player-games-panel]");
-    expect(box.classes()).toContain("bg-white");
+    expect(box.classes()).toContain("bg-surface");
     const html = box.html();
     expect(html.indexOf("gamesLimit")).toBeLessThan(html.indexOf("player-game-g1"));
   });
