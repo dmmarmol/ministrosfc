@@ -31,6 +31,16 @@ permissions:
   contents: read
 
 jobs:
+  # DEV is switched off (its Fly machines were destroyed), so the automatic seed that follows a
+  # develop deploy or reset has nothing to SSH into. Manual runs still work (production, or
+  # development once it is brought back).
+  dev-off-notice:
+    name: Skip automatic seed (DEV is off)
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice title=DEV seed skipped::The development environment is switched off, so the automatic admin seed was skipped."
+
   seed-admin:
     name: Seed admin user in CMS DB
     # Execution model:
@@ -47,13 +57,7 @@ jobs:
     #
     #   Credentials (ADMIN_EMAIL, ADMIN_PASSWORD) are injected as env vars
     #   at runtime — they are never written to disk or logged.
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'workflow_run' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == 'develop'
-      )
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # workflow_dispatch -> selected environment; workflow_run -> development
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'development' }}

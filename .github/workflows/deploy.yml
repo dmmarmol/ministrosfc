@@ -65,6 +65,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # DEV is switched off to avoid Fly.io costs (its machines were destroyed). While "false", every
+  # development run skips tests and deploys and only prints a notice. Set to "true" and run a
+  # development deploy to bring DEV back (the apps, secrets and IPs still exist on Fly).
+  DEV_DEPLOYS_ENABLED: "false"
+
 jobs:
   decide:
     name: Decide what to deploy
@@ -105,6 +111,10 @@ jobs:
             exit 1
           fi
           echo "environment=$env_name" >> "$GITHUB_OUTPUT"
+          if [[ "$env_name" == "development" && "$DEV_DEPLOYS_ENABLED" != "true" ]]; then
+            echo "::notice title=DEV deployments skipped::The development environment is switched off (no Fly machines, to avoid costs). Nothing was tested or deployed. Set DEV_DEPLOYS_ENABLED to \"true\" in .github/workflows/deploy.yml to bring it back."
+            echo "dev_off=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Find the last successful deployment on this branch
         id: base
@@ -133,12 +143,15 @@ jobs:
       - name: Pick apps to deploy
         id: pick
         env:
+          DEV_OFF: ${{ steps.target.outputs.dev_off }}
           EVENT_NAME: ${{ github.event_name }}
           APPS_INPUT: ${{ inputs.apps }}
           CHANGED_CMS: ${{ steps.changes.outputs.cms }}
           CHANGED_FRONTEND: ${{ steps.changes.outputs.frontend }}
         run: |
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [[ "$DEV_OFF" == "true" ]]; then
+            cms=false; frontend=false
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             cms=false; frontend=false
             [[ "$APPS_INPUT" == "both" || "$APPS_INPUT" == "cms" ]] && cms=true
             [[ "$APPS_INPUT" == "both" || "$APPS_INPUT" == "frontend" ]] && frontend=true

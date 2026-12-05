@@ -22,6 +22,8 @@ Traffic: browser → frontend (SSR) → CMS (`NUXT_PUBLIC_API_BASE_URL`) → Neo
 
 ## 2. Environments
 
+> **DEV is switched off.** Its Fly machines were destroyed to stop billing (only PRO runs). The DEV apps, secrets and IPs still exist, and the DEV workflows skip with a notice (`DEV_DEPLOYS_ENABLED: "false"` in `deploy.yml`; the automatic admin seed is skipped too). To bring DEV back, set the flag to `"true"`, restore the `if:` of the `seed-admin` job in `seed-cms-admin.yml` to also run after `workflow_run` on `develop`, and run a development deploy (it creates the machines).
+
 | | DEV | PRO |
 |---|---|---|
 | Fly apps | `ministrosfc-cms-dev`, `ministrosfc-frontend-dev` | `ministrosfc-cms`, `ministrosfc-frontend` |
