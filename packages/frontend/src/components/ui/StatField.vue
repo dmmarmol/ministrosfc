@@ -43,6 +43,13 @@ const shown = computed(() => {
   return Number(raw.value) ? raw.value : props.emptyText;
 });
 
+// One 1px border while editing (the theme adds a 2px focus ring on top of its own ring, and the sheet world a 3px outline, hence `outline-none!`).
+const inputUi = computed(() => ({
+  base: props.invalid
+    ? "focus-visible:ring-1 outline-none!"
+    : "ring-1 ring-inset ring-inverted focus:ring-1 focus-visible:ring-1 focus-visible:ring-inverted outline-none!",
+}));
+
 function start() {
   draft.value = raw.value;
   editing.value = true;
@@ -78,6 +85,7 @@ function onBlur() {
     :max="max"
     :step="step"
     :color="invalid ? 'error' : undefined"
+    :ui="inputUi"
     :aria-label="ariaLabel"
     autofocus
     @update:model-value="draft = String($event ?? '')"
@@ -88,7 +96,7 @@ function onBlur() {
     v-else
     role="button"
     tabindex="0"
-    class="editable-cell inline-block min-w-8 cursor-pointer rounded px-2 py-1 text-center transition-colors hover:bg-elevated focus-visible:outline-none"
+    class="editable-cell inline-block min-w-8 cursor-pointer rounded px-2 py-1 text-center transition-colors hover:bg-elevated focus-visible:outline-none!"
     :class="
       invalid
         ? 'ring-1 ring-inset ring-error'

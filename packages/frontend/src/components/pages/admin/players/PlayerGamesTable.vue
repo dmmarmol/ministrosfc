@@ -104,7 +104,7 @@ const columns: ColumnDef<PlayerGameViewRow>[] = [
           { title: t(stat.labelKey) },
           stat.shortKey ? `${stat.icon} ${t(stat.shortKey)}` : stat.icon,
         ),
-      meta: { class: { th: "text-xs", td: "text-center" } },
+      meta: { class: { th: "text-xs text-center", td: "text-center" } },
       cell: ({ row }) =>
         h(StatField, {
           type: "number",

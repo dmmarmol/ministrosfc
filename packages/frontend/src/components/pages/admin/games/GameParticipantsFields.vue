@@ -153,7 +153,7 @@ const columns: ColumnDef<GameParticipantRow>[] = [
       ),
       title: t(stat.labelKey),
       enableSorting: true,
-      meta: { class: { th: "text-xs", td: "text-center" } },
+      meta: { class: { th: "text-xs text-center", td: "text-center" } },
       cell: ({ row }) => statCell(stat.field, row.original, stat.emptyText),
     }),
   ),
