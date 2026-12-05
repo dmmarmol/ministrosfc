@@ -91,26 +91,68 @@ describe("PlayerGameRow", () => {
     expect(w.emitted("update:draft")).toEqual([[{ position: "GK" }], [{ position: null }]]);
   });
 
-  it("renders four whole-number inputs from 0", () => {
+  const statInput = async (w: ReturnType<typeof mountRow>, field: string) => {
+    await w.get(`[data-testid=stat-${field}]`).trigger("click");
+    return w.get(`[data-testid=stat-${field}]`);
+  };
+
+  it("shows the four stats as plain text, with no input until one is clicked", () => {
     const w = mountRow();
-    for (const field of ["goalsScored", "assists", "yellowCards", "redCards"]) {
-      const input = w.get(`[data-testid=stat-${field}]`);
-      expect(input.attributes("min")).toBe("0");
-      expect(input.attributes("step")).toBe("1");
-    }
-    expect((w.get("[data-testid=stat-goalsScored]").element as HTMLInputElement).value).toBe("2");
+    expect(w.find("input").exists()).toBe(false);
+    expect(w.get("[data-testid=stat-goalsScored]").text()).toBe("2");
+    expect(w.get("[data-testid=stat-yellowCards]").text()).toBe("1");
   });
 
-  it("emits an integer for a valid change", async () => {
+  it("opens a whole-number input from 0 when a stat is clicked", async () => {
     const w = mountRow();
-    await w.get("[data-testid=stat-assists]").setValue("3");
+    const input = await statInput(w, "goalsScored");
+    expect(input.attributes("min")).toBe("0");
+    expect(input.attributes("step")).toBe("1");
+    expect((input.element as HTMLInputElement).value).toBe("2");
+  });
+
+  it("emits an integer when Enter stores the change", async () => {
+    const w = mountRow();
+    const input = await statInput(w, "assists");
+    await input.setValue("3");
+    await input.trigger("keydown", { key: "Enter" });
     expect(w.emitted("update:draft")).toEqual([[{ assists: 3 }]]);
+  });
+
+  it("keeps the change when the input loses focus", async () => {
+    const w = mountRow();
+    const input = await statInput(w, "redCards");
+    await input.setValue("1");
+    await input.trigger("blur");
+    expect(w.emitted("update:draft")).toEqual([[{ redCards: 1 }]]);
   });
 
   it("emits null for an empty input", async () => {
     const w = mountRow();
-    await w.get("[data-testid=stat-goalsScored]").setValue("");
+    const input = await statInput(w, "goalsScored");
+    await input.setValue("");
+    await input.trigger("blur");
     expect(w.emitted("update:draft")).toEqual([[{ goalsScored: null }]]);
+  });
+
+  it("puts the position and the four stats in one line below the title line", () => {
+    const w = mountRow();
+    const fields = w.get("[data-testid=position]").element.closest("div")!;
+    expect(fields.classList.contains("items-baseline")).toBe(true);
+    for (const field of ["goalsScored", "assists", "yellowCards", "redCards"]) {
+      expect(fields.contains(w.get(`[data-testid=stat-${field}]`).element)).toBe(true);
+    }
+    const title = w.get("a").element.parentElement!;
+    expect(title.contains(fields)).toBe(false);
+    expect(
+      title.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("marks an invalid stat with an error border", () => {
+    const w = mountRow({ goalsScored: -1 });
+    expect(w.get("[data-testid=stat-goalsScored]").classes()).toContain("ring-error");
+    expect(w.get("[data-testid=stat-assists]").classes()).not.toContain("ring-error");
   });
 
   it.each([{ goalsScored: -1 }, { goalsScored: 1.5 }, { assists: null }])(

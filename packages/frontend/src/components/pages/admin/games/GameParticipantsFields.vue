@@ -4,7 +4,6 @@ import { PlayerType, type Position } from "@ministrosfc/shared";
 import type { ColumnDef, ColumnSort } from "~/types/table.js";
 import {
   cellButton,
-  cellClickeableInput,
   cellJerseyNumber,
   cellLink,
   cellName,
@@ -15,6 +14,7 @@ import {
   useInjectedGameLineup,
   type LineupStatKey,
 } from "~/composables/useGameLineup";
+import StatField from "~/components/ui/StatField.vue";
 import ParticipantPositionCell from "./ParticipantPositionCell.vue";
 
 /**
@@ -41,12 +41,14 @@ type GameParticipantRow = {
 const lineup = useInjectedGameLineup();
 
 function statCell(key: LineupStatKey, row: GameParticipantRow, empty = "0") {
-  const value: number = row[key];
-  const children = cellName(value ? value.toString() : empty);
-  return cellClickeableInput(children, (nextValue) => {
-    const numericValue = Number(nextValue);
-    if (nextValue.trim() === "" || Number.isNaN(numericValue)) return;
-    lineup.setStat(row.playerId, key, numericValue);
+  return h(StatField, {
+    modelValue: row[key],
+    emptyText: empty,
+    onCommit: (nextValue: string) => {
+      const numericValue = Number(nextValue);
+      if (nextValue.trim() === "" || Number.isNaN(numericValue)) return;
+      lineup.setStat(row.playerId, key, numericValue);
+    },
   });
 }
 

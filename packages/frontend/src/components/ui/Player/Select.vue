@@ -2,7 +2,8 @@
 /**
  * Searchable player dropdown. Each option shows the player's name on the left
  * and the player's status badge at the far right; players without a status
- * show only the name. The closed field shows the selected name only.
+ * show only the name. The closed field shows the selected name only, with no
+ * border and no chevron until it is hovered, focused or open.
  *
  * Reusable: with no `items` it loads the club's players itself (every status
  * by default, or the one in `status`), so a consumer only places it and binds
@@ -111,6 +112,23 @@ const selectedPlayer = computed<PlayerItem | null>(() => {
   );
 });
 
+// Looks like plain text until it is hovered, focused or open: only then do the
+// border and the down chevron appear (same feel as the editable stats cells).
+const selectUi = {
+  content: "min-w-fit sheet-portal",
+  base: [
+    "justify-between bg-transparent ring-transparent",
+    "hover:bg-elevated hover:ring-accented",
+    "focus-visible:ring-primary data-[state=open]:ring-primary",
+  ].join(" "),
+  trailingIcon: [
+    "opacity-0 transition-opacity",
+    "group-hover:opacity-100 group-focus-visible:opacity-100",
+    "group-data-[state=open]:opacity-100",
+  ].join(" "),
+  item: "items-center",
+};
+
 function handleUpdate(value: unknown) {
   emit("update:modelValue", resolveSelectedValue(value) ?? "");
 }
@@ -127,7 +145,7 @@ function handleUpdate(value: unknown) {
     :disabled="disabled"
     :placeholder="placeholder"
     :search-input="{ placeholder, icon: 'i-lucide-search' }"
-    :ui="{ content: 'min-w-fit sheet-portal', base: 'justify-between', item: 'items-center' }"
+    :ui="selectUi"
   >
     <template #default>
       <span v-if="selectedPlayer" class="truncate">{{
