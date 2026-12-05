@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LimitSelect from "~/components/ui/LimitSelect.vue";
 import YearSelect from "~/components/ui/YearSelect.vue";
 
 /** The schedule's filter bar: Rival, Cantidad (how many games) and Año. */
@@ -29,15 +30,7 @@ const { t } = useI18n();
       </select>
     </label>
 
-    <label class="block" for="limit">
-      <span class="sheet-label">{{ t("schedule.cantidad") }}</span>
-      <select id="limit" v-model="limit" class="sheet-field mt-1">
-        <option value="25">25</option>
-        <option value="50">50</option>
-        <option value="100">100</option>
-        <option value="ALL">{{ t("common.todos") }}</option>
-      </select>
-    </label>
+    <LimitSelect id="limit" v-model="limit" />
 
     <YearSelect id="year" v-model="year" :years="years" />
   </div>

@@ -29,10 +29,15 @@ const props = withDefaults(
     initialData?: Partial<PlayerFormData>;
     submitLabel?: string;
     playerId?: string;
+    /** `id` of the <form>, so a button outside it can submit it (spec 039). */
+    formId?: string;
+    /** The page shows Cancelar and the save button elsewhere (page header). */
+    hideSubmit?: boolean;
   }>(),
   {
     initialData: () => ({}),
     submitLabel: "Crear Jugador",
+    hideSubmit: false,
   },
 );
 
@@ -131,6 +136,7 @@ async function handleSubmit() {
 </script>
 <template>
   <form
+    :id="formId"
     class="bg-surface rounded-xl shadow-sm border border-gray-100 p-6 space-y-4"
     @submit.prevent="handleSubmit"
   >
@@ -254,12 +260,14 @@ async function handleSubmit() {
     </div>
     <div class="flex justify-end w-full gap-3 pt-2">
       <slot name="buttons"></slot>
-      <UButton to="/admin/players" variant="outline" color="neutral" size="xl"
-        >Cancelar</UButton
-      >
-      <UButton type="submit" variant="solid" color="primary" size="xl">
-        {{ props.submitLabel }}
-      </UButton>
+      <template v-if="!hideSubmit">
+        <UButton to="/admin/players" variant="outline" color="neutral" size="xl"
+          >Cancelar</UButton
+        >
+        <UButton type="submit" variant="solid" color="primary" size="xl">
+          {{ props.submitLabel }}
+        </UButton>
+      </template>
     </div>
   </form>
 </template>

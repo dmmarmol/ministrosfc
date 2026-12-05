@@ -644,5 +644,28 @@
     "noData": "En este momento no puedes ver datos porque estás sin conexión",
     "notice": "Sin conexión: los datos que ves pueden no estar actualizados.",
     "retry": "Reintentar"
+  },
+  "adminPlayerGames": {
+    "titulo": "Partidos jugados",
+    "vacio": "Este jugador todavía no confirmó ningún partido.",
+    "cargando": "Cargando partidos…",
+    "error": "No se pudieron cargar los partidos. Intentá de nuevo.",
+    "orden": "Orden",
+    "masRecientes": "Más recientes primero",
+    "masAntiguos": "Más antiguos primero",
+    "goles": "Goles",
+    "asistencias": "Asistencias",
+    "amarillas": "Amarillas",
+    "rojas": "Rojas",
+    "posicion": "Posición",
+    "sinPosicion": "Posición habitual",
+    "contraRival": "vs {name}",
+    "statEntera": "Ingresá un número entero de 0 a {max}.",
+    "soloLectura": "Solo un administrador puede cambiar los datos del jugador."
+  },
+  "adminPlayerForm": {
+    "tituloEditar": "Editar Jugador",
+    "guardarCambios": "Guardá los cambios",
+    "errorGuardar": "No se pudo guardar el jugador."
   }
 }

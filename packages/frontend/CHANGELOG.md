@@ -13,6 +13,9 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Added
 
+- Admin player edit (spec 039): `PlayerGamesPanel` (white box), `PlayerGamesFilters` ("Cantidad" and order), `PlayerGameRow` (game link, `UiPositionSelect`, four stat inputs) and `usePlayerGames` (list from `GET /players/:id/games`, `limit` and `sort` in the URL, pending edits kept apart from the fetched rows and sent as one `games` field). `UiLimitSelect` (`ui/LimitSelect.vue`) is the "Cantidad" select shared with the schedule filters.
+- `PlayerForm` takes `formId` and `hideSubmit`; the edit page uses `GameFormHeader` for Cancelar and Guardá los cambios and saves the player and the games with one request. Editors see the player fields read-only and can only save the games.
+
 - Installable app and offline support (spec 038): `@vite-pwa/nuxt` 2.0.5, web app manifest and icon set, `service-worker/` (rules, handlers, generated offline page), `usePwaInstall()` with `plugins/pwa.client.ts`, `UiInstallBanner` on the home page (15-day cooldown in the `mfc-settings` cookie, new key `installBannerDismissedAt`), `UiOfflineNotice` and `useOnlineStatus()`; `usePublicSettings()` asks the worker to forget stored statistics when they stop being public; `webmanifest` exempt from rate limiting and the robots tag; `npm run test:e2e:pwa`.
 
 - `seo-rules.ts`, `server/utils/robots-tag.ts` and `useRobotsMeta()`: default-closed indexing (`X-Robots-Tag` on every response plus the robots meta tag), allowlist `/schedule` and `/tournaments`; `bot-protection` middleware now sets the header in production too (spec 037).
@@ -38,6 +41,8 @@ For project-level release notes covering all packages, see the root [CHANGELOG.m
 
 ### Fixed
 
+- Admin players list showed "No se encontraron jugadores." after a direct load or refresh: it asked for `extend`, which needs the sign-in token that the server render does not have. It now makes one public request for every player (`status=ALL`, no `extend`), resolves "Invitado por" from the same list and applies the status filter in the page, so it renders on the server again and changing the status needs no request. The player games list on the edit page is private and loads in the browser.
+- Admin players list: the status filter always sends `status`, so "Todos los estados" (`ALL`) lists inactive players too instead of the CMS default (active only).
 - `/statistics/top-scorers`: choosing "Todos" in the player-status filter kept the status (`ALL`) instead of a second request resetting it to "Activos"; the page now binds to the URL filter directly.
 - Picking a player on `admin/games/create` did nothing because there is no game yet; the pick now adds a row, and a failed save keeps everything that was picked (the edit form no longer unmounts while saving).
 - Signed-out visitors can open the detail page of any player, active or inactive; the page no longer redirects them to `/roster`. The roster and its filters are unchanged.
