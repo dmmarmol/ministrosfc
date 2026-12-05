@@ -144,29 +144,52 @@ beforeEach(() => {
 });
 
 describe("admin players filters in the URL", () => {
-  it("shows every player with no params", async () => {
+  it("shows every player with no params, from one public request for all statuses", async () => {
     await mountPage();
     expect(shown).toHaveLength(2);
-    expect(lastQuery().status).toBeUndefined();
+    const query = lastQuery();
+    expect(query.status).toBe("ALL");
+    // `extend` needs the token, which the server render lacks
+    expect(query.extend).toBeUndefined();
   });
 
-  it("populates all three controls and the list from the URL", async () => {
-    route.query = { statusFilter: "INACTIVE", search: "bob", posFilter: "CF" };
+  it("resolves the inviter name from the same list", async () => {
+    apiMock.mockResolvedValue({
+      data: [
+        { ...rows[0], id: "1", invitedById: "2" },
+        { ...rows[1], id: "2", invitedById: null },
+        { ...rows[1], id: "3", invitedById: "unknown" },
+      ],
+    });
+    await mountPage();
+    const byId = Object.fromEntries((shown as any[]).map((p) => [p.id, p.invitedByName]));
+    expect(byId).toEqual({ "1": "Bob Ruiz", "2": null, "3": null });
+  });
+
+  it("populates all three controls and filters the list from the URL", async () => {
+    route.query = { statusFilter: "INACTIVE", search: "bob", posFilter: "GK" };
     const w = await mountPage();
     expect((w.get("#search").element as HTMLInputElement).value).toBe("bob");
     expect((w.get("#statusFilter").element as HTMLSelectElement).value).toBe("INACTIVE");
-    expect((w.get("#posFilter").element as HTMLSelectElement).value).toBe("CF");
-    expect(lastQuery().status).toBe("INACTIVE");
+    expect(shown).toHaveLength(1);
+    expect(lastQuery().status).toBe("ALL");
   });
 
-  it("writes the status and removes it on Todos", async () => {
+  it("filters by status without another request, and Todos brings everyone back", async () => {
     const w = await mountPage();
+    apiMock.mockClear();
     await w.get("#statusFilter").setValue("ACTIVE");
     await flushPromises();
     expect(route.query.statusFilter).toBe("ACTIVE");
+    expect((shown as any[]).map((p) => p.id)).toEqual(["1"]);
+    await w.get("#statusFilter").setValue("INACTIVE");
+    await flushPromises();
+    expect((shown as any[]).map((p) => p.id)).toEqual(["2"]);
     await w.get("#statusFilter").setValue("ALL");
     await flushPromises();
     expect(route.query.statusFilter).toBeUndefined();
+    expect(shown).toHaveLength(2);
+    expect(apiMock).not.toHaveBeenCalled();
   });
 
   it("writes the position and filters the list", async () => {

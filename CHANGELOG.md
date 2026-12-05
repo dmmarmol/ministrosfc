@@ -15,6 +15,15 @@ Per-package history is maintained in each package's own changelog:
 
 ## [Unreleased]
 
+### Added
+
+- Admin player edit (spec 039): a "Partidos jugados" box next to the form (below it on small screens) lists the games the player confirmed, newest first, with a link to each game, the position played and goals, assists, yellow and red cards, all editable. "Cantidad" (25, 50, 100, Todos) and an order dropdown (newest or oldest first) sit in the box heading and live in the URL.
+- Cancelar and Guardá los cambios moved to the top right of the player edit page, as in the game form. One save stores the player and every changed game together, or nothing at all; Cancelar discards the edits. The creation page is unchanged.
+
+### Fixed
+
+- Admin players list: "Todos los estados" now lists active and inactive players (it only loaded active ones).
+
 ---
 
 ## [1.4.0] - 2026-12-04

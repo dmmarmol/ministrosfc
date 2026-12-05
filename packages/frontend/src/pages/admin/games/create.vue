@@ -8,6 +8,7 @@ import type { LineupRow } from "~/composables/useGameLineup";
 import { toISOWithOffset, type GameCreatePayload } from "@ministrosfc/shared";
 import { useGames } from "~/composables/useGames";
 import { useQueryParams } from "~/composables/useQueryParams";
+import { useUnsavedChangesGuard } from "~/composables/useUnsavedChangesGuard";
 import { resolveReturnUrl } from "~/utils/returnUrl";
 import {
   consumeGameCreationDraft,
@@ -31,6 +32,8 @@ const queryParams = useQueryParams();
 const loading = ref(false);
 const error = ref("");
 const initialDraft = ref<GameCreationDraft | null>(null);
+const dirty = ref(false);
+const guard = useUnsavedChangesGuard(dirty);
 
 onMounted(() => {
   initialDraft.value = consumeGameCreationDraft();
@@ -42,6 +45,8 @@ async function handleCreateTeam(payload: GameFormData, rows: LineupRow[]) {
     participants: rows,
     returnUrl: initialDraft.value?.returnUrl ?? queryParams.get("returnUrl"),
   });
+  // The form is kept as a draft, so leaving for the team form loses nothing.
+  guard.allowLeave();
   await router.push(
     "/admin/teams/create?returnUrl=%2Fadmin%2Fgames%2Fcreate",
   );
@@ -69,6 +74,7 @@ async function handleSubmit(payload: GameFormData) {
 
     await createGame(body);
 
+    guard.allowLeave();
     await router.push(
       resolveReturnUrl(
         initialDraft.value?.returnUrl ?? queryParams.get("returnUrl"),
@@ -85,6 +91,7 @@ async function handleSubmit(payload: GameFormData) {
 
 <template>
   <div>
+    <UiUnsavedChangesModal :guard="guard" />
     <header class="mb-4">
       <UiBackButton to="/admin/games" label="Volvé a partidos" />
     </header>
@@ -96,6 +103,7 @@ async function handleSubmit(payload: GameFormData) {
 
     <GameForm
       :initial-draft="initialDraft"
+      v-model:dirty="dirty"
       @submit="handleSubmit"
       @create-team="handleCreateTeam"
       :error="error"

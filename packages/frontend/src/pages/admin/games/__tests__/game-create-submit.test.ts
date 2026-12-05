@@ -15,10 +15,12 @@ const { createGame, updateGame, push, queryGet, store, auth } = vi.hoisted(() =>
 vi.mock("nuxt/app", () => ({
   useHead: vi.fn(),
   useRouter: () => ({ push }),
+  onBeforeRouteLeave: vi.fn(),
 }));
 vi.mock("vue-router", () => ({
   useRoute: () => ({ params: { id: "g1" }, query: {} }),
   useRouter: () => ({ push }),
+  onBeforeRouteLeave: vi.fn(),
 }));
 vi.mock("~/composables/useGames", () => ({
   useGames: () => ({
@@ -93,7 +95,7 @@ vi.mock("../../../../components/pages/admin/games/GameFormHeader.vue", async () 
   const { defineComponent, h } = await import("vue");
   return { default: defineComponent({ name: "GameFormHeader", setup: () => () => h("div") }) };
 });
-const stubs = { UiBackButton: true };
+const stubs = { UiBackButton: true, UiUnsavedChangesModal: true };
 function mockPayload() {
   return payload;
 }

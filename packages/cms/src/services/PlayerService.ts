@@ -6,13 +6,32 @@ import {
 } from "../utils/object-storage";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
-import { PlayerType, PlayerStatus, PlayerStatusMode } from "@prisma/client";
+import {
+  PlayerType,
+  PlayerStatus,
+  PlayerStatusMode,
+  GameStatus,
+  ConfirmationStatus,
+  type Prisma,
+  type Role,
+} from "@prisma/client";
 import { prisma } from "../config/database";
 import { PlayerStatusService } from "./PlayerStatusService";
+import { StatisticsService } from "./StatisticsService";
 import type { PlayerStatusChange } from "../types/players";
 import { getRedisClient, redisKeys } from "../config/redis";
 import { logger } from "../utils/logger";
-import { Player, PlayerCreateDTO } from "@ministrosfc/shared";
+import {
+  Player,
+  PlayerCreateDTO,
+  OPTION_FILTER_ALL,
+  type PlayerGameRow,
+  type PlayerGamesResponse,
+  type PlayerGameUpdate,
+} from "@ministrosfc/shared";
+import { GameParticipantModel } from "../models/GameParticipant";
+import type { PlayerGamesQueryInput } from "../types/players";
+import { assertParticipantsEditable, assertValidLineup } from "./lineupRules";
 
 const CACHE_TTL_SECONDS = 600; // 10 minutes
 const PLAYER_LIST_CACHE_VERSION = "v5"; // v5: adds currentPosition
@@ -122,11 +141,23 @@ export const PlayerService = {
       statusMode?: PlayerStatusMode;
     },
     photoFile?: UploadedFile,
+    options: { games?: PlayerGameUpdate[]; role?: Role } = {},
   ) {
     const existing = await PlayerModel.findById(id);
     if (!existing) {
       throw createError("No se encontró el jugador.", 404, ErrorCode.PLAYER_NOT_FOUND);
     }
+
+    // Spec 039: validate every game change before the first write (photo included).
+    const games = options.games?.length ? options.games : undefined;
+    const plannedGames = games
+      ? await PlayerService.planGameChanges(
+          id,
+          existing.position ?? null,
+          games,
+          options.role ?? "ADMIN",
+        )
+      : undefined;
 
     // Validate jersey uniqueness if changing jersey number
     if (
@@ -160,7 +191,7 @@ export const PlayerService = {
       }
     }
 
-    const updated = await PlayerModel.update(id, {
+    const playerData: Prisma.PlayerUpdateInput = {
       ...(dto.firstName ? { firstName: dto.firstName } : {}),
       ...(dto.lastName ? { lastName: dto.lastName } : {}),
       ...(dto.nickname !== undefined ? { nickname: dto.nickname } : {}),
@@ -186,7 +217,38 @@ export const PlayerService = {
             },
           }
         : {}),
-    });
+    };
+
+    let updated;
+    if (plannedGames) {
+      try {
+        updated = await prisma.$transaction(async (tx) => {
+          const player = await tx.player.update({
+            where: { id },
+            data: playerData,
+            include: { contactInfo: true },
+          });
+          for (const change of plannedGames.changes) {
+            await tx.gameParticipant.update({
+              where: { id: change.participantId },
+              data: change.data,
+            });
+          }
+          return player;
+        });
+      } catch (err) {
+        // The new photo is orphaned when nothing was stored: remove it.
+        if (photoUrl) deletePlayerPhoto(photoUrl).catch(() => {});
+        throw err;
+      }
+      await PlayerService.afterGameChanges(
+        id,
+        plannedGames.completedChanged,
+        plannedGames.tournamentIds,
+      );
+    } else {
+      updated = await PlayerModel.update(id, playerData);
+    }
 
     if (dto.statusMode) {
       // Prisma and shared enums share the same string values
@@ -198,6 +260,104 @@ export const PlayerService = {
 
     await PlayerService.invalidateCache();
     return updated;
+  },
+
+  /**
+   * Checks every game change against the stored games and returns the writes
+   * to run. Nothing is written here: 404 when the player has no confirmed
+   * participation, 403 when the role may not touch the game's status, 400 when
+   * the game's lineup rules (goals vs team score) break.
+   */
+  async planGameChanges(
+    playerId: string,
+    defaultPosition: string | null,
+    games: PlayerGameUpdate[],
+    role: string,
+  ) {
+    const gameIds = games.map((g) => g.gameId);
+    const attended = await prisma.gameParticipant.findMany({
+      where: {
+        playerId,
+        gameId: { in: gameIds },
+        confirmationStatus: ConfirmationStatus.CONFIRMED,
+      },
+      include: {
+        game: {
+          select: {
+            id: true,
+            status: true,
+            tournamentId: true,
+            homeTeamScore: true,
+            participants: {
+              select: { id: true, playerId: true, goalsScored: true },
+            },
+          },
+        },
+      },
+    });
+    const byGame = new Map(attended.map((row) => [row.gameId, row]));
+
+    const changes: { participantId: string; data: Prisma.GameParticipantUpdateInput }[] = [];
+    let completedChanged = false;
+    const tournamentIds = new Set<string>();
+    for (const change of games) {
+      const row = byGame.get(change.gameId);
+      if (!row) {
+        throw createError(
+          "El jugador no tiene una participación confirmada en uno de los partidos.",
+          404,
+          ErrorCode.GAME_NOT_FOUND,
+        );
+      }
+      assertParticipantsEditable(row.game.status, role);
+
+      // Only the goals matter here; the id keeps rows without a player distinct.
+      const merged = row.game.participants.map((p) => ({
+        playerId: p.playerId ?? p.id,
+        goalsScored:
+          p.id === row.id ? (change.goalsScored ?? p.goalsScored ?? 0) : (p.goalsScored ?? 0),
+      }));
+      assertValidLineup(merged, null, row.game.homeTeamScore, { goals: true });
+
+      const data: Prisma.GameParticipantUpdateInput = {};
+      if (change.position !== undefined) {
+        data.position = (change.position ?? defaultPosition) as never;
+      }
+      if (change.goalsScored !== undefined) data.goalsScored = change.goalsScored;
+      if (change.assists !== undefined) data.assists = change.assists;
+      if (change.yellowCards !== undefined) data.yellowCards = change.yellowCards;
+      if (change.redCards !== undefined) data.redCards = change.redCards;
+      changes.push({ participantId: row.id, data });
+      if (row.game.status === GameStatus.COMPLETED) completedChanged = true;
+      if (row.game.tournamentId) tournamentIds.add(row.game.tournamentId);
+    }
+    return { changes, completedChanged, tournamentIds: [...tournamentIds] };
+  },
+
+  /**
+   * Same side effects as a game edit: statuses (COMPLETED games) and caches,
+   * including the cached statistics of the player and of the games' tournaments.
+   */
+  async afterGameChanges(
+    playerId: string,
+    completedChanged: boolean,
+    tournamentIds: string[] = [],
+  ) {
+    if (completedChanged) {
+      await PlayerStatusService.recalculateSafely("game-participants-changed");
+    }
+    await StatisticsService.invalidateCacheFor(playerId);
+    for (const tournamentId of tournamentIds) {
+      await StatisticsService.invalidateCacheFor(undefined, tournamentId);
+    }
+    const redis = getRedisClient();
+    try {
+      const keys = await redis.keys("cache:games:*");
+      if (keys.length > 0) await redis.del(...keys);
+    } catch (err) {
+      logger.warn({ err }, "Game cache invalidation failed");
+    }
+    await PlayerService.invalidateCache();
   },
 
   /**
@@ -288,6 +448,37 @@ export const PlayerService = {
     }
 
     return result;
+  },
+
+  /** The player's confirmed games for the admin edit page (spec 039). */
+  async listPlayerGames(
+    playerId: string,
+    query: PlayerGamesQueryInput,
+  ): Promise<PlayerGamesResponse> {
+    const existing = await PlayerModel.findById(playerId);
+    if (!existing) {
+      throw createError("No se encontró el jugador.", 404, ErrorCode.PLAYER_NOT_FOUND);
+    }
+    const limit = query.limit === OPTION_FILTER_ALL ? OPTION_FILTER_ALL : Number(query.limit);
+    const { rows, total } = await GameParticipantModel.findConfirmedByPlayer(playerId, {
+      limit,
+      sort: query.sort,
+    });
+    const data: PlayerGameRow[] = rows.map((row) => ({
+      gameId: row.gameId,
+      gameSlug: row.game.slug,
+      date: row.game.date.toISOString(),
+      status: row.game.status as PlayerGameRow["status"],
+      opponentName: row.game.opponentTeam.name,
+      homeTeamScore: row.game.homeTeamScore,
+      awayTeamScore: row.game.awayTeamScore,
+      position: row.position as PlayerGameRow["position"],
+      goalsScored: row.goalsScored ?? 0,
+      assists: row.assists ?? 0,
+      yellowCards: row.yellowCards ?? 0,
+      redCards: row.redCards ?? 0,
+    }));
+    return { data, meta: { total, limit, sort: query.sort } };
   },
 
   async getPlayerById(id: string) {

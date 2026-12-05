@@ -4,7 +4,6 @@ import { PlayerType, type Position } from "@ministrosfc/shared";
 import type { ColumnDef, ColumnSort } from "~/types/table.js";
 import {
   cellButton,
-  cellClickeableInput,
   cellJerseyNumber,
   cellLink,
   cellName,
@@ -15,6 +14,8 @@ import {
   useInjectedGameLineup,
   type LineupStatKey,
 } from "~/composables/useGameLineup";
+import StatField from "~/components/ui/StatField.vue";
+import { PARTICIPANT_STATS } from "~/utils/participantStats";
 import ParticipantPositionCell from "./ParticipantPositionCell.vue";
 
 /**
@@ -38,15 +39,18 @@ type GameParticipantRow = {
   invitedByName: string;
 };
 
+const { t } = useI18n();
 const lineup = useInjectedGameLineup();
 
 function statCell(key: LineupStatKey, row: GameParticipantRow, empty = "0") {
-  const value: number = row[key];
-  const children = cellName(value ? value.toString() : empty);
-  return cellClickeableInput(children, (nextValue) => {
-    const numericValue = Number(nextValue);
-    if (nextValue.trim() === "" || Number.isNaN(numericValue)) return;
-    lineup.setStat(row.playerId, key, numericValue);
+  return h(StatField, {
+    modelValue: row[key],
+    emptyText: empty,
+    onCommit: (nextValue: string) => {
+      const numericValue = Number(nextValue);
+      if (nextValue.trim() === "" || Number.isNaN(numericValue)) return;
+      lineup.setStat(row.playerId, key, numericValue);
+    },
   });
 }
 
@@ -141,58 +145,18 @@ const columns: ColumnDef<GameParticipantRow>[] = [
       });
     },
   },
-  {
-    accessorKey: "goalsScored",
-    header: sortableHeader("⚽ Gol"),
-    title: "Goles anotados por el jugador",
-    enableSorting: true,
-    meta: {
-      class: {
-        th: "text-xs",
-        td: "text-center",
-      },
-    },
-    cell: ({ row }) => statCell("goalsScored", row.original),
-  },
-  {
-    accessorKey: "assists",
-    header: sortableHeader("🎯 Asist."),
-    title: "Asistencias del jugador",
-    enableSorting: true,
-    meta: {
-      class: {
-        th: "text-xs",
-        td: "text-center",
-      },
-    },
-    cell: ({ row }) => statCell("assists", row.original, "-"),
-  },
-  {
-    accessorKey: "yellowCards",
-    header: sortableHeader("🟨"),
-    title: "Tarjetas amarillas recibidas por el jugador",
-    enableSorting: true,
-    meta: {
-      class: {
-        th: "text-xs",
-        td: "text-center",
-      },
-    },
-    cell: ({ row }) => statCell("yellowCards", row.original),
-  },
-  {
-    accessorKey: "redCards",
-    header: sortableHeader("🟥"),
-    title: "Tarjetas rojas recibidas por el jugador",
-    enableSorting: true,
-    meta: {
-      class: {
-        th: "text-xs",
-        td: "text-center",
-      },
-    },
-    cell: ({ row }) => statCell("redCards", row.original),
-  },
+  ...PARTICIPANT_STATS.map(
+    (stat): ColumnDef<GameParticipantRow> => ({
+      accessorKey: stat.field,
+      header: sortableHeader(
+        stat.shortKey ? `${stat.icon} ${t(stat.shortKey)}` : stat.icon,
+      ),
+      title: t(stat.labelKey),
+      enableSorting: true,
+      meta: { class: { th: "text-xs text-center", td: "text-center" } },
+      cell: ({ row }) => statCell(stat.field, row.original, stat.emptyText),
+    }),
+  ),
   {
     accessorKey: "jerseyNumber",
     header: "Dorsal",

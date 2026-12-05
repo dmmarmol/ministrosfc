@@ -3,6 +3,8 @@
  * Searchable player dropdown. Each option shows the player's name on the left
  * and the player's status badge at the far right; players without a status
  * show only the name. The closed field shows the selected name only.
+ * With `borderless` it has no border and no chevron until it is hovered,
+ * focused or open.
  *
  * Reusable: with no `items` it loads the club's players itself (every status
  * by default, or the one in `status`), so a consumer only places it and binds
@@ -22,6 +24,7 @@ import {
   type AvailablePlayerStatus,
 } from "~/composables/useStatisticsAvailablePlayers";
 import { resolveSelectedValue } from "~/utils/object";
+import { borderlessSelectUi } from "~/utils/borderlessSelectUi";
 import StatusBadge from "./Status/Badge.vue";
 
 type PlayerItem = SelectItem & {
@@ -42,8 +45,10 @@ const props = withDefaults(
     loading?: boolean;
     error?: boolean;
     disabled?: boolean;
+    /** No border or chevron until hovered, focused or open. */
+    borderless?: boolean;
   }>(),
-  { status: OPTION_FILTER_ALL },
+  { status: OPTION_FILTER_ALL, borderless: false },
 );
 
 const emit = defineEmits<{
@@ -111,6 +116,13 @@ const selectedPlayer = computed<PlayerItem | null>(() => {
   );
 });
 
+// With `borderless` it looks like plain text until hovered, focused or open (same as the editable stats).
+const selectUi = computed(() => ({
+  ...(props.borderless ? borderlessSelectUi : { base: "justify-between" }),
+  content: "min-w-fit sheet-portal",
+  item: "items-center",
+}));
+
 function handleUpdate(value: unknown) {
   emit("update:modelValue", resolveSelectedValue(value) ?? "");
 }
@@ -127,7 +139,7 @@ function handleUpdate(value: unknown) {
     :disabled="disabled"
     :placeholder="placeholder"
     :search-input="{ placeholder, icon: 'i-lucide-search' }"
-    :ui="{ content: 'min-w-fit sheet-portal', base: 'justify-between', item: 'items-center' }"
+    :ui="selectUi"
   >
     <template #default>
       <span v-if="selectedPlayer" class="truncate">{{

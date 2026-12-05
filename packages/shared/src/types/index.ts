@@ -15,6 +15,7 @@ export {
   type GameSignupPageDTO,
 } from "./game-participant";
 export * from "./opponent-team";
+export * from "./player-games";
 export * from "./tournament";
 export * from "./settings";
 export * from "./statistics";

@@ -65,6 +65,7 @@ async function handleSelectPlayer(playerId: string | null) {
   <div>
     <UiPlayerSelect
       id="player-select"
+      borderless
       :disabled="isFull || picking"
       :title="
         isFull
