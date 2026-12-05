@@ -11,6 +11,11 @@
  */
 import { prisma } from "../config/database";
 import type { ConfirmationStatus, Position } from "@prisma/client";
+import {
+  ConfirmationStatus as ConfirmationStatusEnum,
+  GamesSort,
+  OPTION_FILTER_ALL,
+} from "@ministrosfc/shared";
 
 /** The player's default position, or null when there is none. */
 async function resolveDefaultPosition(
@@ -48,6 +53,45 @@ const GameParticipantModel = {
       },
       orderBy: { createdAt: "asc" },
     });
+  },
+
+  /**
+   * A player's CONFIRMED participations (spec 039): the most recent `limit`
+   * games by game date (ties broken by game id), then ordered by `sort`.
+   * `total` counts every confirmed game, not only the returned ones.
+   */
+  async findConfirmedByPlayer(
+    playerId: string,
+    query: { limit: number | typeof OPTION_FILTER_ALL; sort: GamesSort },
+  ) {
+    const where = {
+      playerId,
+      confirmationStatus: ConfirmationStatusEnum.CONFIRMED as ConfirmationStatus,
+    };
+    const [newestFirst, total] = await Promise.all([
+      prisma.gameParticipant.findMany({
+        where,
+        include: {
+          game: {
+            select: {
+              id: true,
+              slug: true,
+              date: true,
+              status: true,
+              homeTeamScore: true,
+              awayTeamScore: true,
+              opponentTeam: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ game: { date: "desc" } }, { gameId: "desc" }],
+        ...(query.limit === OPTION_FILTER_ALL ? {} : { take: Number(query.limit) }),
+      }),
+      prisma.gameParticipant.count({ where }),
+    ]);
+    const rows =
+      query.sort === GamesSort.OLDEST ? [...newestFirst].reverse() : newestFirst;
+    return { rows, total };
   },
 
   async findParticipant(gameId: string, playerId: string) {

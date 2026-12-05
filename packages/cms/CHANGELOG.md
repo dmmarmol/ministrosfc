@@ -11,12 +11,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `GET /players/:id/games` (EDITOR or ADMIN, `private, no-store`): the player's CONFIRMED games, the most recent `limit` (25, 50 default, 100 or `ALL`) ordered by `sort` (`desc` default or `asc`), with `meta.total` (spec 039). `playerGamesQuerySchema`, `playerGamesUpdateSchema` and `parsePlayerGamesField` live in `types/players/queries.ts`; `GameParticipantModel.findConfirmedByPlayer` reads them.
+- `PATCH /players/:id` accepts an optional `games` field (JSON, only the changed rows: position, goals, assists, yellow and red cards, each stat a whole number from 0 to 99). The player fields and every game row are written in one transaction. The route now needs EDITOR: an editor may send only `games`; any player field or photo still needs ADMIN (403, nothing written).
+- `services/lineupRules.ts` (`assertValidLineup`, `assertParticipantsEditable`) shared by the game and player routes.
+
 - `GET /games` accepts `year` (UTC calendar year of the game date, 1900-2100, empty = all years). `GET /games/years` (public, cached 5 min) returns the distinct years of every game, any status, newest first; `/statistics/years` is unchanged (completed games only). The query schema now lives in `types/games/queries.ts`.
 - `POST /games` and `PATCH /games/:id` accept an optional `participants` array (the full desired lineup: positions and match stats) and the two team scores (`null` clears them), applied together with the game in one write; `types/games` holds the Zod schemas (`gameParticipantInputSchema`, `teamScoreSchema`).
 - Feature flags: a `boolean` setting type, `features.statisticsPublic` ("Hacer públicas las estadísticas", default on), `SettingsService.isEnabled`, `AppSettingModel.getBooleanOrDefault` and the `requireAuthUnlessFeature` guard (`middleware/feature-access.ts`) with `featureCacheControl`.
 
 ### Changed
 
+- Editing a player's games enforces the same status guard as the game page: a non-admin gets 403 on IN_PROGRESS and COMPLETED games. The lineup rule (player goals never above the Ministros goals) is checked per affected game, answers 400 and stores nothing. A new photo is deleted again when the save fails.
 - `GET /games`: an absent or empty `limit` returns every matching game (it used to default to 20) and `meta.limit` is `null`, `meta.totalPages` 1; the 100 (model) and 500 (validation) ceilings are gone. Every in-repo caller already sends an explicit `limit`.
 - `GET /statistics/top-scorers` no longer returns players with 0 goals: `StatisticsModel.getTopScorers` filters with `having` on the goals sum before `take`, so the limit counts only players who scored.
 - Any role allowed to create or edit a game may send `homeTeamScore`, `awayTeamScore` and `participants` (`status` stays admin-only). The lineup rules (no duplicates, within the cap, player goals never above the Ministros goals, goals need a team total) are checked with the shared `validateGameLineup` and answer `400`; the per-participant endpoints are unchanged.

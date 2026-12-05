@@ -15,6 +15,7 @@ import { z } from "zod";
 import { GameStatus } from "@prisma/client";
 import { createError } from "../middleware/error-handler";
 import { ErrorCode } from "../utils/error-codes";
+import { assertParticipantsEditable } from "../services/lineupRules";
 import {
   DEFAULT_LINEUP,
   FORMATIONS,
@@ -141,34 +142,15 @@ const gameUpdateSchema = z
 async function assertNonAdminMutationAllowed(
   gameId: string,
   role: string,
-  mutationType: "any" | "lineup" | "participants" = "any",
+  _mutationType: "any" | "lineup" | "participants" = "any",
 ) {
   if (role === "ADMIN") return; // ADMIN bypasses all status guards
 
   const game = await GameModel.findById(gameId);
   if (!game) throw createError("No se encontró el partido.", 404, ErrorCode.GAME_NOT_FOUND);
 
-  if (game.status === GameStatus.IN_PROGRESS) {
-    throw createError(
-      "Los usuarios que no son administradores no pueden modificar partidos en curso.",
-      403,
-      ErrorCode.FORBIDDEN,
-    );
-  }
-
-  if (game.status === GameStatus.COMPLETED) {
-    if (
-      mutationType === "lineup" ||
-      mutationType === "participants" ||
-      mutationType === "any"
-    ) {
-      throw createError(
-        "Los usuarios que no son administradores no pueden modificar la formación ni los participantes de partidos finalizados.",
-        403,
-        ErrorCode.FORBIDDEN,
-      );
-    }
-  }
+  // Every mutationType blocks a COMPLETED game for non-admins, as before.
+  assertParticipantsEditable(game.status, role);
 
   return game;
 }

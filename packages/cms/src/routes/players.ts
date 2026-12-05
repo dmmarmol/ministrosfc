@@ -21,6 +21,8 @@ import {
   playerStatusChangeSchema,
   playerStatusFormFields,
   requireStatusForManualMode,
+  playerGamesQuerySchema,
+  parsePlayerGamesField,
 } from "../types/players";
 import type { PlayerStatusChange } from "../types/players";
 import { logger } from "../utils/logger";
@@ -157,6 +159,27 @@ router.get(
   },
 );
 
+// GET /api/v1/players/:id/games - Editor or Admin (spec 039)
+router.get(
+  "/:id/games",
+  authenticate,
+  requireRole("EDITOR"),
+  validate(uuidSchema, "params"),
+  validate(playerGamesQuerySchema, "query"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await PlayerService.listPlayerGames(
+        req.params.id!,
+        playerGamesQuerySchema.parse(req.query),
+      );
+      setCacheControl(res, "private, no-store");
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // GET /api/v1/players/:id - Public
 router.get(
   "/:id",
@@ -199,16 +222,30 @@ router.post(
   },
 );
 
-// PATCH /api/v1/players/:id - Admin only
+// PATCH /api/v1/players/:id - Admin; Editor only for the `games` field (spec 039)
 router.patch(
   "/:id",
   authenticate,
-  requireRole("ADMIN"),
+  requireRole("EDITOR"),
   validate(uuidSchema, "params"),
   upload.single("photo"),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const dto = playerUpdateSchema.parse(req.body);
+      const { games: rawGames, ...playerFields } = req.body ?? {};
+      const role = req.user!.role;
+
+      // Player details and photo stay admin-only; nothing is written otherwise.
+      if (role !== "ADMIN" && (req.file || Object.keys(playerFields).length > 0)) {
+        res.status(403).json({
+          code: "FORBIDDEN",
+          message: "No tenés permisos suficientes.",
+          statusCode: 403,
+        });
+        return;
+      }
+
+      const dto = playerUpdateSchema.parse(playerFields);
+      const games = rawGames === undefined ? undefined : parsePlayerGamesField(rawGames);
       const photoFile = req.file
         ? {
             buffer: req.file.buffer,
@@ -222,6 +259,7 @@ router.patch(
         req.params.id!,
         dto as Partial<PlayerCreateDTO>,
         photoFile,
+        { games, role },
       );
       res.json({ data: player });
     } catch (err) {
