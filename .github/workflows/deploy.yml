@@ -244,7 +244,7 @@ jobs:
 
       - name: Deploy CMS to Fly.io
         id: deploy
-        run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only
+        run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only --ha=false
 
       # Inputs only exist on manual runs; pushes always smoke test.
       - name: Smoke test CMS
@@ -315,7 +315,7 @@ jobs:
 
       - name: Deploy frontend to Fly.io
         id: deploy
-        run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only
+        run: flyctl deploy --config "$CONFIG" --app "${{ steps.app.outputs.name }}" --remote-only --ha=false
 
       # Inputs only exist on manual runs; pushes always smoke test.
       - name: Smoke test frontend

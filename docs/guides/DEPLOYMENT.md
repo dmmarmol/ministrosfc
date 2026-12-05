@@ -22,6 +22,8 @@ Traffic: browser → frontend (SSR) → CMS (`NUXT_PUBLIC_API_BASE_URL`) → Neo
 
 ## 2. Environments
 
+> **One machine per app.** Each PRO app runs a single machine (the second one was destroyed to cut Fly costs) and deploys pass `--ha=false` so Fly does not recreate it. Machines still stop when idle and start on the first request (`min_machines_running = 0`); the cost is a short cold start and no failover. To restore high availability, drop `--ha=false` from both deploy steps and run `flyctl scale count 2 --app <app>`.
+
 > **DEV is switched off.** Its Fly machines were destroyed to stop billing (only PRO runs). The DEV apps, secrets and IPs still exist, and the DEV workflows skip with a notice (`DEV_DEPLOYS_ENABLED: "false"` in `deploy.yml`; the automatic admin seed is skipped too). To bring DEV back, set the flag to `"true"`, restore the `if:` of the `seed-admin` job in `seed-cms-admin.yml` to also run after `workflow_run` on `develop`, and run a development deploy (it creates the machines).
 
 | | DEV | PRO |
