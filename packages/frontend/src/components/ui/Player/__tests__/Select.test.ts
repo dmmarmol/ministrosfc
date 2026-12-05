@@ -39,7 +39,7 @@ const USelectMenuStub = defineComponent({
   emits: ["update:modelValue"],
   setup(props, { slots, emit, attrs }) {
     return () =>
-      h("div", { "data-testid": "menu", ...attrs, "data-loading": String(props.loading), "data-disabled": String(props.disabled), "data-search": String(!!props.searchInput), "data-content-class": (props.ui as { content?: string }).content, "data-item-class": (props.ui as { item?: string }).item, "data-placeholder": props.placeholder }, [
+      h("div", { "data-testid": "menu", ...attrs, "data-loading": String(props.loading), "data-disabled": String(props.disabled), "data-search": String(!!props.searchInput), "data-content-class": (props.ui as { content?: string }).content, "data-item-class": (props.ui as { item?: string }).item, "data-base-class": (props.ui as { base?: string }).base, "data-placeholder": props.placeholder }, [
         h("div", { "data-testid": "leading" }, slots.default?.({ modelValue: props.modelValue })),
         ...(props.items as Item[]).map((item) =>
           h("div", { class: "option", "data-value": item.value, onClick: () => emit("update:modelValue", item.value) }, [
@@ -214,5 +214,15 @@ describe("UiPlayerSelect loading its own players", () => {
     const w = mountBare();
     expect(w.findAll(".option")).toHaveLength(0);
     expect(w.get('[data-testid="empty"]').text()).toBe("No se pudieron cargar los jugadores");
+  });
+
+  it("is a normal bordered input by default", () => {
+    expect(mountIt().get('[data-testid="menu"]').attributes("data-base-class")).not.toContain("ring-transparent");
+  });
+
+  it("hides its border until interacted with when borderless", () => {
+    const base = mountIt({ borderless: true }).get('[data-testid="menu"]').attributes("data-base-class");
+    expect(base).toContain("ring-transparent");
+    expect(base).toContain("hover:ring-accented");
   });
 });
