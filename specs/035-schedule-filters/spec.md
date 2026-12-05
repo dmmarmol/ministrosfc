@@ -8,7 +8,7 @@
 
 **Input**: User description: "Add filters to the schedule page, where we currently list a hardcoded max of 50 games. Put this value into a dropdown next to the Rival select, with options 25, 50, 100, Todos. Each selected option passes a query param to the API request (the existing `limit` param, per the `page`/`limit` naming rule in AGENTS.md): a numeric value returns at most that many records, and when the param is absent or empty, all records are returned. Also introduce a year select and a `year` API query param that filters results the same way. Include 'Todos' as an option."
 
-> Numbering note: the former spec 035 (`add-eslint-monorepo`) was renumbered to `046-add-eslint-monorepo` to free this number.
+> Numbering note: the former spec 035 (`add-eslint-monorepo`) was renumbered to `047-add-eslint-monorepo` to free this number.
 
 ## User Scenarios & Testing *(mandatory)*
 
